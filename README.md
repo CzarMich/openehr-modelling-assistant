@@ -4,6 +4,8 @@ Maintained by Michael Anywar.
 
 Licensed under the [MIT License](LICENSE).
 
+The application service is migrating to **C# / ASP.NET Core on .NET 10**. The production image is PHP-free. Basic build and MCP startup checks are the current migration gate; broader integration and conformance qualification is deferred. See [migration scope](docs/DOTNET_MIGRATION.md).
+
 A self-hosted MCP server for openEHR modelling. Search CKMs, retrieve modelling
 guidance, work with archetypes and templates, check ADL and AQL, and keep model
 revisions and review history in a shared repository.

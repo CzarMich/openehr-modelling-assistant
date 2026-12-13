@@ -14,7 +14,7 @@ if [[ ! -f "$state_dir/postgres-migration.json" ]]; then
     -v "$MODELLING_STORAGE_SECRET_DIR/governance-owner-password:/run/secrets/migration-owner:ro" \
     -e GOVERNANCE_POSTGRES_USER=modelling_owner \
     -e GOVERNANCE_POSTGRES_PASSWORD_FILE=/run/secrets/migration-owner \
-    app php scripts/governance-storage.php cutover </dev/null > "$report"
+    app dotnet Modeller.Mcp.dll storage cutover </dev/null > "$report"
   chmod 600 "$report"
   mv "$report" "$state_dir/postgres-migration.json"
   trap - EXIT

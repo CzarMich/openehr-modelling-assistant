@@ -51,8 +51,8 @@ env: ## Copy .env.example to .env if not present
 	@test -f .env || cp .env.example .env
 	@echo ".env ready"
 
-install: ## Install PHP dependencies of dev container
-	$(DOCKER_COMPOSE_DEV) run --rm -u 1000:1000 app composer install
+install: ## Build the ASP.NET Core service
+	dotnet build dotnet/Modeller.Mcp -c Release
 
 up-dev: ## Start dev container in background
 	$(DOCKER_COMPOSE_DEV) up -d --build --force-recreate
@@ -61,7 +61,7 @@ sh: ## Open an interactive shell in dev container
 	-$(DOCKER_COMPOSE_DEV) exec -u 1000:1000 app sh || $(DOCKER_COMPOSE_DEV) run --rm -it -u 1000:1000 app sh
 
 run-stdio: ## Run MCP server (stdio transport) in dev container
-	$(DOCKER_COMPOSE_DEV) run --rm -T app php public/index.php --transport=stdio
+	$(DOCKER_COMPOSE_DEV) run --rm -T app dotnet Modeller.Mcp.dll --transport=stdio
 
 conformance: ## Verify the advertised MCP profile in isolated HTTP/stdio production containers
 	scripts/test-protocol-container.sh
@@ -69,10 +69,11 @@ conformance: ## Verify the advertised MCP profile in isolated HTTP/stdio product
 ##@ Quality & CI
 
 spec-check: ## Validate the SDD traceability map against the tree (drift gate)
-	$(DOCKER_COMPOSE_DEV) run --rm -u 1000:1000 app composer check:spec
+	python3 scripts/spec-check.py
 
-ci: ## Run CI checks in dev container (spec-check + PHPStan + tests)
-	$(DOCKER_COMPOSE_DEV) run --rm -u 1000:1000 app sh -c "composer check:spec && composer check:phpstan && composer test"
+ci: ## Build C# and check the migration contract
+	dotnet build dotnet/Modeller.Mcp -c Release
+	python3 scripts/test-dotnet-migration.py --dll dotnet/Modeller.Mcp/bin/Release/net10.0/Modeller.Mcp.dll
 
 ##@ MCP inspector UI
 

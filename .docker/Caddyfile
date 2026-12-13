@@ -2,9 +2,17 @@
     admin off
     auto_https off
     persist_config off
+    log {
+        format filter {
+            request delete
+            wrap json
+        }
+    }
 }
 :8343 {
-    @ordinary not path /chat/api/conversations/*/attachments /chat/api/cdr/* /api/v1/cdr/* /chat/api/aql-draft
+    @static path /chat/*.css /chat/*.js
+    encode @static zstd gzip
+    @ordinary not path /chat/api/conversations/*/attachments /chat/api/cdr/* /api/v1/cdr/* /chat/api/aql-draft /chat/api/fhir/* /chat/api/integration/* /chat/integration/mcp
     request_body @ordinary {
         max_size {$MAX_REQUEST_BYTES:2097152}
     }
@@ -38,14 +46,13 @@
     handle / {
         reverse_proxy {$MODELLING_CHAT_UPSTREAM:chat:8350}
     }
-    @mcp path /mcp /health /ready /api/v1/reviews /api/v1/reviews/* /api/v1/projects /api/v1/projects/* /api/v1/artifacts /api/v1/artifact-history /api/v1/cdr/*
+    @mcp path /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp /mcp /health /health/status /ready /api/v1/reviews /api/v1/reviews/* /api/v1/projects /api/v1/projects/* /api/v1/artifacts /api/v1/artifact-history /api/v1/cdr/*
     handle @mcp {
         reverse_proxy {$MODELLING_APP_UPSTREAM:app:9000} {
-            transport fastcgi {
-                env SCRIPT_FILENAME /app/public/index.php
-                env SCRIPT_NAME /index.php
-                env HTTP_HOST {http.request.hostport}
-                read_timeout 180s
+            flush_interval -1
+            transport http {
+                response_header_timeout 655s
+                read_timeout 655s
             }
         }
     }

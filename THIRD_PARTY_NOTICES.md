@@ -49,7 +49,7 @@ No SNOMED CT, LOINC or other restricted external terminology database is bundled
 
 ## Installed software dependencies
 
-The inventory is recorded in `composer.lock`, `chat/package-lock.json`, `engine/pom.xml` and the engine's generated `sbom.json`. These are independent packages, not product owners. Keep their complete license and NOTICE files with any distributed copy; the descriptions here do not replace those files.
+The inventory is recorded in `legacy/php/composer.lock`, `dotnet/**/packages.lock.json`, `chat/package-lock.json`, `engine/pom.xml` and the engine's generated `sbom.json`. These are independent packages, not product owners. Keep their complete license and NOTICE files with any distributed copy; the descriptions here do not replace those files.
 
 - **PHP:** Composer packages, including the PHP MCP SDK, Symfony, Guzzle, Monolog, Firebase JWT, Nyholm and PSR components, retain their notices in `vendor/`. PHPUnit and its `sebastian/*` dependencies are development tools; their author metadata belongs to those packages. Inspect installed terms with `composer licenses` inside the development container.
 - **Browser:** the Anthropic SDK, Microsoft Agents Copilot Studio client, MSAL, openid-client/oauth4webapi, ipaddr.js and node-qrcode are MIT; PDF.js, SheetJS Community Edition and sharp are Apache-2.0; Mammoth is BSD-2-Clause. Their transitive packages and native image-processing libraries retain their own terms in `node_modules` (including libvips and its LGPL-2.1-or-later notice). Provider names identify supported integrations only.
@@ -58,3 +58,7 @@ The inventory is recorded in `composer.lock`, `chat/package-lock.json`, `engine/
 - **Container services:** PHP, Caddy, PostgreSQL, Valkey, Java, operating-system packages and development tools retain the licenses and notices of their pinned distributions. Nothing here relicenses these runtimes or services.
 
 Historical inspiration and general acknowledgements have not been promoted to ownership claims or treated as evidence of incorporated code. Git history preserves the actual contributors and commit metadata. Product compatibility and trademarks do not imply endorsement.
+
+## C# service migration
+
+C# service portions are adapted from Michael Anywar’s openehr_FHIR_Modeller at the revision recorded in `dotnet/MIGRATION_SOURCE.json`, under the MIT License. This does not replace inherited resource or dependency notices. The .NET runtime, ASP.NET Core, ModelContextProtocol packages, Npgsql, Microsoft.Data.Sqlite and other locked NuGet dependencies retain their respective licenses. Runtime images collect supplied NuGet license/NOTICE files under `/app/notices/nuget` and include the MCP notices from `dotnet/notices`. PHP dependency notices apply to archived material only; PHP dependencies are not shipped in the C# application image.
