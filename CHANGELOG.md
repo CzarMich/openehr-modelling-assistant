@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Correct legacy template constraints and add reproducible generated-OPT conformance checks.
+
 - Route the shorter Dev modeller hostname to the existing openEHR workspace.
 
 - Support specialised legacy archetypes and broader ADL version declarations with exact dependency recovery.

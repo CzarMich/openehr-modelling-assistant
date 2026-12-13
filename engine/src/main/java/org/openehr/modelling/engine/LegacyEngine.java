@@ -60,7 +60,19 @@ final class LegacyEngine {
         String content = request.content();
         List<Map<String, String>> actions = List.of();
         if (template) {
-            var compiled = new LegacyTemplateCompiler().compile(content, request.dependencies());
+            LegacyTemplateCompiler.Result compiled;
+            try { compiled = new LegacyTemplateCompiler().compile(content, request.dependencies()); }
+            catch (EngineException error) {
+                if (error.findings.isEmpty()) throw error;
+                result.put("profile", "OET14_COMPILATION_RM_STRUCTURE");
+                result.put("valid", false); result.put("status", "FAIL");
+                result.put("completed_stage", "legacy_language_validation");
+                result.put("findings", error.findings);
+                result.put("checks", Map.of("multilingual_terms", "FAIL", "clinical_review", "NOT_EXECUTED", "full_aom_semantics", "NOT_EXECUTED"));
+                result.put("rm_release_basis", "explicit_legacy_compatibility_profile");
+                result.put("limitations", List.of("Multilingual source validation failed; no OPT was generated."));
+                return result;
+            }
             content = compiled.content(); actions = compiled.actions();
             result.put("profile", "OET14_COMPILATION_RM_STRUCTURE");
         } else {
@@ -76,6 +88,18 @@ final class LegacyEngine {
                 "adl_version", Objects.toString(LegacyArchetype.parse(dependency.content()).model().getAdlVersion(), "undeclared"),
                 "selection", "explicit_hash_pinned_input")).toList());
         result.put("inspection", Map.of("paths", inspected.paths()));
+        List<Map<String, Object>> findings = new ArrayList<>();
+        for (var node : inspected.paths()) {
+            if ("C_ARCHETYPE_ROOT".equals(node.get("constraint_kind")) && Boolean.TRUE.equals(node.get("locally_required"))
+                    && Boolean.FALSE.equals(node.get("effective_required"))) {
+                findings.add(Map.of("severity", "warning", "code", "MANDATORY_NODE_OPTIONAL_ANCESTOR",
+                    "location", node.get("path"), "message", "This locally mandatory archetype is not guaranteed through its optional ancestors.",
+                    "evidence", Map.of("optional_ancestors", node.get("optional_ancestors"), "archetype", node.get("archetype")),
+                    "remediation", "If required by the design, constrain every ancestor attribute and object to be mandatory."));
+            }
+        }
+        result.put("findings", findings);
+        result.put("design_compliance", findings.isEmpty() ? "NOT_ASSESSED" : "OPEN_FINDINGS");
         result.put("terminology_dependencies", inspected.bindings());
         result.put("compilation_actions", actions);
         // Qualify generated OPTs with an independent downstream consumer before

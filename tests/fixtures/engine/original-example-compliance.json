@@ -1,0 +1,376 @@
+{
+  "schema_version": 1,
+  "clinical_approval": false,
+  "design_compliance": "OPEN_FINDINGS",
+  "cases": {
+    "openEHR-EHR-ACTION.procedure.v1": {
+      "source_sha256": "cf05de1b5db351fa40eb40d2723a2059a41649cfabad8538a84050a41d250919",
+      "missing_terms": [
+        {
+          "language": "ar-sy",
+          "source": "openEHR-EHR-ACTION.procedure.v1",
+          "code": "at0071"
+        },
+        {
+          "language": "pt-br",
+          "source": "openEHR-EHR-ACTION.procedure.v1",
+          "code": "at0071"
+        },
+        {
+          "language": "zh-cn",
+          "source": "openEHR-EHR-ACTION.procedure.v1",
+          "code": "at0071"
+        }
+      ]
+    },
+    "openEHR-EHR-EVALUATION.problem_diagnosis.v1": {
+      "source_sha256": "4c1a0597ca7569fb466fef28ff1fb1555ccc9a0f81e379997466805e4b40b276",
+      "missing_terms": [
+        {
+          "code": "at0080",
+          "source": "openEHR-EHR-EVALUATION.problem_diagnosis.v1",
+          "language": "ar-sy"
+        },
+        {
+          "code": "at0080",
+          "source": "openEHR-EHR-EVALUATION.problem_diagnosis.v1",
+          "language": "es-ar"
+        },
+        {
+          "code": "at0080",
+          "source": "openEHR-EHR-EVALUATION.problem_diagnosis.v1",
+          "language": "pt-br"
+        },
+        {
+          "code": "at0080",
+          "source": "openEHR-EHR-EVALUATION.problem_diagnosis.v1",
+          "language": "zh-cn"
+        }
+      ]
+    },
+    "composed": {
+      "source_sha256": "7629051748e5cf6107868a6f8095c7b43f0b4368947961a5d193464c0fd70d2e",
+      "dependency_sha256": {
+        "openEHR-EHR-COMPOSITION.encounter.v1": "167e7748fe36f5cd3c15ef66588f85cfbf3154d6560975d49335cb4e5c13b05e",
+        "openEHR-EHR-OBSERVATION.blood_pressure.v2": "6c6f8c8c37e275d1f68376ab2c654c8fc6fd55b5a14e63b4b3c22ea790847103"
+      },
+      "missing_terms": [
+        {
+          "language": "zh-cn",
+          "source": "openEHR-EHR-COMPOSITION.encounter.v1",
+          "code": "at0000"
+        },
+        {
+          "language": "zh-cn",
+          "source": "openEHR-EHR-COMPOSITION.encounter.v1",
+          "code": "at0001"
+        },
+        {
+          "language": "zh-cn",
+          "source": "openEHR-EHR-COMPOSITION.encounter.v1",
+          "code": "at0002"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0000"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0001"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0003"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0004"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0005"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0006"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0007"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0008"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0011"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0013"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0014"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0015"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0016"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0017"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0025"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0026"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0027"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0028"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at0033"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1000"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1001"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1002"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1003"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1005"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1006"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1007"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1008"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1009"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1010"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1011"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1012"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1014"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1018"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1019"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1020"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1021"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1025"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1026"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1030"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1031"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1032"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1035"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1036"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1037"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1038"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1039"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1040"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1042"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1043"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1044"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1045"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1051"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1052"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1053"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1054"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1055"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1056"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1057"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1058"
+        },
+        {
+          "language": "pt-pt",
+          "source": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+          "code": "at1059"
+        }
+      ]
+    }
+  }
+}
