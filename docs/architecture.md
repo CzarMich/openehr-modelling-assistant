@@ -4,7 +4,7 @@ The current design is documented in [Architecture](ARCHITECTURE.md). The [requir
 
 ## Browser client
 
-REQ-F15 adds an optional Node chat service alongside the PHP MCP core. It uses verified OIDC identity, private per-user conversations, personal Claude, Codex or [Copilot Studio](COPILOT_BROWSER.md) connections and streamed responses and exact-change confirmation before model writes. See [browser architecture and deployment](BROWSER_CHAT.md), [system architecture](ARCHITECTURE.md) and the browser/security tests in `chat/test/`. It does not introduce a visual archetype editor. Native inbound MCP bearer verification is a separate [identity adapter](OIDC.md).
+REQ-F15 adds an optional Node chat service alongside the ASP.NET Core MCP service. It uses verified OIDC identity, private per-user conversations, personal Claude, Codex or [Copilot Studio](COPILOT_BROWSER.md) connections and streamed responses and exact-change confirmation before model writes. See [browser architecture and deployment](BROWSER_CHAT.md), [system architecture](ARCHITECTURE.md) and the browser/security tests in `chat/test/`. It does not introduce a visual archetype editor. Native inbound MCP bearer verification is a separate [identity adapter](OIDC.md).
 
 The browser-only `request_user_choice` tool pauses a turn for a bounded single/multiple-choice question. SSE carries the question; an owner-authenticated, CSRF-protected endpoint validates the answer against its pending ID and offered options. The answer is returned to the provider and saved in private history. Timeout, stop and disconnect cancel the question. Decision answers remain separate from exact-change write confirmation and governance approval.
 
@@ -22,7 +22,7 @@ REQ-F18 adds separate document validation stages and exact-revision project QA t
 
 REQ-F19 binds optional service credentials to configured CKM sources and exposes bounded federation through a knowledge port and shared application service. [ADR-0018](decisions/0018-source-bound-ckm-authentication-and-federated-discovery.md) records source identity, deadline and credential boundaries.
 
-REQ-F20: `src/Mcp` bounds the supported protocol profile and SDK integration; clients retain negotiation and correlate responses. Production HTTP/stdio acceptance is independent of clinical services. See [MCP protocol](MCP_PROTOCOL.md).
+REQ-F20: `dotnet/Modeller.Mcp` bounds the supported protocol profile and SDK integration; clients retain negotiation and correlate responses. Production HTTP/stdio acceptance is independent of clinical services. See [MCP protocol](MCP_PROTOCOL.md).
 
 REQ-N13 adds PostgreSQL governance and optional revision-bound Valkey retrieval caching. [ADR-0021](decisions/0021-postgres-governance-and-immutable-model-cache.md) keeps source, identity and audit authority independent of disposable caches.
 
