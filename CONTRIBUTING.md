@@ -85,7 +85,7 @@ Before adding or changing a capability, read:
 ## Branching and versioning
 
 - Default branch: `main`. Create feature branches: `feat/short-description` or `fix/short-description`.
-- SemVer; `APP_VERSION` lives in `src/constants.php` (bump on breaking MCP interface changes).
+- SemVer; the application version lives in `VERSION` (bump on breaking MCP interface changes).
 - Keep `CHANGELOG.md` in [Keep a Changelog](https://keepachangelog.com/) format, with `## [Unreleased]` entries short and high-level.
 - At a release, update the version badge in `README.md` to the new `APP_VERSION`.
 

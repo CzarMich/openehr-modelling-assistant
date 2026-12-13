@@ -155,15 +155,13 @@ class DeliveryTests(unittest.TestCase):
     def test_release_requires_the_tag_source_app_version_including_v_prefix(self):
         code = self.release_python('PYVERSION')
         with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / 'src'
-            source.mkdir()
-            (source / 'constants.php').write_text("<?php define('APP_VERSION', '0.21.0');")
+            (Path(directory) / 'VERSION').write_text('0.21.0\n')
             for tag in ['0.21.0', 'v0.21.0']:
                 result = subprocess.run(['python3', '-c', code], cwd=directory, env=dict(os.environ, TAG=tag), capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
             mismatched = subprocess.run(['python3', '-c', code], cwd=directory, env=dict(os.environ, TAG='v1.0.2'), capture_output=True, text=True)
             self.assertNotEqual(mismatched.returncode, 0)
-            self.assertIn('APP_VERSION is 0.21.0', mismatched.stderr)
+            self.assertIn('VERSION is 0.21.0', mismatched.stderr)
             self.assertIn('They must match', mismatched.stderr)
 
 

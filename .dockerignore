@@ -17,3 +17,7 @@ chat/playwright-report
 
 .secrets
 engine/target
+
+**/bin
+**/obj
+legacy

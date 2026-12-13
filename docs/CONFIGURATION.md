@@ -1,6 +1,6 @@
 # Configuration reference
 
-The executable source of truth is `src/Configuration/Settings.php`. `.env.example` contains local defaults, not production credentials. Compose reads `.env`; the PHP process itself reads process environment only. Restart/recreate containers after changes. Do not commit `.env` or include secret values in logs.
+The current runtime reads configuration in `dotnet/Modeller.Mcp/ApplicationAuthentication.cs` and the corresponding `dotnet/Modeller.Application` adapters; the former central PHP settings class is archived. `.env.example` contains local defaults, not production credentials. Compose reads `.env`; the C# process reads process environment only. Restart/recreate containers after changes. Do not commit `.env` or include secret values in logs.
 
 | Variable | Code default | Meaning / requirement |
 |---|---|---|
@@ -137,3 +137,5 @@ Manual imports use existing `MODEL_REPOSITORY_WRITE_ENABLED`, OIDC write permiss
 ## Optional CDR connections
 
 `CDR_ENABLED`, `CDR_DATA_DIR`, `CDR_ENCRYPTION_KEY_FILE`, `CDR_CONNECTIONS_FILE`, `CDR_ALLOWED_HOSTS`, `CDR_ALLOW_HTTP` and browser `CHAT_CDR_ENABLED` configure the separate CDR client. Defaults, encrypted storage, private network rules, credential resolution and deployment are documented in [CDR workspace](CDR_WORKSPACE.md#configuration).
+
+Shared model-cache settings are retained for deployment/rollback compatibility, but the C# read paths currently use source storage directly. `/ready` reports `MODEL_CACHE_NOT_ACTIVE` when a shared cache driver is configured. This remains an open optional performance feature; PostgreSQL governance storage is independent and active when configured.

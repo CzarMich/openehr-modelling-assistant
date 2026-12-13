@@ -1,0 +1,12 @@
+{
+  "source_repository": "CzarMich/openehr_FHIR_Modeller",
+  "source_commit": "2ce1f776603c2e04a2500386aed1fc10fb0465f6",
+  "target_contract_source_commit": "3f4d6d3cd27ac28b08770f96070fe92e213a7422",
+  "contract_counts": {
+    "tools": 83,
+    "prompts": 14,
+    "resources": 91,
+    "resourceTemplates": 3
+  },
+  "scope": "ASP.NET Core service migration; broader integration and conformance validation deferred by user."
+}

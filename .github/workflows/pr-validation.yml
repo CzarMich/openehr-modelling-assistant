@@ -17,106 +17,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+      - uses: actions/setup-dotnet@v4
         with:
-          php-version: '8.4'
-          extensions: curl, dom, json, mbstring, pdo_sqlite, pdo_pgsql, redis, simplexml
-          coverage: none
-
-      - name: Install dependencies
-        run: composer install --no-interaction --no-progress --prefer-dist
-
-      - name: Validate SDD traceability (spec-check)
-        run: composer check:spec
-
-      - name: Run PHPStan
-        run: composer check:phpstan
-
-      - name: Run PHPUnit
-        run: composer test
-
-      - uses: docker/setup-qemu-action@v3
+          dotnet-version: 10.0.404
+      - name: Build the ASP.NET Core service
+        run: |
+          dotnet restore dotnet/Modeller.Mcp --locked-mode -p:NuGetAudit=false
+          dotnet build dotnet/Modeller.Mcp -c Release --no-restore
+      - name: Verify requirements and basic MCP migration
+        run: |
+          python3 scripts/spec-check.py
+          python3 scripts/spec-check-test.py
+          python3 scripts/test-dotnet-migration.py --dll dotnet/Modeller.Mcp/bin/Release/net10.0/Modeller.Mcp.dll --service
+          python3 scripts/test-model-cli.py --dll dotnet/Modeller.Mcp/bin/Release/net10.0/Modeller.Mcp.dll
       - uses: docker/setup-buildx-action@v3
-
-      - name: Build Docker image (production target)
+      - name: Package the PHP-free production service
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./Dockerfile
           target: production
-          push: false
-          platforms: linux/amd64
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Exercise real container protocol and persistence
-        shell: bash
+          load: true
+          tags: assistant-csharp-ci:${{ github.sha }}
+          cache-from: type=gha,scope=assistant-csharp
+          cache-to: type=gha,scope=assistant-csharp,mode=max,ignore-error=true
+      - name: Verify the packaged service
         run: |
-          set -euo pipefail
-          cp .env.example .env
-          docker compose up -d --build --wait
-          for service in app chat; do
-            for notice in LICENSE THIRD_PARTY_NOTICES.md; do
-              docker compose exec -T "$service" cat "/app/$notice" | cmp "$notice" -
-            done
-          done
-          curl --fail --silent --output /tmp/modelling-workspace.html http://127.0.0.1:8343/
-          grep -q 'role="tablist"' /tmp/modelling-workspace.html
-          python3 scripts/mcp-smoke.py --evidence docs/evidence/ci-http-smoke.json
-
-      - name: Verify advertised MCP profile over HTTP and stdio
-        run: scripts/test-protocol-container.sh
-
-      - name: Exercise Git persistence without terminology
-        shell: bash
-        run: |
-          set -euo pipefail
-          sed -i 's/MODEL_REPOSITORY_PROVIDER=filesystem/MODEL_REPOSITORY_PROVIDER=git/; s/MODEL_REPOSITORY_WRITE_ENABLED=false/MODEL_REPOSITORY_WRITE_ENABLED=true/; s/GOVERNANCE_ENABLED=false/GOVERNANCE_ENABLED=true/' .env
-          docker compose up -d --force-recreate --wait
-          python3 scripts/mcp-smoke.py --writes --governance --without-terminology --evidence docs/evidence/ci-git-smoke.json
-
-      - name: Verify provider-independent browser review image
-        run: scripts/test-review-workspace-container.sh
-
-      - name: Dependency audit
-        run: composer audit
-
-      - name: Exercise isolated OIDC authentication and authorization over HTTP
-        run: scripts/test-oidc-container.sh
-
-      - name: Exercise SharePoint contracts with isolated HTTPS Graph and OAuth fixtures
-        run: scripts/test-sharepoint-container.sh
-
-      - name: Exercise authenticated federated CKM discovery over HTTPS
-        run: scripts/test-ckm-container.sh
-
-      - name: Exercise FHIR operations over isolated authenticated HTTPS
-        run: scripts/test-terminology-container.sh
-
-      - name: Exercise interactive governance authentication and durable audit
-        run: scripts/test-governance-container.sh
-
-      - name: Verify PostgreSQL migration, concurrency, durability and cache invalidation
-        run: scripts/test-storage-container.sh
-
-      - name: Verify native openEHR engine, compilation and persisted build evidence
-        run: scripts/test-engine-container.sh
-
-      - name: Verify CDR query transport, privacy, TLS and cancellation
-        run: scripts/test-cdr-container.sh
-
-      - name: Audit native engine runtime dependency SBOM
-        run: python3 scripts/audit-engine-dependencies.py
-
-      - name: Preserve protocol evidence
+          docker run --rm --entrypoint sh assistant-csharp-ci:${{ github.sha }} -c 'test ! -e /usr/local/bin/php && test ! -e /usr/bin/php && test ! -e /app/public/index.php'
+          python3 scripts/test-dotnet-migration.py --image assistant-csharp-ci:${{ github.sha }} --service
+          python3 scripts/test-model-cli.py --image assistant-csharp-ci:${{ github.sha }}
+          python3 dotnet/tests/storage-contracts.py --image assistant-csharp-ci:${{ github.sha }} --evidence "$RUNNER_TEMP/csharp-storage-migration.json"
+      - name: Preserve C# migration evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: modelling-assistant-protocol-evidence
-          path: |
-            docs/evidence/ci-*-smoke.json
-            docs/evidence/engine-sbom.json
+          name: csharp-service-migration-${{ github.sha }}
+          path: ${{ runner.temp }}/csharp-storage-migration.json
           if-no-files-found: warn
 
   browser-chat:

@@ -37,7 +37,7 @@ The private parent directory protects host access. Compose mounts only each serv
 | `MODEL_CACHE_NAMESPACE` | `openehr-models-v1` | Application/environment namespace |
 | `MODELLING_STORAGE_SECRET_DIR` | required by overlay | Host directory containing the four generated secrets |
 
-`GOVERNANCE_ENABLED=true` still enables governance operations. PostgreSQL connection and lock deadlines are bounded; the core never silently falls back to SQLite when PostgreSQL is unavailable. `php scripts/governance-storage.php check` verifies the configured database/schema without changing events. Run PHP commands inside the application container.
+`GOVERNANCE_ENABLED=true` still enables governance operations. PostgreSQL connection and lock deadlines are bounded; the core never silently falls back to SQLite when PostgreSQL is unavailable. `dotnet Modeller.Mcp.dll storage check` verifies the configured database/schema without changing events. Run the C# maintenance command inside the application container.
 
 The automated server deployment enables this overlay when its private `config/storage/` secret directory exists. It builds first, starts dependencies, stops core writers, records a one-time verified cutover, and then starts the application. It refuses to fall back to a pre-PostgreSQL release after cutover. `scripts/prepare-postgres.sh` can run the same procedure with an explicit Compose argument vector. The application owner must retain the resulting private `postgres-migration.json` report.
 
@@ -46,12 +46,12 @@ The automated server deployment enables this overlay when its private `config/st
 Perform the cutover during a write maintenance window. Stop all core instances using the source ledger, make a consistent SQLite backup including committed WAL contents, and preserve model storage separately. Initialize an empty PostgreSQL destination, then run the migration command in a one-off application container with the database-owner identity and owner password file mounted **only for that command**:
 
 ```sh
-php scripts/governance-storage.php import-sqlite /data/governance/audit.sqlite
+dotnet Modeller.Mcp.dll storage import-sqlite /data/governance/audit.sqlite
 ```
 
 The command is offline administration, not an HTTP/MCP capability. It verifies every source hash chain, locks the source and destination, copies canonical JSON bytes and all outstanding nonces, compares the complete histories, and commits atomically. Its JSON report records counts and a digest, never event contents or credentials. A populated destination is rejected; retrying cannot duplicate history. Keep the report and source backup. Enable the PostgreSQL runtime configuration only after successful verification. After accepting new PostgreSQL writes, recovery must restore PostgreSQL; switching to the old SQLite file would lose those events.
 
-## Retrieval behaviour and invalidation
+## Historical PHP cache behaviour (not active in C#)
 
 Git artifacts are cached by repository/tenant scope, project, path and exact commit. The repository still resolves the branch, fetches according to `MODEL_GIT_SYNC_SECONDS`, and checks reachability before serving a cached artifact. A local write, external fetched commit, deletion or branch change uses a different key. Existing Git fetch freshness bounds still apply. Historical revisions stay immutable.
 
@@ -61,8 +61,10 @@ Cache values are bounded JSON with an authenticated key, expiry and payload; no 
 
 ## Backup, recovery and verification
 
-Back up PostgreSQL with `pg_dump -Fc` or an operated physical/PITR backup policy, encrypt backups and restrict access. Preserve the owner/schema, event table, nonce state and source-repository revisions. Restore into an isolated database, run `php scripts/governance-storage.php verify` and the review checks, and verify tenant isolation before directing traffic to it. Cache backup is unnecessary; restart with an empty cache and warm through ordinary authorized reads.
+Back up PostgreSQL with `pg_dump -Fc` or an operated physical/PITR backup policy, encrypt backups and restrict access. Preserve the owner/schema, event table, nonce state and source-repository revisions. Restore into an isolated database, run `dotnet Modeller.Mcp.dll storage verify` and the review checks, and verify tenant isolation before directing traffic to it. Cache backup is unnecessary; restart with an empty cache and warm through ordinary authorized reads.
 
-Run `scripts/test-storage-container.sh` for a disposable real PostgreSQL/Valkey deployment. It verifies byte-preserving migration, conflict races, SQL immutability, least privilege, tenant boundaries, restart/nonces, real authenticated review requests, cache hits, poison rejection, eviction, external Git changes and unavailable-cache fallback. Evidence includes measured synthetic cold/warm Git retrieval times, with its workload and limitations; those timings are not a production capacity claim.
+The former PHP/Valkey fixture is archived under `legacy/php/scripts/`. The current `scripts/test-storage-container.sh` uses the C# internal PostgreSQL fixture; it does not qualify shared caching. Historical PHP verification: It verifies byte-preserving migration, conflict races, SQL immutability, least privilege, tenant boundaries, restart/nonces, real authenticated review requests, cache hits, poison rejection, eviction, external Git changes and unavailable-cache fallback. Evidence includes measured synthetic cold/warm Git retrieval times, with its workload and limitations; those timings are not a production capacity claim.
 
 References: [PostgreSQL transaction and advisory locking](https://www.postgresql.org/docs/16/explicit-locking.html), [PDO PostgreSQL connection parameters](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php), [Valkey eviction policy](https://valkey.io/topics/lru-cache/).
+
+The C# service currently bypasses the shared model cache and reads authoritative repositories. Readiness reports this explicitly when `MODEL_CACHE_DRIVER` is configured. The cache behaviour described above is historical and not C# qualification. The C# PostgreSQL migration fixture verifies exact event bytes/hashes, nonces, conflict rollback, idempotency and restart persistence using disposable databases.
