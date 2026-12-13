@@ -25,7 +25,7 @@ def main():
     marker = '<Rule path="/items[at0001]" annotation="Synthetic annotation; not clinical advice."/>'
     variants = {
         "baseline": oet,
-        "excluded": oet.replace(marker, '<Rule path="/items[at0001]" min="0" max="0"/>'),
+        "excluded": oet.replace('path="/data[at0001]/items[at0002]" min="1" max="1"', 'path="/data[at0001]/items[at0002]" min="0" max="0"'),
         "constrained": oet.replace(marker, '<Rule path="/items[at0001]"><constraint xsi:type="textConstraint"><includedValues>Allowed synthetic value</includedValues></constraint></Rule>'),
         "unbounded": oet.replace(' max="1"', ' max="*"'),
     }
@@ -39,10 +39,6 @@ def main():
     for name, source in variants.items():
         source = source.replace("Synthetic Legacy Compiler Test", "Synthetic OPT conformance " + name)
         case_deps = [dict(d) for d in (authored["dependencies"] if name == "authored" else deps)]
-        if name == "excluded":
-            # This synthetic design allows an empty cluster; a 1..* container with its only child excluded is unsatisfiable.
-            case_deps[-1]["content"] = case_deps[-1]["content"].replace("items cardinality matches {1..*", "items cardinality matches {0..*")
-            case_deps[-1]["sha256"] = hashlib.sha256(case_deps[-1]["content"].encode()).hexdigest()
         request = dict(operation="compile/template", content=source, dependencies=case_deps)
         (evidence / (name + ".request.json")).write_text(json.dumps(request, indent=2))
         result = json.loads(subprocess.check_output(["java", "-Xmx256m", "-cp", str(jars[0]) + ":" + str(target / "lib/*"),
