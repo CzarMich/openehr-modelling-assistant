@@ -19,8 +19,8 @@ commits; do not add blanket ownership headers to inherited or mixed files.
 
 ## Project Overview
 
-- A PHP 8.4 MCP server exposing openEHR tools, prompts, and resources to MCP clients, built on `mcp/sdk` ([modelcontextprotocol/php-sdk](https://github.com/modelcontextprotocol/php-sdk)) with attribute-driven discovery (`#[McpTool]`, `#[McpPrompt]`, `#[McpResourceTemplate]`/`#[McpResource]`, `#[CompletionProvider]`). Feature overview: `README.md`.
-- This product is client-neutral; no client plugin or model SDK is required.
+- C# / ASP.NET Core .NET 10 MCP application in `dotnet/Modeller.Mcp`, preserving the assistant contract in `dotnet/contracts/modelling-baseline.json`. Java compilation and Node browser services remain separate.
+- Read `docs/DOTNET_MIGRATION.md`: broader validation is explicitly deferred by the owner; do not claim historical PHP or source-product tests qualify this runtime.
 
 ## Documentation map
 
@@ -32,9 +32,9 @@ This repo follows a lightweight **Specification-Driven Development** paradigm. T
 | [`docs/architecture.md`](docs/architecture.md) | Components mapped to requirements (the *how*) |
 | [`docs/decisions/`](docs/decisions/README.md) | Architecture Decision Records (the *why*) |
 | [`docs/traceability.md`](docs/traceability.md) | REQ, code, test, ADR matrix; the machine-checked source is [`docs/traceability.yaml`](docs/traceability.yaml), validated by `make spec-check` ([ADR-0006](docs/decisions/0006-machine-checked-traceability.md)); SDD settings in [`docs/.sdd.yaml`](docs/.sdd.yaml) |
-| [`docs/conventions.md`](docs/conventions.md) | **Canonical** coding and MCP authoring conventions: PSR-12, namespaces, tools, prompts (incl. the prompt policy split), resources, completion providers |
+| [`docs/conventions.md`](docs/conventions.md) | **Canonical** coding and MCP authoring conventions: C# namespaces, tools, prompts (incl. the prompt policy split), resources, completion providers |
 | [`docs/development.md`](docs/development.md) | Docker dev environment, services, transports, env vars, discovery cache, Makefile targets |
-| [`docs/testing.md`](docs/testing.md) | Tests, PHPStan, coverage, conformance, drift gate |
+| [`docs/testing.md`](docs/testing.md) | Migration checks, browser tests, deferred conformance, drift gate |
 | [`docs/install.md`](docs/install.md) | Independent and local setup, MCP client configurations (user-facing) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | PR checklist, branch naming, release housekeeping |
 
@@ -51,39 +51,21 @@ Full policy and failure modes: the [`spec-lookup` how-to](resources/guides/howto
 - Guides under `resources/guides/` and prompts that describe a standard (e.g. AQL) must stay aligned with the authoritative spec and any formal grammar in the repo. Avoid duplicate or misplaced paragraphs in guide files.
 - **Archetypes/templates**: guides under `resources/guides/archetypes/` and `resources/guides/templates/` stay consistent with openEHR modelling docs and the project's ADL/OET conventions.
 - **Simplified Formats**: guides under `resources/guides/simplified_formats/` (Flat and Structured JSON; Web Template field identifiers, ctx, pipe suffixes, underscore prefix) must align with the openEHR **ITS Simplified Formats** specification, retrieved per the spec-lookup policy above, not from memory.
-- **Authoring conventions and templates**: guide Markdown style, spec-digest rules, and the copy-ready digest skeleton live under [`src/templates/`](src/templates/README.md). Start there before adding or modifying a guide.
+- **Authoring conventions and templates**: guide Markdown style, spec-digest rules, and the copy-ready digest skeleton live under [`legacy/php/src/templates/`](legacy/php/src/templates/README.md). Start there before adding or modifying a guide.
 
 ### Clinical modelling and governance
 
 When adding or changing guidance on archetypes, templates, or clinical modelling, uphold: **two-level modelling** (RM vs archetype/template); **single-concept archetypes**; **no workflow/UI in archetypes** (those belong in templates or apps); **reusability and semantic correctness** over app-specific convenience; **CKM and spec alignment**.
 
-## Repository Layout
+## Repository Layout and Development
 
-- `public/index.php`: entrypoint; registers MCP capabilities, selects the transport, and uses a file-based discovery cache for fast startup.
-- `src/Tools`, `src/Prompts`, `src/Resources`, `src/CompletionProviders`: MCP capabilities; how to author each is in [`docs/conventions.md`](docs/conventions.md).
-- `src/Apis`: internal API clients (CKM). `src/Helpers`: internal helpers. `src/Sdd`: the `spec-check` drift gate. `src/templates`: guide and spec-digest authoring templates. `src/constants.php`: env loading and defaults (incl. `APP_VERSION`). `scripts/`: CLI entrypoints (`spec-check.php`).
-- `resources/`: guides, examples, BMM JSON, terminology, prompt bodies, `server-instructions.md`.
-- `tests/`: PHPUnit tests (mirroring `src/`) and the PHPUnit/PHPStan configs.
-- `chat/`: optional browser service, personal Claude/Codex provider connections, identity and chat tests. `public/chat/`: browser UI.
-- Browser task context, session rotation, private project handoffs and token-budget rules: [`docs/TASK_EXECUTION.md`](docs/TASK_EXECUTION.md). Extend existing repository/traceability authority; do not treat transcripts or AI handoffs as approved decisions.
-- `Dockerfile`: PHP and ingress images. `.docker/`: development Compose overlay and `Caddyfile`. `.github/workflows/`: `pr-validation.yml`, `release.yml`.
+- `dotnet/Modeller.Mcp`: MCP HTTP/stdio host and authenticated browser API.
+- `dotnet/Modeller.Application`: authoring, repository, governance and integration implementations; `Modeller.Core`, `Modeller.Database` and `Modeller.Operational` provide supporting components.
+- `resources`, `public/chat`, `chat`, `engine`: existing modelling material, browser and Java compiler.
+- `legacy/php`: archived source and historical tests only; excluded from runtime images. No PHP commands are current development steps.
+- `VERSION`: single application release version source.
 
-## Development
-
-The runtime is **Docker-only**: the host (WSL2 on Windows) has no PHP or Composer. Never run `php`, `composer`, or `vendor/bin/*` on the host; they fail. Run them inside the `app` dev container ([ADR-0004](docs/decisions/0004-docker-only-runtime.md)). Services: `app`, `ingress` (Caddy), dev-only `node`. Scripts: `composer.json` `scripts`.
-
-```bash
-make up-dev       # start dev containers
-make install      # install Composer dev dependencies
-make ci           # spec-check + PHPStan + tests (mirrors PR validation); run before pushing
-make conformance  # MCP conformance suite (stack must be up)
-```
-
-- Single test class, inside the container: `composer test -- --filter SomeTest` (a bare `vendor/bin/phpunit` finds no config; it lives at `tests/phpunit.xml`).
-- Full `docker compose … exec` invocations: [`docs/testing.md`](docs/testing.md).
-- **Transports:** `streamable-http` (default; dev port `:8343`) and `stdio` (`php public/index.php --transport=stdio`, or `make run-stdio`).
-- **Configuration:** env vars and their code defaults are in [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
-- When you add or move a `REQ-*`, a capability class, or its test, update [`docs/traceability.yaml`](docs/traceability.yaml) in the same change, or `spec-check` fails.
+Build using SDK `dotnet/global.json`: `dotnet build dotnet/Modeller.Mcp -c Release`. Basic migration check: `python3 scripts/test-dotnet-migration.py --dll dotnet/Modeller.Mcp/bin/Release/net10.0/Modeller.Mcp.dll`. Traceability: `python3 scripts/spec-check.py` (JSON-compatible YAML index). Broader integration/security/conformance qualification remains pending in `docs/DOTNET_MIGRATION.md`.
 
 ### CHANGELOG style
 
@@ -95,8 +77,8 @@ Keep `## [Unreleased]` entries **short and high-level**: one-line bullets naming
 
 ### Versioning
 
-- SemVer; `APP_VERSION` in `src/constants.php` is the single source, history is in `CHANGELOG.md`. Never restate the current version here.
-- Tags may be **`X.Y.Z`** or **`vX.Y.Z`**; their numeric version must match `APP_VERSION`. Each has a GitHub release titled with the original tag name. Pushing a matching version tag runs `release.yml`, which publishes already delivered container digests and packaged release assets.
+- SemVer; `VERSION` is the single source, history is in `CHANGELOG.md`. Never restate the current version here.
+- Tags may be **`X.Y.Z`** or **`vX.Y.Z`**; their numeric version must match `VERSION`. Each has a GitHub release titled with the original tag name. Pushing a matching version tag runs `release.yml`, which publishes already delivered container digests and packaged release assets.
 - Release housekeeping (README version badge) is in [`CONTRIBUTING.md`](CONTRIBUTING.md#branching-and-versioning).
 
 ### Branching
@@ -105,7 +87,7 @@ Feature branches off `main` plus pull requests (naming in [`CONTRIBUTING.md`](CO
 
 ## Gotchas
 
-- **Discovery cache:** after adding or renaming a capability class without bumping `APP_VERSION`, clear the cache or the capability does not register. Detail in [`docs/development.md`](docs/development.md#gotcha-mcp-discovery-cache).
+- **Discovery cache:** after changing a capability, verify the captured catalogue and explicit C# host registration. Detail in [`docs/development.md`](docs/development.md#gotcha-mcp-discovery-cache).
 - **DNS rebinding:** the `streamable-http` transport (SDK 0.6 and later) accepts only hosts in `MCP_ALLOWED_HOSTS` (loopback by default); set it to the reverse-proxy host / public domain when deployed behind a proxy.
 
 ## Learned User Preferences
@@ -116,8 +98,8 @@ Feature branches off `main` plus pull requests (naming in [`CONTRIBUTING.md`](CO
 
 ## Learned Workspace Facts
 
-- Repo tooling that can be implemented in PHP should live as classes in `src/` with CLI entrypoints (e.g. `scripts/*.php`) and `composer.json` script entries; update AGENTS.md and related docs when changing such tooling.
+- Application code is C#. Host orchestration and dependency-free checks can use Bash/Python. Keep obsolete PHP guidance confined to archived material.
 
 ## Managed delivery
 
-[Automated delivery](docs/AUTOMATED_DELIVERY.md) builds all five component packages on GitHub-hosted runners after exact main validation. Dev and production deploy immutable digests with preserved project names, volumes, credentials and identity issuers. Keep image builds off both managed hosts. Host orchestration uses Bash/Python because hosts do not provide the application's PHP runtime; offline delivery boundaries must pass when changing this path. Version tags publish already delivered images and a GitHub release; version selection remains explicit maintainer work.
+[Automated delivery](docs/AUTOMATED_DELIVERY.md) builds all five component packages on GitHub-hosted runners after exact main validation. Dev and production deploy immutable digests with preserved project names, volumes, credentials and identity issuers. Keep image builds off both managed hosts. Host orchestration uses Bash/Python; application execution uses the packaged C# runtime; offline delivery boundaries must pass when changing this path. Version tags publish already delivered images and a GitHub release; version selection remains explicit maintainer work.

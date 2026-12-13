@@ -1,0 +1,9 @@
+{
+  "synthetic_only": true,
+  "producer_image": "sha256:f86b6294fe5b4518edc3bb1a113776887adb5fa1b3a39579e074686d4a65ded2",
+  "producer_source": "3f4d6d3cd27ac28b08770f96070fe92e213a7422",
+  "helper_sha256": "795f4f703f64f7bc031f44e2278a51428fd69dc399ea07f19cbcc6a2cce84984",
+  "network": "none",
+  "fixture_sha256": "455fa3cd1a1ca7132aa015764e9e6d9ac02f42d895b5b7e96b0e7e6553b2b910",
+  "scope": "Actual PHP-produced filesystem project snapshot; model data only, no deployment credentials or clinical/source connection."
+}

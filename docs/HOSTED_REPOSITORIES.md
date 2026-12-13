@@ -52,8 +52,8 @@ The adapter does not perform account-wide repository discovery, manage provider 
 Run live acceptance inside the PHP container with provider settings supplied privately:
 
 ```sh
-php scripts/hosted-repository-smoke.php
-php scripts/hosted-repository-smoke.php --allow-test-review --review-branch=acceptance/synthetic-model --review-target=main
+The former PHP helper and acceptance instructions are archived under `legacy/php/docs/HOSTED_REPOSITORIES.md`. Use the current MCP/browser workflow; broader C# adapter qualification remains pending in [migration scope](DOTNET_MIGRATION.md).
+The former PHP helper and acceptance instructions are archived under `legacy/php/docs/HOSTED_REPOSITORIES.md`. Use the current MCP/browser workflow; broader C# adapter qualification remains pending in [migration scope](DOTNET_MIGRATION.md).
 ```
 
 The first command is read-only. The second requires an existing disposable `acceptance/` branch containing a synthetic commit ahead of its target; it creates/reuses a draft and checks revision retrieval. Close that draft and delete only the disposable branch afterward. The harness does not edit the default branch. Keep execution results in `docs/evidence/`. [GitHub live evidence](evidence/hosted-github-acceptance.json) records successful real API checks and cleanup. Live GitLab acceptance requires deployment credentials; mocked contract verification is not a claim that a particular tenant installation has been tested.

@@ -309,6 +309,12 @@ def main():
                 linked = client.tool('model_traceability_save',dict(project=project,graph=graph,expectedRevision=trace['artifact']['revision']))
                 assert linked['evidence']['V-1']['status'] == 'VERIFIED'
                 assert linked['evidence']['V-1']['release_eligible_at_event'] is False
+                agent_review_graph = json.loads(json.dumps(graph))
+                request_event = reviewed['events'][-1]
+                agent_review_graph['nodes'].append(dict(id='REVIEW-AGENT',type='review',title='Agent request is not human review',event=dict(subject=reviewed['subject'],sequence=request_event['sequence'],hash=request_event['hash']),**provenance))
+                agent_review_graph['edges'].append(dict(**{'from':'C-1','to':'REVIEW-AGENT'},relation='reviewed_by',rationale='Negative fixture: an agent request must not count as human review.'))
+                rejected_review = client.tool('model_traceability_save',dict(project=project,graph=agent_review_graph,expectedRevision=linked['artifact']['revision']),error=True)
+                assert rejected_review['structuredContent']['error']['code'] == 'INVALID_TRACEABILITY_REFERENCES'
                 graph['nodes'][-1]['event']['hash'] = '0'*64
                 client.tool('model_traceability_save',dict(project=project,graph=graph,expectedRevision=linked['artifact']['revision']),error=True)
                 record('traceability resolves authentic exact-source validation and rejects fabricated event hashes')
