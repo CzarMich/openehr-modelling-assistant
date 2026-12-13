@@ -28,7 +28,18 @@ public partial class SnapshotRepository
         if(value["project"] is not JsonObject || value["artifacts"] is not (JsonObject or JsonArray) || value["history"] is not (JsonObject or JsonArray))throw new ProcessingException("REPOSITORY_INVALID_SNAPSHOT");
         if(value["artifacts"] is JsonArray {Count:0})value["artifacts"]=new JsonObject();
         if(value["history"] is JsonArray {Count:0})value["history"]=new JsonObject();
-        return value;
+        return NormalizeSnapshotMetadata(value);
+    }
+    protected static JsonObject NormalizeSnapshotMetadata(JsonObject state)
+    {
+        // PHP encoded an empty associative metadata map as []; expose it as an
+        // object without changing content, revisions, hashes or non-empty metadata.
+        var current = (state["artifacts"] as JsonObject ?? new JsonObject()).Select(pair => pair.Value).OfType<JsonObject>();
+        var historical = (state["history"] as JsonObject ?? new JsonObject()).Select(pair => pair.Value).OfType<JsonArray>()
+            .SelectMany(history => history.OfType<JsonObject>());
+        foreach (var artifact in current.Concat(historical))
+            if (artifact["metadata"] is JsonArray { Count: 0 }) artifact["metadata"] = new JsonObject();
+        return state;
     }
     public virtual JsonArray List() => new(Directory.EnumerateFiles(root,"*.json").Order(StringComparer.Ordinal).Select(f=>Read(Path.GetFileNameWithoutExtension(f))["project"]!.DeepClone()).ToArray());
     public virtual JsonObject Project(string id)=>(JsonObject)Read(id)["project"]!.DeepClone();

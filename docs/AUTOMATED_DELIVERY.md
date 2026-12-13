@@ -47,15 +47,15 @@ Git credential mounts are selected by file existence, so private keys owned by t
 
 ## Automatic releases
 
-Version selection remains a maintainer action: set `APP_VERSION`, add the matching versioned CHANGELOG section and update the README version badge through review. Push a version tag, either `X.Y.Z` or `vX.Y.Z`, pointing to a main-history commit that already completed Dev and production delivery. Its numeric version must match `APP_VERSION`; the optional `v` prefix is preserved in the GitHub release name and package tags. A mismatched tag is rejected before publishing any release or package alias. This triggers **Publish verified release**. It can also be dispatched with an existing matching tag after delivery finishes.
+Version selection remains a maintainer action: set `VERSION`, add the matching versioned CHANGELOG section and update the README version badge through review. Push a version tag, either `X.Y.Z` or `vX.Y.Z`, pointing to a main-history commit that already completed Dev and production delivery. Its numeric version must match `VERSION`; the optional `v` prefix is preserved in the GitHub release name and package tags. A mismatched tag is rejected before publishing any release or package alias. This triggers **Publish verified release**. It can also be dispatched with an existing matching tag after delivery finishes.
 
-The release requires matching `APP_VERSION`, main ancestry, an actual successful production deployment and retained image evidence. It promotes the verified digests to version tags for all five packages; the app also receives the historical root package alias `ghcr.io/czarmich/openehr-modelling-assistant:<version>`. It creates and publishes a GitHub release with versioned CHANGELOG notes, the image manifest, a source archive, a deployment bundle and SHA256SUMS. Secrets and user/model state are excluded. The pipeline does not rebuild release images or choose a new version automatically. Already published releases are preserved on reruns.
+The release requires matching `VERSION`, main ancestry, an actual successful production deployment and retained image evidence. It promotes the verified digests to version tags for all five packages; the app also receives the historical root package alias `ghcr.io/czarmich/openehr-modelling-assistant:<version>`. It creates and publishes a GitHub release with versioned CHANGELOG notes, the image manifest, a source archive, a deployment bundle and SHA256SUMS. Secrets and user/model state are excluded. The pipeline does not rebuild release images or choose a new version automatically. Already published releases are preserved on reruns.
 
 This automation concerns distributable application container and deployment packages. Clinical model exports and governed review/publication are independent user workflows.
 
 ## Verification
 
-`python3 scripts/test-image-delivery.py` checks source mismatches, missing components, mutable/untrusted registry references, invalid deployment selectors and rendered Compose settings/volume names. CI runs these boundaries alongside the existing PHP, browser, native-engine, persistence and protocol checks. Full delivery is complete only after both protected environments pass health and authenticated MCP smoke tests.
+`python3 scripts/test-image-delivery.py` checks source mismatches, missing components, mutable/untrusted registry references, invalid deployment selectors and rendered Compose settings/volume names. CI runs these boundaries alongside the C# migration, browser and delivery checks; broader conformance remains separately qualified. Full delivery is complete only after both protected environments pass health and authenticated MCP smoke tests.
 
 ## Shared Dev routing
 

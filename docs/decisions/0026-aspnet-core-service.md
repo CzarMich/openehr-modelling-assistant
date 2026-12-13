@@ -1,6 +1,6 @@
 # ADR-0026: Replace the PHP application service with ASP.NET Core
 
-Status: Accepted for implementation; production cutover qualification pending.
+Status: Accepted. Bounded service-migration acceptance and the existing Dev-first delivery pipeline govern platform cutover; broader conformance remains separate.
 
 The owner directed migration of the Modelling Assistant service to C# and deferred broader validation. Reuse the owner's existing .NET 10 implementation, adapted to this assistant's captured MCP contract and independent release/deployment identity. Preserve the Java compiler, Node browser and mounted application data.
 
