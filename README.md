@@ -68,7 +68,7 @@ The [MCP protocol profile](docs/MCP_PROTOCOL.md) describes supported transports 
 
 ```mermaid
 flowchart LR
-    Clients[Claude, Codex and other MCP clients] --> MCP[PHP MCP server]
+    Clients[Claude, Codex and other MCP clients] --> MCP[ASP.NET Core MCP server]
     Browser[Browser workspace] --> Chat[Chat and identity service]
     Chat --> MCP
     Chat --> Providers[User's model provider]
@@ -82,7 +82,7 @@ flowchart LR
     Services --> Audit[Governance ledger]
 ```
 
-The PHP server supplies modelling operations independently of any model provider.
+The C# service supplies modelling operations independently of any model provider.
 The browser service and external clients use the same MCP tools. Human decisions
 use a separate authenticated review API. [Architecture](docs/ARCHITECTURE.md),
 [identity](docs/IDENTITY_AND_ACCESS.md) and [security](docs/SECURITY.md) describe the boundaries.
@@ -102,8 +102,8 @@ make ci
 make conformance
 ```
 
-Run PHP and Composer in Docker. `make ci` checks traceability, PHPStan and PHPUnit;
-`make conformance` checks HTTP and stdio against the product's advertised MCP profile.
+Use the pinned .NET SDK. `make ci` builds the service and runs the basic migration smoke;
+full integration and protocol conformance qualification is deferred. See [testing](docs/testing.md).
 Browser checks and optional integration probes are documented in [testing](docs/testing.md).
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting changes.
 

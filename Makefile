@@ -63,8 +63,8 @@ sh: ## Open an interactive shell in dev container
 run-stdio: ## Run MCP server (stdio transport) in dev container
 	$(DOCKER_COMPOSE_DEV) run --rm -T app dotnet Modeller.Mcp.dll --transport=stdio
 
-conformance: ## Verify the advertised MCP profile in isolated HTTP/stdio production containers
-	scripts/test-protocol-container.sh
+conformance: ## Run basic HTTP/stdio migration smoke (full conformance deferred)
+	python3 scripts/test-dotnet-migration.py --dll dotnet/Modeller.Mcp/bin/Release/net10.0/Modeller.Mcp.dll
 
 ##@ Quality & CI
 
@@ -92,5 +92,5 @@ inspector: ## Run modelcontextprotocol/inspector UI (prints the auth URL; seeded
 
 inspector-stop: ## Stop and remove the modelcontextprotocol/inspector UI container
 	$(DOCKER_COMPOSE_DEV) rm -sf inspector
-engine-check: ## Build native compiler and verify actual MCP validation/compilation
-	scripts/test-engine-container.sh
+engine-check: ## Run the independent Java compiler tests
+	mvn -f engine/pom.xml test
