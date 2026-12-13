@@ -70,7 +70,7 @@ Before adding or changing a capability, read:
 
 ## Commits and pull requests
 
-- Use [Conventional Commits](https://www.conventionalcommits.org/) with a scope: `feat(tools):`, `fix(resources):`, `docs:`, `refactor:`, `test:`, `chore:`.
+- Use natural, descriptive commit and pull request titles in plain language. Start with a clear action, such as "Migrate the assistant service to ASP.NET Core" or "Preserve existing Git storage permissions". Do not use Conventional Commit prefixes or scope labels such as `feat(...)`, `fix(...)`, `docs(...)`, `doc(...)`, `chore:`, or similar forms.
 - Descriptive title; body explains what, why, how, and risks.
 - One logical change per PR; split large changes.
 - Link related issues with keywords (for example `Fixes #123`).

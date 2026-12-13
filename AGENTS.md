@@ -73,7 +73,7 @@ Keep `## [Unreleased]` entries **short and high-level**: one-line bullets naming
 
 ### Commit Messages
 
-[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with a scope, e.g. `feat(tools):`, `fix(resources):`, `docs:`.
+Use natural, descriptive commit and pull request titles in plain language. Start with a clear action, such as "Migrate the assistant service to ASP.NET Core" or "Preserve existing Git storage permissions". Do not use Conventional Commit prefixes or scope labels such as `feat(...)`, `fix(...)`, `docs(...)`, `doc(...)`, `chore:`, or similar forms.
 
 ### Versioning
 
