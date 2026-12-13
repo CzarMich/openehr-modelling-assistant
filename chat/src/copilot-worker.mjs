@@ -17,6 +17,9 @@ const settings = new ConnectionSettings({
     enableDiagnostics: false,
 });
 const endpoint = new URL(getCopilotStudioConnectionUrl(settings));
+// Pin the SDK to the endpoint derived from our validated environment/agent.
+// Discovery must not expand the worker's allowed token destination.
+settings.directConnectUrl = endpoint.href;
 const transport = globalThis.fetch;
 const sent = new Set();
 let responseBytes = 0;
