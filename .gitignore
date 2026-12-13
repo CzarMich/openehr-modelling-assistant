@@ -67,3 +67,7 @@ chat/playwright-report/
 
 # Local private deployment credentials
 /.secrets/
+
+# .NET build outputs
+**/bin/
+**/obj/

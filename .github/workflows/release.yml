@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag (X.Y.Z or vX.Y.Z) matching APP_VERSION and a successful delivery
+        description: Existing version tag (X.Y.Z or vX.Y.Z) matching VERSION and a successful delivery
         required: true
         type: string
 permissions:
@@ -53,7 +53,7 @@ jobs:
           ref: refs/tags/${{ inputs.tag || github.ref_name }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Require matching APP_VERSION on main history
+      - name: Require matching VERSION on main history
         id: source
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -62,11 +62,10 @@ jobs:
           python3 - <<'PYVERSION'
           import os,re
           from pathlib import Path
-          source=Path('src/constants.php').read_text()
-          match=re.search(r"define\('APP_VERSION',\s*'([^']+)'\)",source)
+          source=Path('VERSION').read_text().strip()
           tag=os.environ['TAG']; version=tag[1:] if tag.startswith('v') else tag
-          actual=match.group(1) if match else 'missing'
-          if actual!=version: raise SystemExit('Release tag '+tag+' declares '+version+', but its source APP_VERSION is '+actual+'. They must match; no release or package aliases were published.')
+          actual=source
+          if actual!=version: raise SystemExit('Release tag '+tag+' declares '+version+', but its source VERSION is '+actual+'. They must match; no release or package aliases were published.')
           PYVERSION
           echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Find actual successful Dev and production delivery
