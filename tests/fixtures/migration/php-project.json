@@ -1,0 +1,37 @@
+{
+    "project": {
+        "id": "legacy-fixture",
+        "name": "Synthetic PHP reference",
+        "description": "",
+        "status": "ACTIVE",
+        "revision": "8b71da38c2c9ecf500f56aecb59b42d0",
+        "created_at": "2026-12-13T20:32:08+00:00",
+        "updated_at": "2026-12-13T20:32:08+00:00"
+    },
+    "artifacts": {
+        "requirements\/example.md": {
+            "path": "requirements\/example.md",
+            "content": "Synthetic legacy caf\u00e9 value.\n",
+            "metadata": [],
+            "status": "DRAFT",
+            "revision": "e5f31c25382ed81eb7671c579ee536d7",
+            "sha256": "4fefb1e04d5a997d1d6255307dbad80b364f1f6cf179ad9a141ba471149fed39",
+            "updated_at": "2026-12-13T20:32:08+00:00",
+            "provider": "filesystem"
+        }
+    },
+    "history": {
+        "requirements\/example.md": [
+            {
+                "path": "requirements\/example.md",
+                "content": "Synthetic legacy caf\u00e9 value.\n",
+                "metadata": [],
+                "status": "DRAFT",
+                "revision": "e5f31c25382ed81eb7671c579ee536d7",
+                "sha256": "4fefb1e04d5a997d1d6255307dbad80b364f1f6cf179ad9a141ba471149fed39",
+                "updated_at": "2026-12-13T20:32:08+00:00",
+                "provider": "filesystem"
+            }
+        ]
+    }
+}

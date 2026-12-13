@@ -32,9 +32,9 @@ This repo follows a lightweight **Specification-Driven Development** paradigm. T
 | [`docs/architecture.md`](docs/architecture.md) | Components mapped to requirements (the *how*) |
 | [`docs/decisions/`](docs/decisions/README.md) | Architecture Decision Records (the *why*) |
 | [`docs/traceability.md`](docs/traceability.md) | REQ, code, test, ADR matrix; the machine-checked source is [`docs/traceability.yaml`](docs/traceability.yaml), validated by `make spec-check` ([ADR-0006](docs/decisions/0006-machine-checked-traceability.md)); SDD settings in [`docs/.sdd.yaml`](docs/.sdd.yaml) |
-| [`docs/conventions.md`](docs/conventions.md) | **Canonical** coding and MCP authoring conventions: PSR-12, namespaces, tools, prompts (incl. the prompt policy split), resources, completion providers |
+| [`docs/conventions.md`](docs/conventions.md) | **Canonical** coding and MCP authoring conventions: C# namespaces, tools, prompts (incl. the prompt policy split), resources, completion providers |
 | [`docs/development.md`](docs/development.md) | Docker dev environment, services, transports, env vars, discovery cache, Makefile targets |
-| [`docs/testing.md`](docs/testing.md) | Tests, PHPStan, coverage, conformance, drift gate |
+| [`docs/testing.md`](docs/testing.md) | Migration checks, browser tests, deferred conformance, drift gate |
 | [`docs/install.md`](docs/install.md) | Independent and local setup, MCP client configurations (user-facing) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | PR checklist, branch naming, release housekeeping |
 
@@ -51,7 +51,7 @@ Full policy and failure modes: the [`spec-lookup` how-to](resources/guides/howto
 - Guides under `resources/guides/` and prompts that describe a standard (e.g. AQL) must stay aligned with the authoritative spec and any formal grammar in the repo. Avoid duplicate or misplaced paragraphs in guide files.
 - **Archetypes/templates**: guides under `resources/guides/archetypes/` and `resources/guides/templates/` stay consistent with openEHR modelling docs and the project's ADL/OET conventions.
 - **Simplified Formats**: guides under `resources/guides/simplified_formats/` (Flat and Structured JSON; Web Template field identifiers, ctx, pipe suffixes, underscore prefix) must align with the openEHR **ITS Simplified Formats** specification, retrieved per the spec-lookup policy above, not from memory.
-- **Authoring conventions and templates**: guide Markdown style, spec-digest rules, and the copy-ready digest skeleton live under [`src/templates/`](src/templates/README.md). Start there before adding or modifying a guide.
+- **Authoring conventions and templates**: guide Markdown style, spec-digest rules, and the copy-ready digest skeleton live under [`legacy/php/src/templates/`](legacy/php/src/templates/README.md). Start there before adding or modifying a guide.
 
 ### Clinical modelling and governance
 
@@ -87,7 +87,7 @@ Feature branches off `main` plus pull requests (naming in [`CONTRIBUTING.md`](CO
 
 ## Gotchas
 
-- **Discovery cache:** after adding or renaming a capability class without bumping `APP_VERSION`, verify the captured catalogue and host registration. Detail in [`docs/development.md`](docs/development.md#gotcha-mcp-discovery-cache).
+- **Discovery cache:** after changing a capability, verify the captured catalogue and explicit C# host registration. Detail in [`docs/development.md`](docs/development.md#gotcha-mcp-discovery-cache).
 - **DNS rebinding:** the `streamable-http` transport (SDK 0.6 and later) accepts only hosts in `MCP_ALLOWED_HOSTS` (loopback by default); set it to the reverse-proxy host / public domain when deployed behind a proxy.
 
 ## Learned User Preferences
@@ -102,4 +102,4 @@ Feature branches off `main` plus pull requests (naming in [`CONTRIBUTING.md`](CO
 
 ## Managed delivery
 
-[Automated delivery](docs/AUTOMATED_DELIVERY.md) builds all five component packages on GitHub-hosted runners after exact main validation. Dev and production deploy immutable digests with preserved project names, volumes, credentials and identity issuers. Keep image builds off both managed hosts. Host orchestration uses Bash/Python because hosts do not provide the application's PHP runtime; offline delivery boundaries must pass when changing this path. Version tags publish already delivered images and a GitHub release; version selection remains explicit maintainer work.
+[Automated delivery](docs/AUTOMATED_DELIVERY.md) builds all five component packages on GitHub-hosted runners after exact main validation. Dev and production deploy immutable digests with preserved project names, volumes, credentials and identity issuers. Keep image builds off both managed hosts. Host orchestration uses Bash/Python; application execution uses the packaged C# runtime; offline delivery boundaries must pass when changing this path. Version tags publish already delivered images and a GitHub release; version selection remains explicit maintainer work.

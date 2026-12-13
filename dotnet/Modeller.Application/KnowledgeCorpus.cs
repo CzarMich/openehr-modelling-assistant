@@ -17,7 +17,7 @@ public sealed class KnowledgeCorpus
         var match=Regex.Match(uri,"^openehr://(guides|examples|spec/type)/([A-Za-z0-9_-]+)/([A-Za-z0-9_.-]+)$");
         if(!match.Success||match.Groups[3].Value.Contains("..",StringComparison.Ordinal))throw new ProcessingException("RESOURCE_NOT_FOUND");
         var group=match.Groups[1].Value;var category=match.Groups[2].Value;var name=match.Groups[3].Value;
-        if(group=="spec/type"){file=Path.Combine(root,"bmm",category,name+".bmm.json");mime="application/json";}
+        if(group=="spec/type"){category=category.ToUpperInvariant();name=name.ToUpperInvariant();file=Path.Combine(root,"bmm",category,name+".bmm.json");mime="application/json";}
         else{file=Path.Combine(root,group,category,name+(category=="archetypes"&&group=="examples"?".adl":".md"));mime=file.EndsWith(".adl",StringComparison.Ordinal)?"text/plain":"text/markdown";}
         SnapshotRepository.Safe(file);if(!File.Exists(file)||new FileInfo(file).Length>4194304)throw new ProcessingException("RESOURCE_NOT_FOUND");
         return new JsonObject{["uri"]=uri,["mimeType"]=mime,["text"]=new System.Text.UTF8Encoding(false,true).GetString(File.ReadAllBytes(file))};

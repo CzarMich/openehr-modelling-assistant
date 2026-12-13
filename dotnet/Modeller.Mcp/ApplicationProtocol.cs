@@ -15,7 +15,9 @@ public sealed class ApplicationProtocol
     private readonly KnowledgeCorpus corpus;
     private readonly GuideRepository guides;
     private readonly Func<ModellingIdentity> identity;
-    public ApplicationProtocol(string resourceRoot,GuideRepository guides,Func<ModellingIdentity> identity){this.guides=guides;this.identity=identity;application=new ModellingApplication(resourceRoot);corpus=new KnowledgeCorpus(resourceRoot);contract=JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"contracts","modelling-baseline.json"))) as JsonObject??throw new InvalidOperationException("Modelling contracts required.");tools=((JsonArray)contract["tools"]!).OfType<JsonObject>().ToDictionary(t=>Data.Required(t,"name"),StringComparer.Ordinal);}
+    private readonly ApplicationCompletions completions;
+    public ApplicationProtocol(string resourceRoot,GuideRepository guides,Func<ModellingIdentity> identity){this.guides=guides;this.identity=identity;application=new ModellingApplication(resourceRoot);corpus=new KnowledgeCorpus(resourceRoot);contract=JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"contracts","modelling-baseline.json"))) as JsonObject??throw new InvalidOperationException("Modelling contracts required.");tools=((JsonArray)contract["tools"]!).OfType<JsonObject>().ToDictionary(t=>Data.Required(t,"name"),StringComparer.Ordinal);completions=new ApplicationCompletions(resourceRoot,((JsonArray)contract["prompts"]!).OfType<JsonObject>().Select(p=>Data.Required(p,"name")));}
+    public CompleteResult Complete(CompleteRequestParams? request)=>completions.Complete(request);
     public IList<Tool> Tools=>tools.Values.Select(t=>JsonSerializer.Deserialize<Tool>(t.ToJsonString())!).ToList();
     public IList<Resource> Resources=>((JsonArray)contract["resources"]!).Select(r=>JsonSerializer.Deserialize<Resource>(r!.ToJsonString())!).ToList();
     public IList<ResourceTemplate> Templates=>((JsonArray)contract["resourceTemplates"]!).Select(r=>JsonSerializer.Deserialize<ResourceTemplate>(r!.ToJsonString())!).ToList();
@@ -47,5 +49,6 @@ public static class ApplicationProtocolBuilder
         .WithListResourceTemplatesHandler((_,_)=>ValueTask.FromResult(new ListResourceTemplatesResult{ResourceTemplates=app.Templates}))
         .WithReadResourceHandler((request,_)=>{try{return ValueTask.FromResult(new ReadResourceResult{Contents=[app.Resource(request.Params?.Uri??"")]});}catch(ProcessingException){throw new McpProtocolException("Resource not found.",McpErrorCode.InvalidParams);}})
         .WithListPromptsHandler((_,_)=>ValueTask.FromResult(new ListPromptsResult{Prompts=app.Prompts}))
-        .WithGetPromptHandler((request,_)=>ValueTask.FromResult(app.Prompt(request.Params?.Name??"",request.Params?.Arguments)));
+        .WithGetPromptHandler((request,_)=>ValueTask.FromResult(app.Prompt(request.Params?.Name??"",request.Params?.Arguments)))
+        .WithCompleteHandler((request,_)=>ValueTask.FromResult(app.Complete(request.Params)));
 }

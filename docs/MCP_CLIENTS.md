@@ -25,7 +25,7 @@ discovery page so clients that stop after the first page can discover every tool
 ## stdio
 
 ```sh
-docker run --rm -i --env MCP_TRANSPORT=stdio --env APP_ENV=development   openehr-modelling-assistant:local php public/index.php --transport=stdio
+docker run --rm -i --env MCP_TRANSPORT=stdio --env APP_ENV=development   openehr-modelling-assistant:local --transport=stdio
 ```
 
 Use this executable and argument list in the client's process connection setting.

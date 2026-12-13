@@ -247,11 +247,15 @@
       "status": "draft",
       "implementation": "partial",
       "packages": [
-        "Makefile"
+        "Makefile",
+        "dotnet/Modeller.Mcp/ApplicationCompletions.cs",
+        "dotnet/Modeller.Mcp/ModelCommand.cs"
       ],
       "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md.",
       "tests": [
-        "dotnet/tests/application-contracts.py"
+        "dotnet/tests/application-contracts.py",
+        "scripts/test-dotnet-migration.py",
+        "scripts/test-model-cli.py"
       ]
     },
     {
@@ -296,10 +300,14 @@
       "implementation": "partial",
       "packages": [
         "dotnet/Modeller.Application/RemoteDefinitions.cs",
-        "dotnet/Modeller.Application/KnowledgeCorpus.cs"
+        "dotnet/Modeller.Application/KnowledgeCorpus.cs",
+        "dotnet/Modeller.Mcp/ApplicationCompletions.cs",
+        "dotnet/Modeller.Mcp/ModelCommand.cs"
       ],
       "tests": [
-        "dotnet/tests/application-contracts.py"
+        "dotnet/tests/application-contracts.py",
+        "scripts/test-dotnet-migration.py",
+        "scripts/test-model-cli.py"
       ],
       "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md."
     },
@@ -557,13 +565,17 @@
       "packages": [
         "dotnet/Modeller.Mcp/ApplicationProtocol.cs",
         "dotnet/Modeller.Mcp/ApplicationHost.cs",
-        "chat/src/mcp.mjs"
+        "chat/src/mcp.mjs",
+        "dotnet/Modeller.Mcp/ApplicationCompletions.cs",
+        "dotnet/Modeller.Mcp/ModelCommand.cs"
       ],
       "tests": [
         "dotnet/tests/application-contracts.py",
         "scripts/protocol-smoke.py",
         "scripts/test-protocol-container.sh",
-        "chat/test/mcp.test.mjs"
+        "chat/test/mcp.test.mjs",
+        "scripts/test-dotnet-migration.py",
+        "scripts/test-model-cli.py"
       ],
       "adr": [
         "0019"
@@ -588,7 +600,7 @@
       "adr": [
         "0021"
       ],
-      "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md."
+      "verification": "C# internal PostgreSQL synthetic migration checks pass. Shared model caching is inactive and reported as MODEL_CACHE_NOT_ACTIVE; this optional performance feature remains open."
     },
     {
       "id": "REQ-F21",
@@ -604,7 +616,7 @@
       "tests": [
         "dotnet/Modeller.Application.Tests/Program.cs",
         "engine/src/test/java",
-        "scripts/test-engine-container.sh",
+        "legacy/php/scripts/test-engine-container.sh",
         "scripts/engine-example-smoke.py",
         "chat/test/template-packages.test.mjs",
         "chat/test/repository-models.test.mjs"
@@ -700,7 +712,7 @@
       ],
       "tests": [
         "dotnet/Modeller.Application.Tests/Program.cs",
-        "scripts/test-cdr-container.sh",
+        "legacy/php/scripts/test-cdr-container.sh",
         "chat/test/cdr.test.mjs",
         "chat/test/aql-drafting.test.mjs",
         "chat/test/model-cache.test.mjs",
