@@ -44,7 +44,8 @@ final class LegacyOetConstraints {
             if (!"C_CODE_PHRASE".equals(type(codes))) throw new EngineException("ENGINE_OET_CONSTRAINT_UNSUPPORTED");
             var old = children(codes, "code_list");
             if (old.isEmpty()) throw new EngineException("ENGINE_UNVERIFIED_CODES_PROHIBITED");
-            filter(codes, "code_list", included, excluded);
+            String system = text(one(codes, "terminology_id", true), "value");
+            filter(codes, "code_list", qualifiedCodes(included, system), qualifiedCodes(excluded, system));
             Element assumed = one(codes, "assumed_value", false);
             if (assumed != null && !values(codes, "code_list").contains(text(assumed, "code_string"))) throw new EngineException("ENGINE_ASSUMED_VALUE_EXCLUDED");
         } else if ("DV_TEXT".equals(text(value, "rm_type_name"))) {
@@ -57,7 +58,7 @@ final class LegacyOetConstraints {
                     LegacyOptWriter.interval(add(textAttribute, "existence"), new com.nedap.archie.base.MultiplicityInterval(1, 1));
                 }
                 Element primitive = add(textAttribute, "children"); type(primitive, "C_PRIMITIVE_OBJECT");
-                value(primitive, "rm_type_name", "String");
+                value(primitive, "rm_type_name", "STRING");
                 LegacyOptWriter.interval(add(primitive, "occurrences"), new com.nedap.archie.base.MultiplicityInterval(1, 1));
                 value(primitive, "node_id", "");
                 Element item = add(primitive, "item"); type(item, "C_STRING");
@@ -73,6 +74,21 @@ final class LegacyOetConstraints {
             Element assumed = one(item, "assumed_value", false);
             if (assumed != null && !values(item, "list").contains(assumed.getTextContent())) throw new EngineException("ENGINE_ASSUMED_VALUE_EXCLUDED");
         } else throw new EngineException("ENGINE_OET_CONSTRAINT_TYPE_MISMATCH");
+    }
+
+    private static List<String> qualifiedCodes(List<String> values, String system) {
+        List<String> result = new ArrayList<>();
+        for (String value : values) {
+            int split = value.indexOf("::");
+            if (split >= 0) {
+                if (!value.substring(0, split).equals(system) || value.indexOf("::", split + 2) >= 0)
+                    throw new EngineException("ENGINE_TERMINOLOGY_SYSTEM_MISMATCH");
+                value = value.substring(split + 2);
+            }
+            if (value.isBlank() || result.contains(value)) throw new EngineException("ENGINE_OET_DUPLICATE_VALUE");
+            result.add(value);
+        }
+        return result;
     }
 
     private static void filter(Element parent, String name, List<String> included, List<String> excluded) {

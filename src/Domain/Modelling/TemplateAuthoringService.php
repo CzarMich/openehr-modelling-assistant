@@ -153,7 +153,7 @@ final readonly class TemplateAuthoringService
             if (!in_array($source['rm_class'], $allowedClasses, true)) {
                 throw new TemplateInputException('CHILD_CLASS');
             }
-            $siblingPath = $placement['parent'] . '|' . $placement['path'];
+            $siblingPath = $placement['parent'] . '|' . $placement['path'] . '|' . $source['id'];
             if (isset($placementPaths[$siblingPath])) {
                 throw new TemplateInputException('DUPLICATE_PATH');
             }
@@ -174,7 +174,7 @@ final readonly class TemplateAuthoringService
             $node->setAttribute('path', $placement['path']);
             foreach (['min', 'max'] as $bound) {
                 if (isset($placement[$bound])) {
-                    $valid = is_string($placement[$bound]) && preg_match($bound === 'min' ? '/^[0-9]+$/D' : '/^(?:[0-9]+|\*)$/D', $placement[$bound]);
+                    $valid = is_string($placement[$bound]) && preg_match($bound === 'min' ? '/^[0-9]+$/D' : '/^(?:[0-9]+|\*|-1)$/D', $placement[$bound]);
                     if (!$valid) {
                         throw new TemplateInputException('OCCURRENCES');
                     }

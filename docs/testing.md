@@ -34,3 +34,6 @@ Original preservation is covered by `OriginalRepositoryTest`, `ArtifactTypeInspe
 ## Form compatibility and CDR privacy
 
 The [patient-data boundary](PATIENT_DATA_BOUNDARY.md) maps each enforced boundary to repeatable tests. The native engine build runs an independent SDK Web Template parser against generated OPTs, including a regression for missing description/language metadata. Browser tests verify clear-selection state and direct-to-editor AI drafts with synthetic private-value canaries. Repository-cache tests verify encryption, ownership, revision/credential invalidation, upstream revocation, expiry and bounded storage. No real clinical queries are needed for this acceptance.
+
+
+Generated template and OPT acceptance: [scope, fixtures and semantic comparison](GENERATED_OPT_CONFORMANCE.md).
