@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: development
-    user: "1000:1000"
+    user: "82:82"
     read_only: false
     environment:
       APP_ENV: development

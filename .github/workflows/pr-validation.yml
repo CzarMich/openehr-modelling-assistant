@@ -44,6 +44,7 @@ jobs:
         run: |
           docker run --rm --entrypoint sh assistant-csharp-ci:${{ github.sha }} -c 'test ! -e /usr/local/bin/php && test ! -e /usr/bin/php && test ! -e /app/public/index.php'
           python3 scripts/test-dotnet-migration.py --image assistant-csharp-ci:${{ github.sha }} --service
+          python3 scripts/test-runtime-identity.py --image assistant-csharp-ci:${{ github.sha }}
           python3 scripts/test-model-cli.py --image assistant-csharp-ci:${{ github.sha }}
           python3 dotnet/tests/storage-contracts.py --image assistant-csharp-ci:${{ github.sha }} --evidence "$RUNNER_TEMP/csharp-storage-migration.json"
       - name: Preserve C# migration evidence
