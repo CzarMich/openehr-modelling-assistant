@@ -58,7 +58,7 @@ up-dev: ## Start dev container in background
 	$(DOCKER_COMPOSE_DEV) up -d --build --force-recreate
 
 sh: ## Open an interactive shell in dev container
-	-$(DOCKER_COMPOSE_DEV) exec -u 1000:1000 app sh || $(DOCKER_COMPOSE_DEV) run --rm -it -u 1000:1000 app sh
+	-$(DOCKER_COMPOSE_DEV) exec app sh || $(DOCKER_COMPOSE_DEV) run --rm -it app sh
 
 run-stdio: ## Run MCP server (stdio transport) in dev container
 	$(DOCKER_COMPOSE_DEV) run --rm -T app dotnet Modeller.Mcp.dll --transport=stdio

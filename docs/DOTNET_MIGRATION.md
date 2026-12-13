@@ -54,3 +54,5 @@ Verified ledger events retain `VERIFIED` and their historical validation/eligibi
 The optional shared Redis model-cache adapter is not active in this C# runtime. Source repositories remain authoritative, and `/ready` reports `MODEL_CACHE_NOT_ACTIVE` if a shared cache driver is configured. This is an open performance feature, not a successful cache-conformance result. Existing cache configuration is retained for rollback compatibility. PostgreSQL governance storage is independent and is used when configured.
 
 The former PHP-only engine/CDR/SharePoint shell probes are archived alongside the PHP source. The current protocol and internal-storage entrypoints select C# checks explicitly. Historical PHP reports remain pinned to their original source revisions.
+
+The application image preserves the PHP service’s UID/GID `82:82`, with an explicit system account and home directory for Git/SSH. It does not recursively change existing mounted data or credential ownership. Hosted packaging checks exercise a private `0700` Git directory owned by UID 82 using the image’s default user. The browser, compiler and ingress keep their own identities.
