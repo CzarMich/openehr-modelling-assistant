@@ -34,6 +34,7 @@ final class LegacyOptWriter {
     }
 
     Element root(LegacyArchetype source, String elementName) {
+        LegacyLanguageValidation.check(List.of(source), Set.of(language));
         currentSource = source;
         references = new LegacyReferences(source);
         if (source.syntax().specialization_section() != null && !source.inherited())
@@ -167,7 +168,7 @@ final class LegacyOptWriter {
             terminology(target, syntax.c_terminology_code()); return;
         }
         type(target, "C_PRIMITIVE_OBJECT");
-        common(target, model.getRmTypeName(), null, new MultiplicityInterval(1, 1));
+        common(target, model.getRmTypeName().toUpperCase(Locale.ROOT), null, new MultiplicityInterval(1, 1));
         Element item = add(target, "item");
         if (model instanceof CString strings) {
             type(item, "C_STRING");

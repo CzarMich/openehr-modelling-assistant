@@ -217,7 +217,7 @@ final class TemplateAuthoringTest extends TestCase
         }
 
         $placements = $this->placements();
-        $placements[1]['identifier'] = 'evaluation';
+        $placements[1]['identifier'] = 'section';
         $placements[1]['path'] = $placements[0]['path'];
         $placements[1]['parent'] = 'root';
         try {
@@ -227,4 +227,20 @@ final class TemplateAuthoringTest extends TestCase
             self::assertSame('placements: Duplicate sibling placement path.', $error->getMessage());
         }
     }
+    public function test_distinct_archetypes_share_parent_attribute_without_ambiguous_duplicates(): void
+    {
+        $service = new TemplateAuthoringService($this->source(), new ModelValidator());
+        $placements = [
+            ['id' => 'first', 'parent' => 'root', 'identifier' => 'evaluation', 'path' => '/content', 'max' => '*'],
+            ['id' => 'second', 'parent' => 'root', 'identifier' => 'observation', 'path' => '/content', 'max' => '-1'],
+        ];
+        $result = $service->generateOet('Synthetic advice and contact', 'composition', [], placements: $placements);
+        $document = ModelValidator::xml($result['content']);
+        self::assertSame(2, $document->getElementsByTagNameNS('openEHR/v1/Template', 'Content')->length);
+        self::assertSame('NOT_EXECUTED', $result['native_compile_check']['status']);
+        $placements[1]['identifier'] = 'evaluation';
+        $this->expectException(\InvalidArgumentException::class);
+        $service->generateOet('Ambiguous', 'composition', [], placements: $placements);
+    }
+
 }

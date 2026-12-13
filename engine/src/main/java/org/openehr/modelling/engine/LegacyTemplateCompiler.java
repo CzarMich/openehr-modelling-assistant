@@ -55,6 +55,7 @@ final class LegacyTemplateCompiler {
         value(writer.template, "concept", name);
         Element root = assemble(definition, "definition", 0);
         writer.template.appendChild(root);
+        LegacyLanguageValidation.check(writer.components.values());
         if (!used.equals(sources.keySet())) throw new EngineException("ENGINE_UNUSED_DEPENDENCY");
         actions.addAll(writer.referenceActions);
         finishSlots(root);
@@ -72,7 +73,7 @@ final class LegacyTemplateCompiler {
 
     private Element assemble(Element specification, String elementName, int depth) {
         if (depth > 32 || ++placements > 1024) throw new EngineException("ENGINE_COMPONENT_LIMIT");
-        closed(specification, OET, Set.of("Content", "Item", "Items", "Rule"),
+        closed(specification, OET, Set.of("Content", "Item", "Items", "Rule", "Context", "nameConstraint"),
                 Set.of("archetype_id", "path", "min", "max", "name", "annotation"));
         var source = inheritance.resolve(source(specification).identifier());
         if (!type(specification).equals(source.model().getDefinition().getRmTypeName())) throw new EngineException("ENGINE_OET_RM_TYPE_MISMATCH");
@@ -86,14 +87,30 @@ final class LegacyTemplateCompiler {
         applyName(root, specification);
         if (specification.hasAttribute("annotation")) annotations.add(Map.entry(root, specification.getAttribute("annotation")));
         Map<Element, List<Element>> fills = new IdentityHashMap<>();
-        for (Element item : children(specification)) {
+        List<Element> edits = new ArrayList<>();
+        for (Element child : children(specification)) {
+            if ("Context".equals(child.getLocalName())) {
+                if (!"COMPOSITION".equals(source.model().getDefinition().getRmTypeName()))
+                    throw new EngineException("ENGINE_OET_PLACEMENT_KIND_INVALID");
+                closed(child, OET, Set.of("Items", "Rule"), Set.of());
+                for (Element edit : children(child)) {
+                    if (!edit.getAttribute("path").startsWith("/context/")) throw new EngineException("ENGINE_OET_PATH_INVALID");
+                    edits.add(edit);
+                }
+            } else if (!"nameConstraint".equals(child.getLocalName())) edits.add(child);
+        }
+        Set<String> siblingIdentities = new HashSet<>();
+        for (Element item : edits) {
             if ("Rule".equals(item.getLocalName())) continue;
             String placementElement = switch (source.model().getDefinition().getRmTypeName()) {
                 case "COMPOSITION" -> "Content"; case "SECTION" -> "Item"; default -> "Items";
             };
-            if (!placementElement.equals(item.getLocalName())) throw new EngineException("ENGINE_OET_PLACEMENT_KIND_INVALID");
+            if (!("COMPOSITION".equals(source.model().getDefinition().getRmTypeName()) && "Items".equals(item.getLocalName())
+                    && item.getAttribute("path").startsWith("/context/")) && !placementElement.equals(item.getLocalName())) throw new EngineException("ENGINE_OET_PLACEMENT_KIND_INVALID");
             if (!item.hasAttribute("path")) throw new EngineException("ENGINE_OET_PATH_REQUIRED");
             Element target = placementTarget(root, item.getAttribute("path"));
+            String identity = item.getAttribute("path") + "|" + item.getAttribute("archetype_id");
+            if (!siblingIdentities.add(identity)) throw new EngineException("ENGINE_OET_PLACEMENT_AMBIGUOUS");
             Element placement = assemble(item, "children", depth + 1);
             if ("attributes".equals(target.getLocalName()) && (openAttributes.contains(target) || children(target, "children").isEmpty())) {
                 openAttributes.add(target);
@@ -103,7 +120,7 @@ final class LegacyTemplateCompiler {
                     throw new EngineException("ENGINE_RM_CHILD_TYPE_INVALID");
                 if (upper(one(target, "existence", true)) == 0) throw new EngineException("ENGINE_ATTRIBUTE_EXCLUDED");
                 int min = item.hasAttribute("min") ? number(item.getAttribute("min"), false) : lower(one(placement, "occurrences", true));
-                int max = item.hasAttribute("max") ? number(item.getAttribute("max"), true) : upper(one(placement, "occurrences", true));
+                int max = item.hasAttribute("max") ? number(item.getAttribute("max"), true) : (writer.rm.isMultiple(text(owner, "rm_type_name"), attributeName) ? Integer.MAX_VALUE : 1);
                 if (!writer.rm.isMultiple(text(owner, "rm_type_name"), attributeName) && max > 1)
                     throw new EngineException("ENGINE_MULTIPLICITY_INVALID");
                 replaceInterval(placement, "occurrences", min, max);
@@ -132,7 +149,7 @@ final class LegacyTemplateCompiler {
             checkAggregate(fill.getValue(), one(fill.getKey(), "occurrences", true));
             fill.getKey().getParentNode().removeChild(fill.getKey());
         }
-        for (Element rule : children(specification, "Rule")) applyRule(root, rule);
+        for (Element rule : edits) if ("Rule".equals(rule.getLocalName())) applyRule(root, rule);
         return root;
     }
 
@@ -215,14 +232,15 @@ final class LegacyTemplateCompiler {
     }
 
     private void applyRule(Element root, Element rule) {
-        closed(rule, OET, Set.of("constraint"), Set.of("path", "min", "max", "name", "annotation"));
+        closed(rule, OET, Set.of("constraint", "nameConstraint"), Set.of("path", "min", "max", "name", "annotation"));
         Element target = resolve(root, rule.getAttribute("path"));
         String interval = "attributes".equals(target.getLocalName()) ? "existence" : "occurrences";
         if (rule.hasAttribute("min") || rule.hasAttribute("max")) {
             Element old = one(target, interval, true);
-            int min = rule.hasAttribute("min") ? number(rule.getAttribute("min"), false) : lower(old);
             int max = rule.hasAttribute("max") ? number(rule.getAttribute("max"), true) : upper(old);
-            if (min < lower(old) || max > upper(old)) throw new EngineException("ENGINE_CONSTRAINT_WIDENING");
+            int min = rule.hasAttribute("min") ? number(rule.getAttribute("min"), false) : (max == 0 ? 0 : lower(old));
+            // Exclusion is a strict narrowing even when the source node was mandatory.
+            if ((max != 0 && min < lower(old)) || max > upper(old)) throw new EngineException("ENGINE_CONSTRAINT_WIDENING");
             replaceInterval(target, interval, min, max);
         }
         applyName(target, rule);
@@ -232,8 +250,15 @@ final class LegacyTemplateCompiler {
     }
 
     private void applyName(Element target, Element rule) {
-        if (!rule.hasAttribute("name")) return;
+        Element constraint = one(rule, "nameConstraint", false);
+        if (!rule.hasAttribute("name") && constraint == null) return;
         String name = rule.getAttribute("name");
+        if (constraint != null) {
+            closed(constraint, OET, Set.of("includedValues"), Set.of());
+            String constrainedName = scalar(one(constraint, "includedValues", true));
+            if (rule.hasAttribute("name") && !name.equals(constrainedName)) throw new EngineException("ENGINE_NAME_CONSTRAINT_INVALID");
+            name = constrainedName;
+        }
         if (name.isBlank() || name.length() > 1000) throw new EngineException("ENGINE_NAME_CONSTRAINT_INVALID");
         if ("attributes".equals(target.getLocalName())) throw new EngineException("ENGINE_NAME_CONSTRAINT_INVALID");
         Element attribute = attribute(target, "name");
@@ -253,7 +278,7 @@ final class LegacyTemplateCompiler {
         common(dv, "DV_TEXT");
         Element valueAttribute = add(dv, "attributes"); type(valueAttribute, "C_SINGLE_ATTRIBUTE");
         value(valueAttribute, "rm_attribute_name", "value"); LegacyOptWriter.interval(add(valueAttribute, "existence"), new MultiplicityInterval(1, 1));
-        Element value = add(valueAttribute, "children"); type(value, "C_PRIMITIVE_OBJECT"); common(value, "String");
+        Element value = add(valueAttribute, "children"); type(value, "C_PRIMITIVE_OBJECT"); common(value, "STRING");
         Element item = add(value, "item"); type(item, "C_STRING"); value(item, "list", name);
     }
 
@@ -270,7 +295,7 @@ final class LegacyTemplateCompiler {
         if (!"C_PRIMITIVE_OBJECT".equals(type(primitive))) {
             throw new EngineException("ENGINE_NAME_REFINEMENT_UNSUPPORTED");
         }
-        if (!"string".equals(text(primitive, "rm_type_name"))) {
+        if (!"STRING".equals(text(primitive, "rm_type_name"))) {
             throw new EngineException("ENGINE_NAME_REFINEMENT_UNSUPPORTED");
         }
         Element item = one(primitive, "item", true);
@@ -358,7 +383,7 @@ final class LegacyTemplateCompiler {
         return path(parent) + (id.isEmpty() ? "" : "[" + id + "]");
     }
     static int number(String text, boolean unbounded) {
-        if (unbounded && "-1".equals(text)) return Integer.MAX_VALUE;
+        if (unbounded && Set.of("-1", "*").contains(text)) return Integer.MAX_VALUE;
         if (!text.matches("0|[1-9][0-9]{0,8}")) throw new EngineException("ENGINE_MULTIPLICITY_INVALID");
         return Integer.parseInt(text);
     }
@@ -386,7 +411,7 @@ final class LegacyTemplateCompiler {
         String lifecycle = "Initial";
         Element sourceDetails = null;
         if (source != null) {
-            closed(source, OET, Set.of("lifecycle_state", "details"), Set.of());
+            closed(source, OET, Set.of("lifecycle_state", "details", "original_author"), Set.of());
             lifecycle = scalar(one(source, "lifecycle_state", true));
             sourceDetails = one(source, "details", false);
             if (sourceDetails != null) closed(sourceDetails, OET, Set.of("purpose", "use", "misuse"), Set.of());
@@ -395,7 +420,16 @@ final class LegacyTemplateCompiler {
         // The OPT XSD permits no description, but downstream Web Template parsers
         // need a description with language details. Do not invent a human author.
         Element description = add(writer.template, "description");
-        value(description, "original_author", "openEHR Modelling Assistant").setAttribute("id", "generator");
+        List<Element> authors = source == null ? List.of() : children(source, "original_author");
+        Set<String> authorKeys = new HashSet<>();
+        for (Element author : authors) {
+            closed(author, OET, Set.of(), Set.of("id"));
+            String key = author.getAttribute("id");
+            if (key.isBlank() || !authorKeys.add(key) || author.getTextContent().isBlank())
+                throw new EngineException("ENGINE_OET_AUTHOR_INVALID");
+            value(description, "original_author", author.getTextContent()).setAttribute("id", key);
+        }
+        if (authors.isEmpty()) value(description, "original_author", "openEHR Modelling Assistant").setAttribute("id", "generator");
         value(description, "lifecycle_state", lifecycle);
         Element details = add(description, "details");
         LegacyOptWriter.phrase(add(details, "language"), root.model().getOriginalLanguage());
@@ -405,7 +439,7 @@ final class LegacyTemplateCompiler {
             Element value = sourceDetails == null ? null : one(sourceDetails, field, false);
             if (value != null) value(details, field, scalar(value));
         }
-        actions.add(Map.of("code", "OPT_DESCRIPTION_FOR_INTEROPERABILITY", "location", "/description", "value", "Template language, lifecycle and purpose; generator attribution only."));
+        actions.add(Map.of("code", "OPT_DESCRIPTION_FOR_INTEROPERABILITY", "location", "/description", "value", "Template language, lifecycle and purpose; source authors preserved when supplied."));
     }
     private static String scalar(Element source) {
         closed(source, OET, Set.of(), Set.of());
