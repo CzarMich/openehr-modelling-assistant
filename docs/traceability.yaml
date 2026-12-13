@@ -575,7 +575,8 @@
         "scripts/test-protocol-container.sh",
         "chat/test/mcp.test.mjs",
         "scripts/test-dotnet-migration.py",
-        "scripts/test-model-cli.py"
+        "scripts/test-model-cli.py",
+        "scripts/test-runtime-identity.py"
       ],
       "adr": [
         "0019"
@@ -595,7 +596,8 @@
         "dotnet/Modeller.Application/SnapshotRepository.cs"
       ],
       "tests": [
-        "dotnet/Modeller.Application.Tests/Program.cs"
+        "dotnet/Modeller.Application.Tests/Program.cs",
+        "scripts/test-runtime-identity.py"
       ],
       "adr": [
         "0021"

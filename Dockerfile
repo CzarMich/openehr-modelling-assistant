@@ -24,17 +24,19 @@ LABEL org.opencontainers.image.authors="Michael Anywar" \
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git openssh-client libodbc2 \
     && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 82 modeller \
+    && useradd --system --uid 82 --gid 82 --home-dir /home/modeller --create-home --shell /usr/sbin/nologin modeller \
     && mkdir -p /data/models /data/governance /data/cdr \
-    && chown -R 1000:1000 /data
+    && chown -R 82:82 /data
 WORKDIR /app
 COPY --from=application-build /out/ ./
 COPY resources/ ./resources/
 COPY VERSION LICENSE THIRD_PARTY_NOTICES.md ./
 COPY dotnet/notices/ ./notices/
 COPY deploy/postgres/001-governance.sql ./deploy/postgres/001-governance.sql
-ENV APP_UID=1000 APP_ENV=production DOTNET_ENVIRONMENT=Production ASPNETCORE_HTTP_PORTS=9000 \
+ENV APP_UID=82 HOME=/home/modeller APP_ENV=production DOTNET_ENVIRONMENT=Production ASPNETCORE_HTTP_PORTS=9000 \
     MODELLER_APPLICATION_ENABLED=true MODELLER_RESOURCE_ROOT=/app/resources MODEL_REPOSITORY_PATH=/data/models
-USER 1000:1000
+USER 82:82
 EXPOSE 9000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=3 CMD curl --fail --silent http://127.0.0.1:9000/ready >/dev/null || exit 1
 ENTRYPOINT ["dotnet", "Modeller.Mcp.dll"]
