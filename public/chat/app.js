@@ -400,7 +400,15 @@ function editProject(project = null) {
     $("save-chat-project").textContent = project ? "Save project" : "Create project";
     $("chat-project-repository").replaceChildren(new Option("Enterprise repository", ""));
     for (const connection of personalConnections.filter((item) => item.kind !== "ckm"))
-        $("chat-project-repository").add(new Option(connection.label + " · " + connection.branch, connection.id));
+        $("chat-project-repository").add(
+            new Option(
+                connection.label +
+                    " · " +
+                    connection.branch +
+                    (connection.workspaceDefault ? " (workspace default)" : ""),
+                connection.id,
+            ),
+        );
     const repository = project ? project.repository : destinationDefaults.repository;
     if (repository && !personalConnections.some((item) => item.id === repository))
         $("chat-project-repository").add(new Option("Unavailable saved connection", repository));
@@ -1283,7 +1291,15 @@ function renderDestinations() {
     const selected = repositoryDraft;
     $("save-destination").replaceChildren(new Option("Enterprise repository", ""));
     for (const connection of personalConnections.filter((c) => c.kind !== "ckm"))
-        $("save-destination").add(new Option(connection.label + " · " + connection.branch, connection.id));
+        $("save-destination").add(
+            new Option(
+                connection.label +
+                    " · " +
+                    connection.branch +
+                    (connection.workspaceDefault ? " (workspace default)" : ""),
+                connection.id,
+            ),
+        );
     if (selected && !personalConnections.some((c) => c.id === selected))
         $("save-destination").add(new Option("Saved personal repository (load My sources to view)", selected));
     $("save-destination").value = selected || "";
@@ -1301,7 +1317,7 @@ function renderDestinationStatus() {
         : destinationChanged()
           ? "Not active yet. Press Save repository selection."
           : repository
-            ? "Active: " +
+            ? (repository.workspaceDefault ? "Workspace default: " : "Active: ") +
               repository.url +
               " · " +
               repository.branch +
@@ -1316,7 +1332,9 @@ function renderDestinationStatus() {
         repository && session?.allowWrites === false
             ? "Repository writes are disabled on this installation. Contact your workspace administrator."
             : repository && !repository.authenticated
-              ? "Read-only connection. Use Update access in My sources and repositories to add a token for saving files."
+              ? repository.workspaceDefault
+                  ? "The workspace default is read-only until an administrator adds write access. You can select your own Git repository."
+                  : "Read-only connection. Use Update access in Sources and repositories to add a token for saving files."
               : repository?.lastWriteError?.message || "";
 }
 let loadedConnectionData = null;
@@ -1382,6 +1400,20 @@ async function loadConnections() {
             item.scope !== "enterprise" &&
             (item.scope !== "global" || session?.access?.permissions?.includes("manage-global-repositories"))
         ) {
+            if (item.kind !== "ckm" && item.scope === "global" && !item.workspaceDefault) {
+                const makeDefault = document.createElement("button");
+                makeDefault.type = "button";
+                makeDefault.textContent = "Make workspace default: " + item.label;
+                makeDefault.onclick = async () => {
+                    try {
+                        await api("api/connections/" + item.id + "/default?scope=global", { method: "POST", data: {} });
+                        await loadConnections();
+                    } catch (e) {
+                        notice(e.message);
+                    }
+                };
+                row.append(makeDefault);
+            }
             if (item.kind !== "ckm") {
                 const update = document.createElement("button");
                 update.type = "button";

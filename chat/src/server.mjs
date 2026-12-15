@@ -82,6 +82,7 @@ export function createApplication(
 ) {
     provider.canUseGlobal = (identity) => identityCanUseGlobal(auth.identityStore, identity);
     connections.canUseGlobal = provider.canUseGlobal;
+    store.workspaceDestination = () => connections.workspaceDefault?.() || null;
     const active = new Map(),
         rate = new Map(),
         modelReads = new Map(),
@@ -613,6 +614,14 @@ export function createApplication(
                     await mcp.close?.();
                 }
             }
+            const defaultRepositoryRoute = path.match(/^\/chat\/api\/connections\/([a-f0-9-]{36})\/default$/);
+            if (defaultRepositoryRoute && req.method === "POST") {
+                await body(req, []);
+                const owner = connectionOwner("manage-global-repositories", true);
+                const connection = connections.setWorkspaceDefault(owner, defaultRepositoryRoute[1]);
+                recordSharedChange("repository", "default");
+                return json(res, 200, { connection });
+            }
             const personalRoute = path.match(/^\/chat\/api\/connections\/([a-f0-9-]{36})$/);
             if (personalRoute && req.method === "DELETE") {
                 connections.remove(connectionOwner("manage-global-repositories", true), personalRoute[1]);
@@ -816,7 +825,13 @@ export function createApplication(
                     const repository = input.repository !== undefined ? input.repository : defaults.repository;
                     if (repository !== null && connections.get(identity, repository).kind === "ckm")
                         throw Object.assign(new Error("Choose a repository."), { status: 400 });
-                    const created = store.create(identity, selected, repository, input.project ?? null, input.folder);
+                    const created = store.create(
+                        identity,
+                        selected,
+                        input.repository,
+                        input.project ?? null,
+                        input.folder,
+                    );
                     if (Object.hasOwn(input, "repository") || Object.hasOwn(input, "folder"))
                         store.saveDestination(identity, repository, created.folder, created.project || null);
                     return json(res, 201, created);
@@ -905,7 +920,10 @@ export function createApplication(
                     input.folder = project.folder;
                 }
                 if (Object.hasOwn(input, "folder")) input.folder = repositoryFolder(input.folder);
-                if (Object.hasOwn(input, "repository")) conversation.repository = input.repository;
+                if (Object.hasOwn(input, "repository")) {
+                    conversation.repository = input.repository;
+                    conversation.repositoryExplicit = true;
+                }
                 if (Object.hasOwn(input, "folder")) conversation.folder = input.folder;
                 if (Object.hasOwn(input, "project")) conversation.project = input.project;
                 if (Object.hasOwn(input, "repository") || Object.hasOwn(input, "folder"))

@@ -89,19 +89,41 @@ export class PersonalConnections {
     list(identity) {
         return [
             ...this.all(identity).map(visible),
-            ...(identity !== GLOBAL_IDENTITY && this.canUseGlobal?.(identity)
-                ? this.all(GLOBAL_IDENTITY).map((item) => ({ ...visible(item), scope: "global" }))
+            ...(identity !== GLOBAL_IDENTITY
+                ? this.all(GLOBAL_IDENTITY)
+                      .filter((item) => item.workspaceDefault === true || this.canUseGlobal?.(identity))
+                      .map((item) => ({ ...visible(item), scope: "global" }))
                 : []),
         ];
     }
     get(identity, id, kind) {
         let item = this.all(identity).find((c) => c.id === id && (!kind || c.kind === kind));
-        if (!item && identity !== GLOBAL_IDENTITY && this.canUseGlobal?.(identity)) {
-            const shared = this.all(GLOBAL_IDENTITY).find((c) => c.id === id && (!kind || c.kind === kind));
+        if (!item && identity !== GLOBAL_IDENTITY) {
+            const shared = this.all(GLOBAL_IDENTITY).find(
+                (c) =>
+                    c.id === id &&
+                    (!kind || c.kind === kind) &&
+                    (c.workspaceDefault === true || this.canUseGlobal?.(identity)),
+            );
             if (shared) item = { ...shared, scope: "global" };
         }
         if (!item) throw problem("Personal connection not found.", 404);
         return item;
+    }
+    workspaceDefault() {
+        const item = this.all(GLOBAL_IDENTITY).find((item) => item.workspaceDefault === true && item.kind !== "ckm");
+        return item ? { ...visible(item), scope: "global" } : null;
+    }
+    setWorkspaceDefault(identity, id) {
+        if (identity !== GLOBAL_IDENTITY) throw problem("Only a shared workspace repository can be the default.", 403);
+        const item = this.get(identity, id);
+        if (item.kind === "ckm") throw problem("Choose a Git repository as the workspace default.");
+        this.store.set(
+            GLOBAL_IDENTITY,
+            "workspace",
+            this.all(GLOBAL_IDENTITY).map((entry) => ({ ...entry, workspaceDefault: entry.id === id })),
+        );
+        return this.workspaceDefault();
     }
     async enterprise(mcp) {
         const data = unpack(await mcp.call("ckm_sources", {}));
