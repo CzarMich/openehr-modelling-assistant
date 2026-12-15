@@ -85,5 +85,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check image deployment boundaries
         run: |
-          bash -n scripts/deploy-images.sh
+          bash -n scripts/deploy-images.sh scripts/promote-assistant-gitops.sh
           python3 scripts/test-image-delivery.py
+          python3 scripts/test-kubernetes-delivery.py
