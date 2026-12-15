@@ -65,6 +65,14 @@ final class LegacyEngine {
             try { compiled = new LegacyTemplateCompiler().compile(content, request.dependencies()); }
             catch (EngineException error) {
                 if (error.findings.isEmpty()) throw error;
+                if ("ENGINE_OET_SCHEMA_INVALID".equals(error.code)) {
+                    result.put("profile", "OET14_COMPILATION_RM_STRUCTURE");
+                    result.put("valid", false); result.put("status", "FAIL");
+                    result.put("completed_stage", "oet_schema_validation");
+                    result.put("findings", error.findings);
+                    result.put("checks", Map.of("oet_xml_schema","FAIL","clinical_review","NOT_EXECUTED","full_aom_semantics","NOT_EXECUTED"));
+                    return result;
+                }
                 result.put("profile", "OET14_COMPILATION_RM_STRUCTURE");
                 result.put("valid", false); result.put("status", "FAIL");
                 result.put("completed_stage", "legacy_language_validation");
@@ -105,6 +113,7 @@ final class LegacyEngine {
         }
         result.put("findings", findings);
         result.put("design_compliance", findings.isEmpty() ? "NOT_ASSESSED" : "OPEN_FINDINGS");
+        if (template) result.put("oet_schema", Map.of("status","PASS","source","openEHR/specifications-ITS-XML","revision","2ecff13aa3b62fd9f47758d47b6293ddf45ea65a"));
         result.put("terminology_dependencies", inspected.bindings());
         result.put("compilation_actions", actions);
         // Qualify generated OPTs with an independent downstream consumer before

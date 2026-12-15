@@ -77,6 +77,9 @@ A direct child of `<Rule>` (alongside or instead of `<constraint>`) restricting 
 ```
 
 ## Metadata and Annotations
+
+When description/details is present, emit purpose, use and misuse in that order; use and misuse may be empty elements. Validate OET against the pinned published schema, not generic XML alone. OET original_author contains item/key/value pairs; it is not the OPT id-attribute representation. A placement maximum is an integer; use -1 for an explicitly unbounded OET placement, and compile it to the OPT upper_unbounded flag. Actual Designer import remains a separate test.
+
 - **`<description>`**: Contains `lifecycle_state`, `purpose`, `use`, `misuse`, and `other_details` (key/value items).
 - **`<annotations>`**: Stores free-form node-level metadata, often used for mappings (e.g., `fhir_mapping`, `source`). Each `<annotations>` element is a top-level sibling of `<definition>` (CKM exports place them between `<description>` and `<definition>`), carries a `path` XML attribute holding the fully-qualified template path (starting `[archetype_id]/...`, with `'name'` qualifiers for cloned/renamed nodes), and contains `<items><item><key>...</key><value>...</value></item></items>`.
 

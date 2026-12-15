@@ -10,6 +10,7 @@ COPY dotnet/Modeller.Application/Modeller.Application.csproj dotnet/Modeller.App
 COPY dotnet/Modeller.Mcp/Modeller.Mcp.csproj dotnet/Modeller.Mcp/packages.lock.json Modeller.Mcp/
 RUN dotnet restore Modeller.Mcp -r linux-x64 --locked-mode -p:NuGetAudit=false
 COPY dotnet/ ./
+COPY resources/schemas/oet /src/resources/schemas/oet
 COPY deploy/postgres/001-governance.sql /src/deploy/postgres/001-governance.sql
 COPY VERSION /src/VERSION
 

@@ -1,0 +1,8 @@
+{
+  "repository": "openEHR/specifications-ITS-XML",
+  "revision": "2ecff13aa3b62fd9f47758d47b6293ddf45ea65a",
+  "path": "components/OET/latest/CompositionTemplate.xsd",
+  "sha256": "50510e05ed8e39da56b4172cf7daced11a4575107455c239cc62a188adf5feb5",
+  "license": "Apache-2.0",
+  "modified": false
+}

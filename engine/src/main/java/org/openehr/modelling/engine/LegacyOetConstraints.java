@@ -113,7 +113,7 @@ final class LegacyOetConstraints {
         if (children(value, "list").isEmpty()) throw new EngineException("ENGINE_OET_EMPTY_VALUE_DOMAIN");
         Set<String> refined = new HashSet<>();
         for (Element bounds : children(constraint, "unitMagnitude")) {
-            closed(bounds, OET, Set.of("unit", "minMagnitude", "maxMagnitude"), Set.of());
+            closed(bounds, OET, Set.of("unit", "minMagnitude", "maxMagnitude", "includesMinimum", "includesMaximum"), Set.of());
             String unit = scalar(one(bounds, "unit", true));
             if (!refined.add(unit)) throw new EngineException("ENGINE_OET_DUPLICATE_REFINEMENT");
             var matches = children(value, "list").stream().filter(v -> text(v, "units").equals(unit)).toList();
@@ -123,15 +123,15 @@ final class LegacyOetConstraints {
                 magnitude = add(matches.getFirst(), "magnitude"); matches.getFirst().insertBefore(magnitude, matches.getFirst().getFirstChild());
                 LegacyOptWriter.interval(magnitude, com.nedap.archie.base.Interval.unbounded());
             }
-            narrow(magnitude, "lower", one(bounds, "minMagnitude", false));
-            narrow(magnitude, "upper", one(bounds, "maxMagnitude", false));
+            narrow(magnitude, "lower", one(bounds, "minMagnitude", false), Set.of("true","1").contains(scalar(one(bounds,"includesMinimum",true))));
+            narrow(magnitude, "upper", one(bounds, "maxMagnitude", false), Set.of("true","1").contains(scalar(one(bounds,"includesMaximum",true))));
             if (one(magnitude, "lower", false) != null && one(magnitude, "upper", false) != null
                     && new BigDecimal(text(magnitude, "lower")).compareTo(new BigDecimal(text(magnitude, "upper"))) > 0) throw new EngineException("ENGINE_INTERVAL_INVALID");
         }
         if (one(value, "assumed_value", false) != null) throw new EngineException("ENGINE_QUANTITY_ASSUMED_REFINEMENT_UNSUPPORTED");
     }
 
-    private static void narrow(Element range, String bound, Element proposed) {
+    private static void narrow(Element range, String bound, Element proposed, boolean included) {
         if (proposed == null) return;
         String text = scalar(proposed);
         if (!text.matches("-?(0|[1-9][0-9]{0,15})(\\.[0-9]{1,15})?")) throw new EngineException("ENGINE_QUANTITY_CONSTRAINT_INVALID");
@@ -140,12 +140,12 @@ final class LegacyOetConstraints {
         if (previous != null) {
             int comparison = value.compareTo(new BigDecimal(previous.getTextContent()));
             if ((bound.equals("lower") && comparison < 0) || (bound.equals("upper") && comparison > 0)
-                    || (comparison == 0 && !"true".equals(text(range, bound + "_included")))) throw new EngineException("ENGINE_CONSTRAINT_WIDENING");
+                    || (comparison == 0 && included && !"true".equals(text(range, bound + "_included")))) throw new EngineException("ENGINE_CONSTRAINT_WIDENING");
         } else {
             previous = add(range, bound);
             if (bound.equals("lower") && one(range, "upper", false) != null) range.insertBefore(previous, one(range, "upper", true));
         }
-        previous.setTextContent(text); one(range, bound + "_unbounded", true).setTextContent("false"); one(range, bound + "_included", true).setTextContent("true");
+        previous.setTextContent(text); one(range, bound + "_unbounded", true).setTextContent("false"); one(range, bound + "_included", true).setTextContent(Boolean.toString(included));
     }
     private static List<String> values(Element parent, String name) {
         var values = children(parent, name).stream().map(LegacyOetConstraints::scalar).toList();

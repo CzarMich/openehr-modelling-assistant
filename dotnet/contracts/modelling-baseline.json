@@ -4897,7 +4897,7 @@
         },
         "additionalProperties": false
       },
-      "description": "Fetch the full content of an openEHR example artefact by canonical URI or by specifying kind and name.\n\nUse this tool to retrieve a curated example. The payload is one of two shapes: for the `aql`, `flat` and\n`structured` kinds a Markdown wrapper (`text/markdown`) with a short metadata header \u2014 what pattern it\ndemonstrates, related specs/guides \u2014 around a fenced code block; for the `archetypes` kind a native\nCKM-published `.adl` file (`text/plain`), with no metadata header and no fence.",
+      "description": "Fetch the full content of an openEHR example artefact by canonical URI or by specifying kind and name.\n\nUse this tool to retrieve a curated example. The payload is one of two shapes: for the `aql`, `flat` and\n`structured` kinds a Markdown wrapper (`text/markdown`) with a short metadata header — what pattern it\ndemonstrates, related specs/guides — around a fenced code block; for the `archetypes` kind a native\nCKM-published `.adl` file (`text/plain`), with no metadata header and no fence.",
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true,
@@ -5703,7 +5703,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "Generate a draft OET from either 1\u201330 direct ENTRY identifiers or explicit parent-linked nested placements with supplied archetype paths. Returns the exact ADL dependencies and hashes used; save these alongside the OET in the project's archetypes folder. Supplied archetypes take precedence over CKM for matching identifiers; pass current repository sources to preserve designer edits. Unmatched identifiers are fetched from CKM. A changed hash is not a semantic version or approval. Drafts are compile-checked when the native engine is configured; this does not certify complete legacy semantics.",
+      "description": "Generate a draft OET from either 1–30 direct ENTRY identifiers or explicit parent-linked nested placements with supplied archetype paths. Returns the exact ADL dependencies and hashes used; save these alongside the OET in the project's archetypes folder. Supplied archetypes take precedence over CKM for matching identifiers; pass current repository sources to preserve designer edits. Unmatched identifiers are fetched from CKM. A changed hash is not a semantic version or approval. Drafts are compile-checked when the native engine is configured; this does not certify complete legacy semantics.",
       "annotations": {
         "readOnlyHint": true,
         "openWorldHint": true
@@ -6740,12 +6740,12 @@
         },
         {
           "name": "existing_archetype",
-          "description": "Existing Archetype (ADL or URI) \u2014 optional for design, required when task_type is review",
+          "description": "Existing Archetype (ADL or URI) — optional for design, required when task_type is review",
           "required": false
         },
         {
           "name": "parent_archetype",
-          "description": "Parent Archetype \u2014 optional for design, required when task_type is specialise",
+          "description": "Parent Archetype — optional for design, required when task_type is specialise",
           "required": false
         }
       ]
@@ -6797,7 +6797,7 @@
         },
         {
           "name": "existing_aql",
-          "description": "Existing AQL \u2014 optional for design, required when task_type is review",
+          "description": "Existing AQL — optional for design, required when task_type is review",
           "required": false
         }
       ]
@@ -6839,7 +6839,7 @@
         },
         {
           "name": "existing_json",
-          "description": "Existing Flat/Structured JSON \u2014 optional for design, required when task_type is review",
+          "description": "Existing Flat/Structured JSON — optional for design, required when task_type is review",
           "required": false
         }
       ]
@@ -6901,7 +6901,7 @@
         },
         {
           "name": "existing_template",
-          "description": "Existing Template (OET, OPT, or URI) \u2014 optional for design, required when task_type is review",
+          "description": "Existing Template (OET, OPT, or URI) — optional for design, required when task_type is review",
           "required": false
         }
       ]
@@ -6916,252 +6916,252 @@
     {
       "uri": "openehr://guides/specs/proc-decision_language",
       "name": "guide_specs_proc-decision_language",
-      "description": "Decision Language (DL) \u2014 Digest",
+      "description": "Decision Language (DL) — Digest",
       "mimeType": "text/markdown",
       "size": 6141
     },
     {
       "uri": "openehr://guides/specs/rm-demographic",
       "name": "guide_specs_rm-demographic",
-      "description": "openEHR Demographic Information Model \u2014 Digest",
+      "description": "openEHR Demographic Information Model — Digest",
       "mimeType": "text/markdown",
       "size": 4733
     },
     {
       "uri": "openehr://guides/specs/am-Overview",
       "name": "guide_specs_am-Overview",
-      "description": "Archetype Technology Overview \u2014 Digest",
+      "description": "Archetype Technology Overview — Digest",
       "mimeType": "text/markdown",
       "size": 5659
     },
     {
       "uri": "openehr://guides/specs/rm-integration",
       "name": "guide_specs_rm-integration",
-      "description": "openEHR Integration Information Model \u2014 Digest",
+      "description": "openEHR Integration Information Model — Digest",
       "mimeType": "text/markdown",
       "size": 5117
     },
     {
       "uri": "openehr://guides/specs/base-resource",
       "name": "guide_specs_base-resource",
-      "description": "openEHR Resource Model \u2014 Digest",
+      "description": "openEHR Resource Model — Digest",
       "mimeType": "text/markdown",
       "size": 5002
     },
     {
       "uri": "openehr://guides/specs/proc-task_planning",
       "name": "guide_specs_proc-task_planning",
-      "description": "Task Planning (TP) \u2014 Digest",
+      "description": "Task Planning (TP) — Digest",
       "mimeType": "text/markdown",
       "size": 7040
     },
     {
       "uri": "openehr://guides/specs/cds-GDL2",
       "name": "guide_specs_cds-GDL2",
-      "description": "Guideline Definition Language 2 (GDL 2) \u2014 Digest",
+      "description": "Guideline Definition Language 2 (GDL 2) — Digest",
       "mimeType": "text/markdown",
       "size": 5212
     },
     {
       "uri": "openehr://guides/specs/lang-bmm_persistence",
       "name": "guide_specs_lang-bmm_persistence",
-      "description": "BMM Persistence Format \u2014 Digest",
+      "description": "BMM Persistence Format — Digest",
       "mimeType": "text/markdown",
       "size": 4883
     },
     {
       "uri": "openehr://guides/specs/base-base_types",
       "name": "guide_specs_base-base_types",
-      "description": "openEHR Base Types \u2014 Digest",
+      "description": "openEHR Base Types — Digest",
       "mimeType": "text/markdown",
       "size": 4714
     },
     {
       "uri": "openehr://guides/specs/query-AQL",
       "name": "guide_specs_query-AQL",
-      "description": "Archetype Query Language (AQL) \u2014 Digest",
+      "description": "Archetype Query Language (AQL) — Digest",
       "mimeType": "text/markdown",
       "size": 4885
     },
     {
       "uri": "openehr://guides/specs/am-Identification",
       "name": "guide_specs_am-Identification",
-      "description": "Archetype and Template Identification \u2014 Digest",
+      "description": "Archetype and Template Identification — Digest",
       "mimeType": "text/markdown",
       "size": 5572
     },
     {
       "uri": "openehr://guides/specs/rm-support",
       "name": "guide_specs_rm-support",
-      "description": "openEHR Support Information Model \u2014 Digest",
+      "description": "openEHR Support Information Model — Digest",
       "mimeType": "text/markdown",
       "size": 5495
     },
     {
       "uri": "openehr://guides/specs/lang-BEL",
       "name": "guide_specs_lang-BEL",
-      "description": "Basic Expression Language (BEL) \u2014 Digest",
+      "description": "Basic Expression Language (BEL) — Digest",
       "mimeType": "text/markdown",
       "size": 5457
     },
     {
       "uri": "openehr://guides/specs/proc-overview",
       "name": "guide_specs_proc-overview",
-      "description": "CDS, Guidelines and Planning Overview \u2014 Digest",
+      "description": "CDS, Guidelines and Planning Overview — Digest",
       "mimeType": "text/markdown",
       "size": 6237
     },
     {
       "uri": "openehr://guides/specs/am2-AOM2",
       "name": "guide_specs_am2-AOM2",
-      "description": "Archetype Object Model 2 (AOM 2) \u2014 Digest",
+      "description": "Archetype Object Model 2 (AOM 2) — Digest",
       "mimeType": "text/markdown",
       "size": 6873
     },
     {
       "uri": "openehr://guides/specs/its-rest-smart_app_launch",
       "name": "guide_specs_its-rest-smart_app_launch",
-      "description": "openEHR REST API \u2014 SMART App Launch \u2014 Digest",
+      "description": "openEHR REST API — SMART App Launch — Digest",
       "mimeType": "text/markdown",
       "size": 5202
     },
     {
       "uri": "openehr://guides/specs/lang-bmm3",
       "name": "guide_specs_lang-bmm3",
-      "description": "Basic Meta-Model 3 (BMM3) \u2014 Digest",
+      "description": "Basic Meta-Model 3 (BMM3) — Digest",
       "mimeType": "text/markdown",
       "size": 6274
     },
     {
       "uri": "openehr://guides/specs/rm-common",
       "name": "guide_specs_rm-common",
-      "description": "openEHR Common Information Model \u2014 Digest",
+      "description": "openEHR Common Information Model — Digest",
       "mimeType": "text/markdown",
       "size": 6689
     },
     {
       "uri": "openehr://guides/specs/rm-data_structures",
       "name": "guide_specs_rm-data_structures",
-      "description": "openEHR Data Structures Information Model \u2014 Digest",
+      "description": "openEHR Data Structures Information Model — Digest",
       "mimeType": "text/markdown",
       "size": 4796
     },
     {
       "uri": "openehr://guides/specs/base-foundation_types",
       "name": "guide_specs_base-foundation_types",
-      "description": "openEHR Foundation Types \u2014 Digest",
+      "description": "openEHR Foundation Types — Digest",
       "mimeType": "text/markdown",
       "size": 5358
     },
     {
       "uri": "openehr://guides/specs/am2-ADL2",
       "name": "guide_specs_am2-ADL2",
-      "description": "Archetype Definition Language 2 (ADL 2) \u2014 Digest",
+      "description": "Archetype Definition Language 2 (ADL 2) — Digest",
       "mimeType": "text/markdown",
       "size": 4951
     },
     {
       "uri": "openehr://guides/specs/lang-odin",
       "name": "guide_specs_lang-odin",
-      "description": "Object Data Instance Notation (ODIN) \u2014 Digest",
+      "description": "Object Data Instance Notation (ODIN) — Digest",
       "mimeType": "text/markdown",
       "size": 5220
     },
     {
       "uri": "openehr://guides/specs/base-architecture_overview",
       "name": "guide_specs_base-architecture_overview",
-      "description": "openEHR Architecture Overview \u2014 Digest",
+      "description": "openEHR Architecture Overview — Digest",
       "mimeType": "text/markdown",
       "size": 6768
     },
     {
       "uri": "openehr://guides/specs/am2-OPT2",
       "name": "guide_specs_am2-OPT2",
-      "description": "Operational Template 2 (OPT 2) \u2014 Digest",
+      "description": "Operational Template 2 (OPT 2) — Digest",
       "mimeType": "text/markdown",
       "size": 5209
     },
     {
       "uri": "openehr://guides/specs/lang-EL",
       "name": "guide_specs_lang-EL",
-      "description": "Expression Language (EL) \u2014 Digest",
+      "description": "Expression Language (EL) — Digest",
       "mimeType": "text/markdown",
       "size": 5459
     },
     {
       "uri": "openehr://guides/specs/am-AOM1.4",
       "name": "guide_specs_am-AOM1-4",
-      "description": "Archetype Object Model 1.4 (AOM 1.4) \u2014 Digest",
+      "description": "Archetype Object Model 1.4 (AOM 1.4) — Digest",
       "mimeType": "text/markdown",
       "size": 5316
     },
     {
       "uri": "openehr://guides/specs/rm-ehr_extract",
       "name": "guide_specs_rm-ehr_extract",
-      "description": "openEHR EHR Extract Information Model \u2014 Digest",
+      "description": "openEHR EHR Extract Information Model — Digest",
       "mimeType": "text/markdown",
       "size": 5623
     },
     {
       "uri": "openehr://guides/specs/term-SupportTerminology",
       "name": "guide_specs_term-SupportTerminology",
-      "description": "openEHR Support Terminology \u2014 Digest",
+      "description": "openEHR Support Terminology — Digest",
       "mimeType": "text/markdown",
       "size": 6055
     },
     {
       "uri": "openehr://guides/specs/its-rest-api",
       "name": "guide_specs_its-rest-api",
-      "description": "openEHR REST API \u2014 Digest",
+      "description": "openEHR REST API — Digest",
       "mimeType": "text/markdown",
       "size": 5993
     },
     {
       "uri": "openehr://guides/specs/am-ADL1.4",
       "name": "guide_specs_am-ADL1-4",
-      "description": "Archetype Definition Language 1.4 (ADL 1.4) \u2014 Digest",
+      "description": "Archetype Definition Language 1.4 (ADL 1.4) — Digest",
       "mimeType": "text/markdown",
       "size": 5184
     },
     {
       "uri": "openehr://guides/specs/cnf-guide",
       "name": "guide_specs_cnf-guide",
-      "description": "openEHR Conformance Guide \u2014 Digest",
+      "description": "openEHR Conformance Guide — Digest",
       "mimeType": "text/markdown",
       "size": 6202
     },
     {
       "uri": "openehr://guides/specs/its-rest-simplified_formats",
       "name": "guide_specs_its-rest-simplified_formats",
-      "description": "openEHR REST API \u2014 Simplified Formats \u2014 Digest",
+      "description": "openEHR REST API — Simplified Formats — Digest",
       "mimeType": "text/markdown",
       "size": 4995
     },
     {
       "uri": "openehr://guides/specs/lang-bmm",
       "name": "guide_specs_lang-bmm",
-      "description": "Basic Meta-Model (BMM) \u2014 Digest",
+      "description": "Basic Meta-Model (BMM) — Digest",
       "mimeType": "text/markdown",
       "size": 6091
     },
     {
       "uri": "openehr://guides/specs/sm-openehr_platform",
       "name": "guide_specs_sm-openehr_platform",
-      "description": "openEHR Platform Service Model \u2014 Digest",
+      "description": "openEHR Platform Service Model — Digest",
       "mimeType": "text/markdown",
       "size": 5524
     },
     {
       "uri": "openehr://guides/specs/rm-data_types",
       "name": "guide_specs_rm-data_types",
-      "description": "openEHR Data Types Information Model \u2014 Digest",
+      "description": "openEHR Data Types Information Model — Digest",
       "mimeType": "text/markdown",
       "size": 5660
     },
     {
       "uri": "openehr://guides/specs/rm-ehr",
       "name": "guide_specs_rm-ehr",
-      "description": "openEHR EHR Information Model \u2014 Digest",
+      "description": "openEHR EHR Information Model — Digest",
       "mimeType": "text/markdown",
       "size": 4515
     },
@@ -7189,7 +7189,7 @@
     {
       "uri": "openehr://guides/archetypes/language-standards-nl",
       "name": "guide_archetypes_language-standards-nl",
-      "description": "openEHR Archetype Language Standards \u2013 Dutch",
+      "description": "openEHR Archetype Language Standards – Dutch",
       "mimeType": "text/markdown",
       "size": 25193
     },
@@ -7224,7 +7224,7 @@
     {
       "uri": "openehr://guides/archetypes/language-standards-nb",
       "name": "guide_archetypes_language-standards-nb",
-      "description": "openEHR Archetype Language Standards \u2013 Norwegian Bokm\u00e5l",
+      "description": "openEHR Archetype Language Standards – Norwegian Bokmål",
       "mimeType": "text/markdown",
       "size": 32365
     },
@@ -7280,7 +7280,7 @@
     {
       "uri": "openehr://guides/templates/web-template",
       "name": "guide_templates_web-template",
-      "description": "openEHR Web Template \u2014 Structure & Particularities",
+      "description": "openEHR Web Template — Structure & Particularities",
       "mimeType": "text/markdown",
       "size": 5373
     },
@@ -7294,7 +7294,7 @@
     {
       "uri": "openehr://guides/templates/cgem-framework",
       "name": "guide_templates_cgem-framework",
-      "description": "The CGEM Framework \u2014 Categorising Clinical Data for openEHR Modelling",
+      "description": "The CGEM Framework — Categorising Clinical Data for openEHR Modelling",
       "mimeType": "text/markdown",
       "size": 8327
     },
@@ -7303,12 +7303,12 @@
       "name": "guide_templates_oet-syntax",
       "description": "openEHR OET Syntax Guide",
       "mimeType": "text/markdown",
-      "size": 9141
+      "size": 9614
     },
     {
       "uri": "openehr://guides/templates/opt-structure",
       "name": "guide_templates_opt-structure",
-      "description": "openEHR Operational Template (OPT) \u2014 Structure & Particularities",
+      "description": "openEHR Operational Template (OPT) — Structure & Particularities",
       "mimeType": "text/markdown",
       "size": 3983
     },
@@ -7343,14 +7343,14 @@
     {
       "uri": "openehr://guides/howto/spec-lookup",
       "name": "guide_howto_spec-lookup",
-      "description": "Spec Lookup \u2014 Efficient Retrieval of openEHR Specifications",
+      "description": "Spec Lookup — Efficient Retrieval of openEHR Specifications",
       "mimeType": "text/markdown",
       "size": 2662
     },
     {
       "uri": "openehr://guides/simplified_formats/rules",
       "name": "guide_simplified_formats_rules",
-      "description": "openEHR Simplified Formats \u2014 Rules",
+      "description": "openEHR Simplified Formats — Rules",
       "mimeType": "text/markdown",
       "size": 5878
     },
@@ -7364,14 +7364,14 @@
     {
       "uri": "openehr://guides/simplified_formats/principles",
       "name": "guide_simplified_formats_principles",
-      "description": "openEHR Simplified Formats \u2014 Principles",
+      "description": "openEHR Simplified Formats — Principles",
       "mimeType": "text/markdown",
       "size": 3654
     },
     {
       "uri": "openehr://guides/simplified_formats/checklist",
       "name": "guide_simplified_formats_checklist",
-      "description": "openEHR Simplified Formats \u2014 Design & Review Checklist",
+      "description": "openEHR Simplified Formats — Design & Review Checklist",
       "mimeType": "text/markdown",
       "size": 2999
     },
@@ -7427,126 +7427,126 @@
     {
       "uri": "openehr://examples/aql/problem_diagnoses_with_severity",
       "name": "example_aql_problem_diagnoses_with_severity",
-      "description": "Problem Diagnoses with Severity \u2014 AQL Example",
+      "description": "Problem Diagnoses with Severity — AQL Example",
       "mimeType": "text/markdown",
       "size": 1319
     },
     {
       "uri": "openehr://examples/aql/count_compositions_by_template",
       "name": "example_aql_count_compositions_by_template",
-      "description": "Count Compositions by Template \u2014 AQL Example",
+      "description": "Count Compositions by Template — AQL Example",
       "mimeType": "text/markdown",
       "size": 1208
     },
     {
       "uri": "openehr://examples/aql/compositions_modified_in_window_with_committer",
       "name": "example_aql_compositions_modified_in_window_with_committer",
-      "description": "Compositions Modified in a Time Window \u2014 with Committer \u2014 AQL Example",
+      "description": "Compositions Modified in a Time Window — with Committer — AQL Example",
       "mimeType": "text/markdown",
       "size": 2045
     },
     {
       "uri": "openehr://examples/aql/exists_active_medication_order",
       "name": "example_aql_exists_active_medication_order",
-      "description": "EHRs with an Active Medication Order \u2014 AQL Example",
+      "description": "EHRs with an Active Medication Order — AQL Example",
       "mimeType": "text/markdown",
       "size": 1367
     },
     {
       "uri": "openehr://examples/aql/latest_blood_pressure_per_ehr",
       "name": "example_aql_latest_blood_pressure_per_ehr",
-      "description": "Latest Blood Pressure per EHR \u2014 AQL Example",
+      "description": "Latest Blood Pressure per EHR — AQL Example",
       "mimeType": "text/markdown",
       "size": 1353
     },
     {
       "uri": "openehr://examples/aql/multi_observation_vital_signs",
       "name": "example_aql_multi_observation_vital_signs",
-      "description": "Multi-OBSERVATION Vital Signs \u2014 AND-Containment \u2014 AQL Example",
+      "description": "Multi-OBSERVATION Vital Signs — AND-Containment — AQL Example",
       "mimeType": "text/markdown",
       "size": 2242
     },
     {
       "uri": "openehr://examples/aql/blood_pressure_in_time_window",
       "name": "example_aql_blood_pressure_in_time_window",
-      "description": "Blood Pressure Observations in a Time Window \u2014 AQL Example",
+      "description": "Blood Pressure Observations in a Time Window — AQL Example",
       "mimeType": "text/markdown",
       "size": 1325
     },
     {
       "uri": "openehr://examples/aql/respect_persistent_composition",
       "name": "example_aql_respect_persistent_composition",
-      "description": "ReSPECT Persistent Composition \u2014 OR-Containment + Name Predicates + Deep CLUSTER \u2014 AQL Example",
+      "description": "ReSPECT Persistent Composition — OR-Containment + Name Predicates + Deep CLUSTER — AQL Example",
       "mimeType": "text/markdown",
       "size": 3743
     },
     {
       "uri": "openehr://examples/aql/cross_composition_join_via_ehr",
       "name": "example_aql_cross_composition_join_via_ehr",
-      "description": "Cross-Composition Join via Shared EHR \u2014 AQL Example",
+      "description": "Cross-Composition Join via Shared EHR — AQL Example",
       "mimeType": "text/markdown",
       "size": 2243
     },
     {
       "uri": "openehr://examples/aql/paginate_with_total_count",
       "name": "example_aql_paginate_with_total_count",
-      "description": "Paginated Compositions with Total Count \u2014 Two-Query Pattern \u2014 AQL Example",
+      "description": "Paginated Compositions with Total Count — Two-Query Pattern — AQL Example",
       "mimeType": "text/markdown",
       "size": 2166
     },
     {
       "uri": "openehr://examples/aql/matches_terminology_valueset",
       "name": "example_aql_matches_terminology_valueset",
-      "description": "Coded Text Matching a Terminology Value Set \u2014 AQL Example",
+      "description": "Coded Text Matching a Terminology Value Set — AQL Example",
       "mimeType": "text/markdown",
       "size": 2111
     },
     {
       "uri": "openehr://examples/aql/cohort_ehrs_with_diagnosis",
       "name": "example_aql_cohort_ehrs_with_diagnosis",
-      "description": "Cohort \u2014 EHRs Having a Specific Diagnosis \u2014 AQL Example",
+      "description": "Cohort — EHRs Having a Specific Diagnosis — AQL Example",
       "mimeType": "text/markdown",
       "size": 1436
     },
     {
       "uri": "openehr://examples/flat/raw_escape_hatch",
       "name": "example_flat_raw_escape_hatch",
-      "description": "FLAT `|raw` Escape Hatch \u2014 Example Payload",
+      "description": "FLAT `|raw` Escape Hatch — Example Payload",
       "mimeType": "text/markdown",
       "size": 4592
     },
     {
       "uri": "openehr://examples/flat/encounter_with_rm_attributes",
       "name": "example_flat_encounter_with_rm_attributes",
-      "description": "Encounter with Optional RM Attributes (FLAT JSON) \u2014 Example Payload",
+      "description": "Encounter with Optional RM Attributes (FLAT JSON) — Example Payload",
       "mimeType": "text/markdown",
       "size": 3689
     },
     {
       "uri": "openehr://examples/flat/vital_signs_blood_pressure",
       "name": "example_flat_vital_signs_blood_pressure",
-      "description": "Vital Signs \u2014 Blood Pressure (FLAT JSON) \u2014 Example Payload",
+      "description": "Vital Signs — Blood Pressure (FLAT JSON) — Example Payload",
       "mimeType": "text/markdown",
       "size": 2579
     },
     {
       "uri": "openehr://examples/flat/coded_text_with_other_free_text",
       "name": "example_flat_coded_text_with_other_free_text",
-      "description": "DV_CODED_TEXT with Free-Text `|other` \u2014 FLAT Example",
+      "description": "DV_CODED_TEXT with Free-Text `|other` — FLAT Example",
       "mimeType": "text/markdown",
       "size": 3122
     },
     {
       "uri": "openehr://examples/structured/vital_signs_blood_pressure",
       "name": "example_structured_vital_signs_blood_pressure",
-      "description": "Vital Signs \u2014 Blood Pressure (STRUCTURED JSON) \u2014 Example Payload",
+      "description": "Vital Signs — Blood Pressure (STRUCTURED JSON) — Example Payload",
       "mimeType": "text/markdown",
       "size": 2439
     },
     {
       "uri": "openehr://terminology",
       "name": "terminology",
-      "description": "Read the full openEHR Terminology dataset.\n\nopenEHR Terminology consists of:\n- Groups: collections of concept\u2013rubric pairs; groups are identified by an openEHR groupId.\n- Codesets: standardised enumerations used in openEHR models.",
+      "description": "Read the full openEHR Terminology dataset.\n\nopenEHR Terminology consists of:\n- Groups: collections of concept–rubric pairs; groups are identified by an openEHR groupId.\n- Codesets: standardised enumerations used in openEHR models.",
       "mimeType": "application/json"
     }
   ],
@@ -7566,7 +7566,7 @@
     {
       "uriTemplate": "openehr://examples/{kind}/{name}",
       "name": "examples",
-      "description": "Curated openEHR example artefact \u2014 AQL query, FLAT/STRUCTURED JSON payload (Markdown-wrapped) or ADL archetype (native .adl)"
+      "description": "Curated openEHR example artefact — AQL query, FLAT/STRUCTURED JSON payload (Markdown-wrapped) or ADL archetype (native .adl)"
     }
   ]
 }

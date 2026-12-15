@@ -60,8 +60,8 @@ class LegacyTemplateCompilerTest {
         rejected("ENGINE_OET_PATH_UNSUPPORTED", oet.replace("/content[at0001]", "//content"), deps);
         rejected("ENGINE_XML_NAMESPACE", oet.replace("openEHR/v1/Template", "urn:wrong"), deps);
         rejected("ENGINE_OET_MIXED_CONTENT", oet.replace("<id>", "<![CDATA[unsupported text]]><id>"), deps);
-        rejected("ENGINE_OET_PLACEMENT_KIND_INVALID", oet.replace("<Content ", "<Item ").replace("</Content>", "</Item>"), deps);
-        rejected("ENGINE_OET_CONSTRUCT_UNSUPPORTED", oet.replace("<id>", "<id xsi:type=\"UnknownMeaning\">"), deps);
+        rejected("ENGINE_OET_SCHEMA_INVALID", oet.replace("<Content ", "<Item ").replace("</Content>", "</Item>"), deps);
+        rejected("ENGINE_OET_SCHEMA_INVALID", oet.replace("<id>", "<id xsi:type=\"UnknownMeaning\">"), deps);
     }
     @Test void rejectsWideningSlotsIncompatibleTypesAndUnknownNativeConstructs() throws Exception {
         String oet = NativeEngineTest.fixture("legacy/nested.oet");
@@ -103,7 +103,7 @@ class LegacyTemplateCompilerTest {
         assertFalse(code.content().contains("<code_list>at0000</code_list>"));
         rejected("ENGINE_CONSTRAINT_WIDENING", oet.replace(marker, codeRule.replace("at0001</includedValues>", "at9999</includedValues>")), coded);
         var quantity = replace(dependencies(), 3, "DV_TEXT matches {*}", "C_DV_QUANTITY <list = <[\"1\"] = <units = <\"g\"> magnitude = <|0.0..100.0|>>>>");
-        String quantityRule = "<Rule path=\"/items[at0001]\"><constraint xsi:type=\"quantityConstraint\"><unitMagnitude><unit>g</unit><minMagnitude>5</minMagnitude><maxMagnitude>20</maxMagnitude></unitMagnitude></constraint></Rule>";
+        String quantityRule = "<Rule path=\"/items[at0001]\"><constraint xsi:type=\"quantityConstraint\"><unitMagnitude><unit>g</unit><maxMagnitude>20</maxMagnitude><minMagnitude>5</minMagnitude><includesMaximum>true</includesMaximum><includesMinimum>true</includesMinimum></unitMagnitude></constraint></Rule>";
         var measured = new LegacyTemplateCompiler().compile(oet.replace(marker, quantityRule), quantity);
         LegacyOptWriterTest.schema(measured.content());
         assertTrue(measured.content().contains("<lower>5</lower><upper>20</upper>"));

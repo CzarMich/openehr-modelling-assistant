@@ -138,6 +138,7 @@ function fixture(t, kind = "github") {
             assert.deepEqual(args.dependencies, state.sources);
             return envelope({
                 valid: state.valid,
+                findings: state.findings || [],
                 dependencies: state.sources.map((item) => ({
                     identifier: item.identifier,
                     sha256: hash(item.content),
@@ -608,4 +609,27 @@ test("retained legacy packages recover exact ancestors without replacing child s
         ),
         /does not match/,
     );
+});
+
+test("a rejected OET package reports missing metadata before any Git write", async (t) => {
+    const f = fixture(t),
+        workspace = f.makeWorkspace();
+    await workspace.tools();
+    f.state.valid = false;
+    f.state.findings = [
+        {
+            severity: "error",
+            code: "OET_SCHEMA_INVALID",
+            location: "/template/description/details",
+            message: "Required use and misuse elements are missing.",
+        },
+    ];
+    await assert.rejects(
+        workspace.call(PERSONAL_WRITE, { ...f.args, dependencies: [source] }),
+        (error) =>
+            /OET_SCHEMA_INVALID/.test(error.message) &&
+            error.message.includes("/template/description/details") &&
+            error.message.includes("use and misuse"),
+    );
+    assert.equal(f.state.writes.length, 0);
 });

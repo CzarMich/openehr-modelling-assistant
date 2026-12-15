@@ -2,6 +2,7 @@ FROM maven:3.9.11-eclipse-temurin-21@sha256:6fdc855a6ed81d288ca7ca37ac6ff5e9308b
 WORKDIR /build/engine
 COPY engine/pom.xml ./
 COPY engine/src ./src
+COPY resources/schemas/oet /build/resources/schemas/oet
 COPY LICENSE THIRD_PARTY_NOTICES.md /build/
 RUN mvn -B -ntp verify
 

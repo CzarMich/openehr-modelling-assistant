@@ -15,7 +15,7 @@ public static class ModelChecks
             if(format is "xml" or "oet" or "opt"){
                 var document=Imports.Xml(content);parse=true;executed.Add("secure_xml_parse");stages["parse"]=Stage("parse","PASS","XML well-formedness with DTDs and external entities prohibited.");
                 if(format=="xml"){structure=true;foreach(var name in new[]{"structure","semantics","terminology","openehr_conformance"})stages[name]=Stage(name,"NOT_APPLICABLE","Generic XML requests well-formedness only.");}
-                else{DocumentProfiles.Template(document,format,findings);structure=!DocumentProfiles.Failed(findings);executed.Add(format+"_structural_profile");}
+                else{if(format=="oet"){OetSchema.Validate(document,findings);executed.Add("oet_xml_schema");}DocumentProfiles.Template(document,format,findings);structure=!DocumentProfiles.Failed(findings);executed.Add(format+"_structural_profile");}
             }else if(format is "flat" or "structured"){
                 var document=Data.ParseStrict(Encoding.UTF8.GetBytes(content));parse=true;executed.Add("unambiguous_json_parse");stages["parse"]=Stage("parse","PASS","Bounded JSON grammar and duplicate-member rejection.");DocumentProfiles.Simplified(document,format,findings);structure=!DocumentProfiles.Failed(findings);executed.Add(format+"_document_shape");
             }else if(format=="adl"){

@@ -1,0 +1,31 @@
+{
+  "repository": "CzarMich/openehr_modelling",
+  "revision": "4c929b8fab02e44e025d8eae822c8e76f892eb9a",
+  "files": [
+    {
+      "source": "AKII/templates/oet/AKI_longitudinal_observations.oet",
+      "sha256": "8c34535432e84c8da0311cfaa72361f480400378ed3e9f66e4dbe0485cf6526d",
+      "fixture": "AKI_longitudinal_observations.invalid.oet"
+    },
+    {
+      "source": "AKII/templates/oet/Hypertension_clinical_review.oet",
+      "sha256": "22576cfd39144e7592000bfe35b76624940f9ddadc4b70366f06ea3567419c67",
+      "fixture": "Hypertension_clinical_review.invalid.oet"
+    },
+    {
+      "source": "AKII/templates/oet/Hypertension_diagnosis_and_longitudinal_monitoring.oet",
+      "sha256": "405e6566e5cc5002dfbad1d18c85a78ed044994dd1247eb170d20321969efac5",
+      "fixture": "Hypertension_diagnosis_and_longitudinal_monitoring.invalid.oet"
+    },
+    {
+      "source": "AKII/templates/oet/Wound_care_procedure.oet",
+      "sha256": "046404ab78aca12b619e7278781d80332b38f8e2313db995a1c106cfadac727b",
+      "fixture": "Wound_care_procedure.invalid.oet"
+    },
+    {
+      "source": "schizophrenia_bank/templates/oet/Schizophrenia_diagnosis_review.oet",
+      "sha256": "e78ee05f9bed6fd4d513212b8982c8d25d7bcc63caa120cd31e44f261ff694d9",
+      "fixture": "Schizophrenia_diagnosis_review.invalid.oet"
+    }
+  ]
+}

@@ -38,6 +38,7 @@ final class LegacyTemplateCompiler {
         Element oet = parse(content).getDocumentElement();
         closed(oet, OET, Set.of("id", "name", "description", "definition"), Set.of());
         if (!"template".equals(oet.getLocalName())) throw new EngineException("ENGINE_DOCUMENT_KIND_MISMATCH");
+        LegacyOetSchema.validate(content);
         String uid = scalar(one(oet, "id", true));
         String name = scalar(one(oet, "name", true));
         if (uid.isBlank() || name.isBlank() || uid.length() > 200 || name.length() > 200) throw new EngineException("ENGINE_TEMPLATE_ID_INVALID");
@@ -74,7 +75,7 @@ final class LegacyTemplateCompiler {
     private Element assemble(Element specification, String elementName, int depth) {
         if (depth > 32 || ++placements > 1024) throw new EngineException("ENGINE_COMPONENT_LIMIT");
         closed(specification, OET, Set.of("Content", "Item", "Items", "Rule", "Context", "nameConstraint"),
-                Set.of("archetype_id", "path", "min", "max", "name", "annotation"));
+                Set.of("archetype_id", "concept_name", "path", "min", "max", "name", "annotation"));
         var source = inheritance.resolve(source(specification).identifier());
         if (!type(specification).equals(source.model().getDefinition().getRmTypeName())) throw new EngineException("ENGINE_OET_RM_TYPE_MISMATCH");
         used.add(source.identifier());
@@ -420,16 +421,18 @@ final class LegacyTemplateCompiler {
         // The OPT XSD permits no description, but downstream Web Template parsers
         // need a description with language details. Do not invent a human author.
         Element description = add(writer.template, "description");
-        List<Element> authors = source == null ? List.of() : children(source, "original_author");
-        Set<String> authorKeys = new HashSet<>();
-        for (Element author : authors) {
-            closed(author, OET, Set.of(), Set.of("id"));
-            String key = author.getAttribute("id");
-            if (key.isBlank() || !authorKeys.add(key) || author.getTextContent().isBlank())
-                throw new EngineException("ENGINE_OET_AUTHOR_INVALID");
-            value(description, "original_author", author.getTextContent()).setAttribute("id", key);
-        }
-        if (authors.isEmpty()) value(description, "original_author", "openEHR Modelling Assistant").setAttribute("id", "generator");
+        Element authors = source == null ? null : one(source, "original_author", false);
+        if (authors != null) {
+            closed(authors, OET, Set.of("item"), Set.of());
+            Set<String> keys = new HashSet<>();
+            for (Element author : children(authors, "item")) {
+                closed(author, OET, Set.of("key", "value"), Set.of());
+                String key = scalar(one(author, "key", true));
+                String value = scalar(one(author, "value", true));
+                if (key.isBlank() || !keys.add(key)) throw new EngineException("ENGINE_OET_AUTHOR_INVALID");
+                value(description, "original_author", value).setAttribute("id", key);
+            }
+        } else value(description, "original_author", "openEHR Modelling Assistant").setAttribute("id", "generator");
         value(description, "lifecycle_state", lifecycle);
         Element details = add(description, "details");
         LegacyOptWriter.phrase(add(details, "language"), root.model().getOriginalLanguage());
