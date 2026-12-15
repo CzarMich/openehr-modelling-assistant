@@ -1865,3 +1865,51 @@ test("settings tabs support keyboard navigation and multiple CKMs can be added, 
     const { default: AxeBuilder } = await import("@axe-core/playwright");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("a configured workspace artifact default is visible and a personal repository takes precedence after reload", async ({
+    page,
+}) => {
+    const shared = {
+        id: "88888888-8888-4888-8888-888888888888",
+        kind: "github",
+        label: "Workspace artifacts",
+        url: "https://github.com/example/workspace-models",
+        branch: "main",
+        scope: "global",
+        workspaceDefault: true,
+        authenticated: false,
+    };
+    await page.route("**/chat/api/connections", async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        const data = await response.json();
+        data.personal.push(shared);
+        await route.fulfill({ response, json: data });
+    });
+    await page.route("**/chat/api/conversations", async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        const data = await response.json();
+        if (!data.destination?.repository) data.destination = { repository: shared.id, folder: "" };
+        await route.fulfill({ response, json: data });
+    });
+    await login(page);
+    await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
+    await expect(page.getByLabel("Save artifacts to")).toHaveValue(shared.id);
+    await expect(page.locator("#save-destination-status")).toContainText("Workspace default:");
+    await expect(page.locator("#repository-token-status")).toContainText("administrator");
+    await addRepository(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
+    await page.getByLabel("Save artifacts to").selectOption({ label: "My models · main" });
+    await page.getByLabel("Repository folder", { exact: true }).fill("Personal-models");
+    await page.getByRole("button", { name: "Save repository selection", exact: true }).click();
+    const selected = await page.getByLabel("Save artifacts to").inputValue();
+    expect(selected).not.toBe(shared.id);
+    await page.reload();
+    await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
+    await expect(page.getByLabel("Save artifacts to")).toHaveValue(selected);
+    await expect(page.getByLabel("Repository folder", { exact: true })).toHaveValue("Personal-models");
+    await expect(page.locator("#save-destination-status")).toContainText("Active:");
+});

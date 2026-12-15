@@ -266,7 +266,9 @@ export class WorkspaceTools {
               : !destination
                 ? "The selected connection is unavailable. Choose another repository."
                 : !destination.authenticated
-                  ? "Add a token through Update access in My sources and repositories; repository saves require write access."
+                  ? destination.workspaceDefault
+                      ? "The workspace default repository is read-only until an administrator adds write access. You can select your own repository."
+                      : "Add a token through Update access in Sources and repositories; repository saves require write access."
                   : destination.lastWriteError?.message || null;
         return {
             selectedRepository: this.conversation.repository || null,

@@ -1,3 +1,4 @@
+import { GLOBAL_IDENTITY } from "../src/access.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync, rmSync, existsSync, utimesSync } from "node:fs";
@@ -1200,4 +1201,55 @@ test("five CKM sources include managed defaults, preserve duplicates and release
     );
     assert.equal(connections.get("alice", added[0].id).label, "CKM 1");
     assert.deepEqual(connections.list("bob"), []);
+});
+
+test("the published workspace repository is a fallback and personal destinations keep precedence", (t) => {
+    const { connections, store } = setup(t);
+    const legacy = store.create("alice");
+    legacy.messages = [{ role: "assistant", tools: [{ name: "model_import_inspect", status: "completed" }] }];
+    store.save("alice", legacy);
+    const savedEnterprise = store.create("bob");
+    savedEnterprise.artifacts = [{ path: "templates/existing.oet", revision: "existing" }];
+    store.save("bob", savedEnterprise);
+    const shared = connections.add(GLOBAL_IDENTITY, {
+        ...github,
+        label: "Workspace artifacts",
+        url: "https://github.com/example/shared-models",
+        token: "shared-test-token",
+    }).connection;
+    const otherShared = connections.add(GLOBAL_IDENTITY, {
+        ...github,
+        url: "https://github.com/example/private-shared",
+    }).connection;
+    connections.setWorkspaceDefault(GLOBAL_IDENTITY, shared.id);
+    store.workspaceDestination = () => connections.workspaceDefault();
+    assert.equal(store.destination("new-user").repository, shared.id);
+    assert.equal(store.create("new-user").repository, shared.id);
+    const original = readFileSync(store.path("alice", legacy.id), "utf8");
+    assert.equal(store.get("alice", legacy.id).repository, shared.id);
+    assert.equal(readFileSync(store.path("alice", legacy.id), "utf8"), original);
+    assert.equal(store.get("bob", savedEnterprise.id).repository, undefined);
+    assert.equal(connections.get("new-user", shared.id).url, "https://github.com/example/shared-models");
+    assert.throws(() => connections.get("new-user", otherShared.id), /not found/);
+    assert.deepEqual(
+        connections.list("new-user").map((item) => item.id),
+        [shared.id],
+    );
+    assert.doesNotMatch(JSON.stringify(connections.list("new-user")), /shared-test-token/);
+    assert.throws(() => connections.setWorkspaceDefault("alice", shared.id), /Only a shared workspace/);
+    const own = connections.add("alice", github).connection;
+    store.saveDestination("alice", own.id, "My-models");
+    const inheritedProject = store.saveProject("alice", "Own project");
+    assert.equal(store.destination("alice", inheritedProject.id).repository, own.id);
+    const personal = store.create("alice");
+    connections.setWorkspaceDefault(GLOBAL_IDENTITY, otherShared.id);
+    assert.equal(store.destination("alice").repository, own.id);
+    assert.equal(store.get("alice", personal.id).repository, own.id);
+    assert.equal(store.get("alice", personal.id).folder, "My-models");
+    assert.equal(store.create("another-user").repository, otherShared.id);
+    connections.remove("alice", own.id);
+    assert.equal(store.get("alice", personal.id).repository, own.id);
+    assert.throws(() => connections.get("alice", own.id), /not found/);
+    store.saveDestination("local-user", null, "");
+    assert.equal(store.destination("local-user").repository, null);
 });

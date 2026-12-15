@@ -75,15 +75,28 @@ export class Store {
         writeFileSync(temp, JSON.stringify(projects), { mode: 0o600 });
         renameSync(temp, path);
     }
+    inheritDestination(value) {
+        const { repositoryExplicit, ...destination } = value;
+        const fallback = !destination.repository && !repositoryExplicit && this.workspaceDestination?.();
+        return fallback ? { ...destination, repository: fallback.id, inheritedWorkspaceDefault: true } : destination;
+    }
     destination(identity, project = null) {
         if (project) {
             const value = this.project(identity, project);
-            return { repository: value.repository, folder: value.folder };
+            if (!value.repository && !value.repositoryExplicit)
+                return { ...this.destination(identity), folder: value.folder };
+            return this.inheritDestination({
+                repository: value.repository,
+                folder: value.folder,
+                repositoryExplicit: value.repositoryExplicit,
+            });
         }
         try {
-            return JSON.parse(readFileSync(join(this.directoryFor(identity), "destination.json"), "utf8"));
+            return this.inheritDestination(
+                JSON.parse(readFileSync(join(this.directoryFor(identity), "destination.json"), "utf8")),
+            );
         } catch (error) {
-            if (error.code === "ENOENT") return { repository: null, folder: "" };
+            if (error.code === "ENOENT") return this.inheritDestination({ repository: null, folder: "" });
             throw error;
         }
     }
@@ -95,7 +108,7 @@ export class Store {
         }
         const path = join(this.directoryFor(identity), "destination.json"),
             temp = path + "." + randomUUID() + ".tmp";
-        writeFileSync(temp, JSON.stringify({ repository, folder }), { mode: 0o600 });
+        writeFileSync(temp, JSON.stringify({ repository, folder, repositoryExplicit: true }), { mode: 0o600 });
         renameSync(temp, path);
     }
     saveProject(identity, name, id = null, destination = {}) {
@@ -142,6 +155,7 @@ export class Store {
         }
         project.revision = randomUUID();
         project.name = name.trim();
+        if (Object.hasOwn(destination, "repository")) project.repositoryExplicit = true;
         project.repository =
             destination.repository !== undefined
                 ? destination.repository
@@ -190,6 +204,7 @@ export class Store {
         return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     }
     create(identity, provider = "codex", repository = undefined, project = null, folder = undefined) {
+        const explicitlySelected = repository !== undefined;
         const defaults = this.destination(identity, project);
         repository = repository === undefined ? defaults.repository : repository;
         folder = repositoryFolder(folder === undefined ? defaults.folder : folder);
@@ -200,6 +215,7 @@ export class Store {
             title: "New conversation",
             provider,
             ...(repository ? { repository } : {}),
+            ...(explicitlySelected && repository === null ? { repositoryExplicit: true } : {}),
             folder,
             ...(project ? { project } : {}),
             messages: [],
@@ -216,7 +232,33 @@ export class Store {
                 rmSync(path.slice(0, -5), { recursive: true, force: true });
                 throw new Error("Expired");
             }
-            return JSON.parse(readFileSync(path, "utf8"));
+            const conversation = JSON.parse(readFileSync(path, "utf8"));
+            const previouslySaved =
+                conversation.artifacts?.length ||
+                conversation.messages?.some((message) =>
+                    (message.tools || []).some(
+                        (tool) =>
+                            tool.status === "completed" &&
+                            [
+                                "model_artifact_save",
+                                "model_artifact_import",
+                                "template_compile_project",
+                                "personal_repository_save",
+                                "model_traceability_save",
+                            ].includes(tool.name),
+                    ),
+                );
+            if (!conversation.repository && !conversation.repositoryExplicit && !previouslySaved) {
+                const destination = this.destination(identity, conversation.project || null);
+                if (destination.repository)
+                    return {
+                        ...conversation,
+                        repository: destination.repository,
+                        folder: conversation.folder || destination.folder || "",
+                        repositoryInherited: true,
+                    };
+            }
+            return conversation;
         } catch {
             throw Object.assign(new Error("Conversation not found"), { status: 404 });
         }
