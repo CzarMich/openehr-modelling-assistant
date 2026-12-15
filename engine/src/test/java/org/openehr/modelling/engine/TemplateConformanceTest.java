@@ -36,18 +36,18 @@ class TemplateConformanceTest {
     }
     @Test void acceptsNameConstraintAndAuthorWithoutSourceSubstitution() throws Exception {
         String oet = NativeEngineTest.fixture("legacy/nested.oet").replace("<definition ",
-            "<description><original_author id=\"name\">Synthetic author</original_author><lifecycle_state>Initial</lifecycle_state></description><definition ");
-        oet = oet.replace("name=\"Synthetic section\"", "").replace("<Item ",
-            "<nameConstraint><includedValues>Synthetic section</includedValues></nameConstraint><Item ");
+            "<description><original_author><item><key>name</key><value>Synthetic author</value></item></original_author><lifecycle_state>Initial</lifecycle_state></description><definition ");
+        String marker = "annotation=\"Synthetic annotation; not clinical advice.\"/>";
+        oet = oet.replace(marker, marker + "<nameConstraint><includedValues>Synthetic cluster</includedValues></nameConstraint>");
         String xml = new LegacyTemplateCompiler().compile(oet, dependencies()).content();
         assertTrue(xml.contains("<original_author id=\"name\">Synthetic author</original_author>"));
-        assertTrue(xml.contains("<list>Synthetic section</list>"));
+        assertTrue(xml.contains("<list>Synthetic cluster</list>"));
         assertTrue(xml.contains("<rm_type_name>STRING</rm_type_name>"));
     }
     @Test void emptyContextAndUnboundedPlacementRemainValid() throws Exception {
         String oet = NativeEngineTest.fixture("legacy/nested.oet");
         String xml = new LegacyTemplateCompiler().compile(oet.replace("</definition>", "<Context/></definition>")
-                .replace(" max=\"1\"", " max=\"*\""), dependencies()).content();
+                .replace(" max=\"1\"", " max=\"-1\""), dependencies()).content();
         LegacyOptWriterTest.schema(xml);
         assertFalse(xml.contains("<upper>-1</upper>"));
         assertTrue(xml.contains("<upper_unbounded>true</upper_unbounded>"));

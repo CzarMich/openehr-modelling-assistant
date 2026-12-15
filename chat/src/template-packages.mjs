@@ -251,7 +251,14 @@ export class TemplatePackages {
             )
         )
             throw problem(
-                "The template package could not be compiled with these exact archetypes. Resolve missing dependencies or validation findings with template_compile before saving. No files were saved.",
+                "The template package could not be compiled with these exact archetypes. " +
+                    (report?.findings || [])
+                        .filter((finding) => finding.severity === "error")
+                        .slice(0, 3)
+                        .map((finding) => [finding.code, finding.location, finding.message].filter(Boolean).join(": "))
+                        .join("; ")
+                        .slice(0, 1200) +
+                    " Resolve these findings with template_compile before saving. No files were saved.",
             );
         const prefix = folder ? folder + "/" : "";
         const relative = args.path.slice(prefix.length);
@@ -299,6 +306,10 @@ export class TemplatePackages {
                 profile: report.profile,
                 outputSha256: report.output.sha256,
                 checks: report.checks,
+                oetSchema: report.oet_schema || {
+                    status: artifactKind(args.path) === "oet" ? "NOT_EXECUTED" : "NOT_APPLICABLE",
+                },
+                archetypeDesignerImport: "NOT_EXECUTED",
                 limitations: report.limitations,
             },
         };

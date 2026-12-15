@@ -1,0 +1,13 @@
+<template xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="openEHR/v1/Template">
+  <id>49dfc07e-45e8-4737-8ad9-f6451b17bbda</id>
+  <name>Schizophrenia diagnosis review — synthetic draft</name>
+  <description>
+    <lifecycle_state>Initial</lifecycle_state>
+    <details>
+      <purpose>Draft model: Schizophrenia diagnosis review — synthetic draft</purpose>
+    </details>
+  </description>
+  <definition xsi:type="COMPOSITION" archetype_id="openEHR-EHR-COMPOSITION.encounter.v1">
+    <Content xsi:type="EVALUATION" archetype_id="openEHR-EHR-EVALUATION.problem_diagnosis.v1" path="/content" />
+  </definition>
+</template>

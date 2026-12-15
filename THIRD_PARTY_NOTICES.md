@@ -62,3 +62,7 @@ Historical inspiration and general acknowledgements have not been promoted to ow
 ## C# service migration
 
 C# service portions are adapted from Michael Anywar’s openehr_FHIR_Modeller at the revision recorded in `dotnet/MIGRATION_SOURCE.json`, under the MIT License. This does not replace inherited resource or dependency notices. The .NET runtime, ASP.NET Core, ModelContextProtocol packages, Npgsql, Microsoft.Data.Sqlite and other locked NuGet dependencies retain their respective licenses. Runtime images collect supplied NuGet license/NOTICE files under `/app/notices/nuget` and include the MCP notices from `dotnet/notices`. PHP dependency notices apply to archived material only; PHP dependencies are not shipped in the C# application image.
+
+## openEHR OET XML schema
+
+The unmodified CompositionTemplate.xsd in resources/schemas/oet is from openEHR/specifications-ITS-XML, commit 2ecff13aa3b62fd9f47758d47b6293ddf45ea65a (components/OET/latest). It is licensed under Apache-2.0; the bundled LICENSE and provenance.json retain its source and exact hash.

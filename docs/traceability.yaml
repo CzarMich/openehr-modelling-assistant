@@ -377,10 +377,14 @@
       "implementation": "partial",
       "packages": [
         "dotnet/Modeller.Mcp/ApplicationProtocol.cs",
-        "dotnet/Modeller.Application/ModelChecks.cs"
+        "dotnet/Modeller.Application/ModelChecks.cs",
+        "dotnet/Modeller.Application/OetSchema.cs",
+        "dotnet/Modeller.Application/TemplateAuthoring.cs",
+        "resources/schemas/oet/CompositionTemplate.xsd"
       ],
       "tests": [
-        "dotnet/Modeller.Application.Tests/Program.cs"
+        "dotnet/Modeller.Application.Tests/Program.cs",
+        "dotnet/tests/oet-contracts.py"
       ],
       "adr": [
         "0008"
@@ -621,7 +625,8 @@
         "legacy/php/scripts/test-engine-container.sh",
         "scripts/engine-example-smoke.py",
         "chat/test/template-packages.test.mjs",
-        "chat/test/repository-models.test.mjs"
+        "chat/test/repository-models.test.mjs",
+        "engine/src/test/java/org/openehr/modelling/engine/LegacyOetSchemaTest.java"
       ],
       "adr": [
         "0020",

@@ -7303,7 +7303,7 @@
       "name": "guide_templates_oet-syntax",
       "description": "openEHR OET Syntax Guide",
       "mimeType": "text/markdown",
-      "size": 9141
+      "size": 9614
     },
     {
       "uri": "openehr://guides/templates/opt-structure",
