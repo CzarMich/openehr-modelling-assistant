@@ -271,3 +271,48 @@ test("current repository sources include exact specialisation ancestors from the
     assert.equal(sources.get(parent).content, "exact designer edited parent");
     assert.equal(sources.get(parent).ref, ref);
 });
+
+test("current sources reuse one canonical archetype across project folders", async (t) => {
+    const { models, args, state, identifier } = fixture(t);
+    const original = "AKI/archetypes/" + identifier + ".adl";
+    const canonical = "Library/archetypes/" + identifier + ".adl";
+    state.files[canonical] = state.files[original];
+    delete state.files[original];
+    const sources = await models.currentArchetypes(args.repository, "Schizophrenia", [identifier]);
+    assert.equal(sources.get(identifier).path, canonical);
+    assert.equal(sources.get(identifier).content, "exact archetype");
+});
+
+test("duplicate identifiers across projects report every source instead of choosing one", async (t) => {
+    const { models, args, state, identifier } = fixture(t);
+    const duplicate = "Schizophrenia/archetypes/" + identifier + ".adl";
+    state.files[duplicate] = "another revision";
+    await assert.rejects(
+        models.currentArchetypes(args.repository, "AKI", [identifier]),
+        (error) =>
+            error.status === 409 &&
+            error.message.includes(duplicate) &&
+            error.message.includes("AKI/archetypes/") &&
+            error.message.includes("Designer"),
+    );
+});
+
+test("standalone archetype identity checks preserve ADL2 extensions and reject copies across formats", async (t) => {
+    const { models, args, state } = fixture(t);
+    const identifier = "openEHR-EHR-COMPOSITION.shared.v1.0.0";
+    const content = "archetype (adl_version=2.0.6)\n" + identifier + "\n";
+    for (const suffix of [".adl", ".adls", ".adlf"])
+        await models.assertUniqueArchetypePath(
+            args.repository,
+            "Other/archetypes/" + identifier + suffix,
+            content,
+            ref,
+        );
+    state.files["Library/archetypes/" + identifier + ".adls"] = content;
+    models.trees.clear();
+    models.cache.get = () => null;
+    await assert.rejects(
+        models.assertUniqueArchetypePath(args.repository, "Other/archetypes/" + identifier + ".adl", content, ref),
+        /already exists at Library/,
+    );
+});

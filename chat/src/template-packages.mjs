@@ -262,10 +262,19 @@ export class TemplatePackages {
             );
         const prefix = folder ? folder + "/" : "";
         const relative = args.path.slice(prefix.length);
+        for (const item of inputs) {
+            const saved = current.get(item.identifier);
+            if (saved && !saved.path.startsWith(prefix) && saved.sha256 !== item.sha256)
+                throw problem(
+                    "A shared archetype upgrade affects other projects. Review the canonical source and its dependent templates before replacing it. No files were saved.",
+                    409,
+                );
+        }
         const sources = inputs.map((item) => ({
             path: current.get(item.identifier)?.path || prefix + "archetypes/" + item.identifier + ".adl",
             content: item.content,
             dependency: true,
+            verifyOnly: current.has(item.identifier) && !current.get(item.identifier).path.startsWith(prefix),
             expectedRevision: current.get(item.identifier)?.revision || null,
         }));
         const generated = [];
@@ -293,8 +302,10 @@ export class TemplatePackages {
             template: { path: relative, sha256: hash(args.content) },
             archetypes: inputs.map((item) => ({
                 identifier: item.identifier,
-                path:
-                    current.get(item.identifier)?.path.slice(prefix.length) || "archetypes/" + item.identifier + ".adl",
+                path: current.get(item.identifier)?.path.startsWith(prefix)
+                    ? current.get(item.identifier).path.slice(prefix.length)
+                    : "archetypes/" + item.identifier + ".adl",
+                ...(current.has(item.identifier) ? { repository_path: current.get(item.identifier).path } : {}),
                 sha256: item.sha256,
                 git_blob: gitBlobs(item.content),
                 ...(provenance[item.identifier]?.sha256 === item.sha256

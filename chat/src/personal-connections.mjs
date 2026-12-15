@@ -426,7 +426,13 @@ export class PersonalConnections {
                 Buffer.byteLength(file.content) > 2 * 1024 * 1024
             )
                 throw problem("A template package file is empty or too large.", 413);
+            await reader.assertUniqueArchetypePath(repo.id, file.path, file.content, base);
             const current = await reader.get({ repository: repo.id, path: file.path, ref: base });
+            if (file.verifyOnly && (!current.exists || current.content !== file.content))
+                throw problem(
+                    "A shared archetype changed or was removed before saving. Rebuild against the current canonical source. No files were saved.",
+                    409,
+                );
             if (Object.hasOwn(file, "expectedRevision") && current.revision !== file.expectedRevision)
                 throw problem("Repository changed. Read the current template revision and retry.", 409);
             if (file.identicalOnly && current.exists && current.content !== file.content)
@@ -602,6 +608,12 @@ export class PersonalConnections {
                 url,
                 ...version,
             };
+        if (/\.(adl|adls|adlf)$/i.test(path)) {
+            const { RepositoryModels } = await import("./repository-models.mjs");
+            const reader = new RepositoryModels(this, identity, signal);
+            const { ref } = await reader.source({ repository: repo.id });
+            await reader.assertUniqueArchetypePath(repo.id, path, args.content, ref);
+        }
         let suffix, body, method;
         if (repo.kind === "github") {
             suffix = "/contents/" + path.split("/").map(encodeURIComponent).join("/");

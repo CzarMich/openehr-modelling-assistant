@@ -344,7 +344,7 @@ export class WorkspaceTools {
             reader.currentArchetypes(args.repository, this.conversation.folder || "", identifiers),
         );
         for (const file of files) {
-            this.checkWrite(name, { ...args, path: file.path });
+            if (!(file.dependency && file.verifyOnly)) this.checkWrite(name, { ...args, path: file.path });
             if (!file.dependency) this.checkpoints.draft(file.content, file.path, "template_compile");
         }
         const plan = await this.connections.prepareBundle(this.identity, args, files, this.signal);

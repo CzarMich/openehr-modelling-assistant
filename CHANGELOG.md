@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Reuse canonical archetypes across modelling projects and reject ambiguous repository copies.
+
 - Generate complete OET metadata and validate exports against the bundled openEHR schema before compilation and repository saves.
 
 - Deploy the C# assistant to the existing public production namespace and verify its running images and public assets.

@@ -175,7 +175,6 @@ export class RepositoryModels {
     async currentArchetypes(repository, folder, identifiers) {
         const { repo, ref } = await this.source({ repository });
         const rows = await this.tree(repo, ref);
-        const prefix = (folder ? folder + "/" : "") + "archetypes/";
         const found = new Map();
         const pending = new Set(identifiers);
         for (const identifier of pending) {
@@ -184,15 +183,15 @@ export class RepositoryModels {
                 throw problem("Use full openEHR archetype identifiers when building from a personal repository.");
             const matches = rows.filter(
                 (item) =>
-                    item.type === "blob" &&
-                    item.path.startsWith(prefix) &&
-                    item.path.slice(item.path.lastIndexOf("/") + 1) === identifier + ".adl",
+                    item.type === "blob" && item.path.slice(item.path.lastIndexOf("/") + 1) === identifier + ".adl",
             );
             if (matches.length > 1)
                 throw problem(
                     "Multiple repository copies of " +
                         identifier +
-                        " exist in this project. Resolve the duplicate sources before building.",
+                        " exist in this repository: " +
+                        matches.map((item) => item.path).join(", ") +
+                        ". Keep one canonical source before building; Designer cannot resolve duplicate archetype identifiers.",
                     409,
                 );
             if (!matches.length) continue;
@@ -209,6 +208,33 @@ export class RepositoryModels {
             });
         }
         return found;
+    }
+    async assertUniqueArchetypePath(repository, path, content, ref) {
+        if (!archetypeFile.test(path)) return;
+        const identifier =
+            content.match(
+                /^\ufeff?(?:\s|--[^\r\n]*(?:\r?\n|$))*archetype\b(?:\s*\([^)]*\))?\s+(openEHR-[^\s;]+)/,
+            )?.[1] || path.split("/").at(-1).replace(archetypeFile, "");
+        if (!identifier.startsWith("openEHR-")) return;
+        if (path.split("/").at(-1).replace(archetypeFile, "") !== identifier)
+            throw problem("Save the archetype using its exact identifier and ADL file extension.", 409);
+        const { repo } = await this.source({ repository, ref });
+        const matches = (await this.tree(repo, ref)).filter(
+            (item) =>
+                item.type === "blob" &&
+                item.path !== path &&
+                archetypeFile.test(item.path) &&
+                item.path.split("/").at(-1).replace(archetypeFile, "") === identifier,
+        );
+        if (matches.length)
+            throw problem(
+                "Archetype " +
+                    identifier +
+                    " already exists at " +
+                    matches.map((item) => item.path).join(", ") +
+                    ". Reuse that canonical source; another copy would make Designer imports ambiguous. No files were saved.",
+                409,
+            );
     }
     async history(args) {
         const { repo, ref } = await this.source(args);
@@ -278,6 +304,10 @@ export class RepositoryModels {
                     typeof dep.path !== "string" ||
                     !dep.path.startsWith("archetypes/") ||
                     !archetypeFile.test(dep.path) ||
+                    (dep.repository_path !== undefined &&
+                        (typeof dep.repository_path !== "string" ||
+                            !dep.repository_path.endsWith("/" + dep.identifier + ".adl") ||
+                            !/(^|\/)archetypes\//.test(dep.repository_path))) ||
                     typeof dep.sha256 !== "string" ||
                     !/^[a-f0-9]{64}$/.test(dep.sha256)
                 )
@@ -292,7 +322,7 @@ export class RepositoryModels {
                 return {
                     ...dep,
                     git_blob: manifest.schema === "openehr-template-package/2" ? dep.git_blob : undefined,
-                    path: this.connections.validatePath(folder + dep.path),
+                    path: this.connections.validatePath(dep.repository_path || folder + dep.path),
                 };
             });
             result.dependencySource = "verified_manifest";
