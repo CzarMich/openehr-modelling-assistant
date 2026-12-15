@@ -748,14 +748,16 @@
         "chat/src/store.mjs",
         "chat/src/server.mjs",
         "chat/src/config.mjs",
-        "public/chat"
+        "public/chat",
+        "chat/src/validation-diagnostics.mjs"
       ],
       "tests": [
         "chat/test/task-execution.test.mjs",
         "chat/test/security.test.mjs",
         "chat/test/providers.test.mjs",
         "chat/test/copilot.test.mjs",
-        "chat/test/browser.spec.mjs"
+        "chat/test/browser.spec.mjs",
+        "chat/test/validation-diagnostics.test.mjs"
       ],
       "adr": [
         "0025"

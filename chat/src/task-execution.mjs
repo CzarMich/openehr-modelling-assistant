@@ -1,3 +1,4 @@
+import { validationDiagnostics } from "./validation-diagnostics.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, existsSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -300,6 +301,19 @@ export class TaskOrchestrator {
                     : {}),
             },
             high: {
+                ...(mode === "independent"
+                    ? {}
+                    : {
+                          validationDiagnostics: (metadata.recovery?.steps || [])
+                              .filter((step) => step.validation)
+                              .slice(0, 2)
+                              .map(({ id, tool, createdAt, validation }) => ({
+                                  checkpointId: id,
+                                  tool,
+                                  createdAt,
+                                  ...validation,
+                              })),
+                      }),
                 attachments: relevance(objective, metadata.attachments, 8),
                 savedArtifacts: relevance(objective, [...metadata.savedArtifacts].reverse(), 8),
             },
@@ -320,6 +334,7 @@ export class TaskOrchestrator {
     capture(name, args, response, checkpointId = null) {
         if (!this.task) return;
         const data = response?.structuredContent?.result || response?.structuredContent || {};
+        const validation = validationDiagnostics(response);
         const evidence = safeMetadata({
             tool: name,
             checkpointId,
@@ -334,15 +349,7 @@ export class TaskOrchestrator {
             saved: data.saved === true,
             changed: data.changed,
             files: data.files?.map(({ path, revision, sha256, change }) => ({ path, revision, sha256, change })),
-            ...(typeof data.valid === "boolean"
-                ? {
-                      validation: {
-                          valid: data.valid,
-                          scope: data.scope || data.validation_scope || "tool-reported",
-                          tool: name,
-                      },
-                  }
-                : {}),
+            ...(validation ? { validation: { ...validation, tool: name } } : {}),
         });
         this.task.evidence.push(evidence);
         if (args.repository === this.task.baseRepository.repository && data.ref && !this.task.baseRepository.revision)

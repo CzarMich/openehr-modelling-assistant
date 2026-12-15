@@ -59,6 +59,7 @@ final class LegacyEngine {
         if (!template && !request.operation().endsWith("/opt")) throw new EngineException("ENGINE_DOCUMENT_KIND_MISMATCH");
         String content = request.content();
         List<Map<String, String>> actions = List.of();
+        List<Map<String, Object>> translationFindings = List.of();
         if (template) {
             LegacyTemplateCompiler.Result compiled;
             try { compiled = new LegacyTemplateCompiler().compile(content, request.dependencies()); }
@@ -68,12 +69,16 @@ final class LegacyEngine {
                 result.put("valid", false); result.put("status", "FAIL");
                 result.put("completed_stage", "legacy_language_validation");
                 result.put("findings", error.findings);
-                result.put("checks", Map.of("multilingual_terms", "FAIL", "clinical_review", "NOT_EXECUTED", "full_aom_semantics", "NOT_EXECUTED"));
+                result.put("checks", Map.of("primary_language_terms", "FAIL", "multilingual_terms", "FAIL", "clinical_review", "NOT_EXECUTED", "full_aom_semantics", "NOT_EXECUTED"));
                 result.put("rm_release_basis", "explicit_legacy_compatibility_profile");
-                result.put("limitations", List.of("Multilingual source validation failed; no OPT was generated."));
+                result.put("limitations", List.of("Primary-language term validation failed; no OPT was generated. Secondary translation gaps alone do not block compilation."));
                 return result;
             }
             content = compiled.content(); actions = compiled.actions();
+            translationFindings = compiled.translationFindings();
+            result.put("language_validation", Map.of("primary_language", compiled.primaryLanguage(), "primary_language_terms", "PASS",
+                "secondary_translations", translationFindings.isEmpty() ? "NO_GAPS_DETECTED" : "OPEN_FINDINGS",
+                "original_translations_preserved", true, "invented_translations", false));
             result.put("profile", "OET14_COMPILATION_RM_STRUCTURE");
         } else {
             if (!request.dependencies().isEmpty()) throw new EngineException("ENGINE_OPT_DEPENDENCIES_UNSUPPORTED");
@@ -88,7 +93,7 @@ final class LegacyEngine {
                 "adl_version", Objects.toString(LegacyArchetype.parse(dependency.content()).model().getAdlVersion(), "undeclared"),
                 "selection", "explicit_hash_pinned_input")).toList());
         result.put("inspection", Map.of("paths", inspected.paths()));
-        List<Map<String, Object>> findings = new ArrayList<>();
+        List<Map<String, Object>> findings = new ArrayList<>(translationFindings);
         for (var node : inspected.paths()) {
             if ("C_ARCHETYPE_ROOT".equals(node.get("constraint_kind")) && Boolean.TRUE.equals(node.get("locally_required"))
                     && Boolean.FALSE.equals(node.get("effective_required"))) {
@@ -114,6 +119,7 @@ final class LegacyEngine {
         result.put("checks", Map.of("oet_application", template ? "PASS" : "NOT_EXECUTED", "adl14_parse", template ? "PASS" : "NOT_EXECUTED",
                 "opt14_xml_schema", "PASS", "rm_structure_profile", "PASS", "full_aom_semantics", "NOT_EXECUTED",
                 "web_template_generation", template ? "PASS" : "NOT_EXECUTED",
+                "multilingual_terms", template ? (translationFindings.isEmpty() ? "PASS" : "OPEN_FINDINGS") : "NOT_EXECUTED",
                 "external_terminology", "NOT_EXECUTED", "clinical_review", "NOT_EXECUTED", "declared_language_release_qualification", "NOT_EXECUTED"));
         result.put("limitations", List.of("Explicit legacy compatibility profile; not complete AOM conformance.",
                 "Unsupported OET/ADL constructs fail closed. No external modeller round-trip qualification is inferred."));

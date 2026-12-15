@@ -63,14 +63,56 @@ class TemplateConformanceTest {
         value = LegacyTemplateCompiler.resolve(root, "/items[at0001]/value");
         assertEquals(1, LegacyTemplateCompiler.lower(one(value, "existence", true)));
     }
-    @Test void detectsMissingComponentLanguageWithExactEvidence() throws Exception {
+    @Test void reportsMissingSecondaryLanguagesWithoutBlockingCompletePrimaryLanguage() throws Exception {
         var deps = replace(dependencies(), 3, "[\"de\"] = <items", "[\"fr\"] = <items");
         var report = new NativeEngine().execute(new Request("compile/template", NativeEngineTest.fixture("legacy/nested.oet"), deps));
-        assertEquals(false, report.get("valid"));
-        assertFalse(report.containsKey("output"));
+        assertEquals(true, report.get("valid"));
+        assertEquals("OPEN_FINDINGS", report.get("design_compliance"));
         String findings = report.get("findings").toString();
         assertTrue(findings.contains("de")); assertTrue(findings.contains("at0001"));
         assertTrue(findings.contains("openEHR-EHR-CLUSTER.engine_fixture.v1"));
+        assertTrue(findings.contains("ENGINE_TEMPLATE_TRANSLATION_INCOMPLETE"));
+        assertFalse(findings.contains("severity=error"));
+        String xml = (String) ((Map<?, ?>) report.get("output")).get("content");
+        LegacyOptWriterTest.schema(xml);
+        var ontologies = parse(xml).getElementsByTagNameNS(OPT, "component_ontologies");
+        boolean checked = false;
+        for (int i = 0; i < ontologies.getLength(); i++) {
+            var ontology = (org.w3c.dom.Element) ontologies.item(i);
+            if (!ontology.getAttribute("archetype_id").equals(deps.get(3).identifier())) continue;
+            var languages = children(ontology, "term_definitions").stream().map(e -> e.getAttribute("language")).toList();
+            assertEquals(List.of("en", "fr"), languages);
+            checked = true;
+        }
+        assertTrue(checked);
+        assertTrue(xml.contains("Textelement"));
+        var reversed = new NativeEngine().execute(new Request("compile/template", NativeEngineTest.fixture("legacy/nested.oet"), deps.reversed()));
+        assertEquals(report.get("findings"), reversed.get("findings"));
+        assertEquals(report.get("output"), reversed.get("output"));
+    }
+    @Test void emptySecondaryDescriptionIsWarningButEmptyPrimaryDescriptionBlocksCompilation() throws Exception {
+        var deps = replace(dependencies(), 3, "description = <\"Synthetischer Wert\">", "description = <\"\">");
+        var report = new NativeEngine().execute(new Request("compile/template", NativeEngineTest.fixture("legacy/nested.oet"), deps));
+        assertEquals(true, report.get("valid"));
+        assertEquals("OPEN_FINDINGS", report.get("design_compliance"));
+        var findings = (List<?>) report.get("findings");
+        assertEquals(1, findings.size());
+        var finding = (Map<?, ?>) findings.getFirst();
+        assertEquals("warning", finding.get("severity"));
+        assertEquals(List.of("description"), finding.get("missing_fields"));
+        assertEquals(Map.of("source", deps.get(3).identifier(), "language", "de", "code", "at0001"), finding.get("evidence"));
+        assertEquals("PASS", ((Map<?, ?>) report.get("language_validation")).get("primary_language_terms"));
+        assertEquals("OPEN_FINDINGS", ((Map<?, ?>) report.get("checks")).get("multilingual_terms"));
+        String xml = (String) ((Map<?, ?>) report.get("output")).get("content");
+        LegacyOptWriterTest.schema(xml);
+        assertTrue(xml.contains("Textelement"));
+        assertTrue(deps.get(3).content().contains("description = <\"\">"));
+        deps = replace(dependencies(), 3, "description = <\"Synthetic value\">", "description = <\"\">");
+        report = new NativeEngine().execute(new Request("compile/template", NativeEngineTest.fixture("legacy/nested.oet"), deps));
+        assertEquals(false, report.get("valid"));
+        assertFalse(report.containsKey("output"));
+        assertTrue(report.get("findings").toString().contains("language=en"));
+        assertTrue(report.get("findings").toString().contains("severity=error"));
     }
     @Test void contextPlacementReportsMandatoryClusterBehindOptionalAncestors() throws Exception {
         var deps = dependencies();

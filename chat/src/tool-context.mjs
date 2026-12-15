@@ -1,3 +1,4 @@
+import { validationDiagnostics } from "./validation-diagnostics.mjs";
 import { randomUUID } from "node:crypto";
 import { budgetFor, boundedHistory, contextLimit, estimateTokens } from "./context-budget.mjs";
 import { INSTRUCTIONS, compactToolResult } from "./provider-tools.mjs";
@@ -85,15 +86,23 @@ export function executionContext(config, options) {
         }
     };
     check();
-    const page = (id, offset) => {
+    const page = (id, offset, diagnostics = null) => {
         const text = results.get(id);
         if (!text || !Number.isSafeInteger(offset) || offset < 0 || offset >= text.length)
             throw problem("Result page not found in this execution.", 404);
         // JSON escaping can expand source text; measure the complete envelope.
+        if (diagnostics && estimateTokens(diagnostics) > budget.result / 2)
+            diagnostics = {
+                ...diagnostics,
+                findings: [],
+                omittedGroups: diagnostics.omittedGroups + diagnostics.findings.length,
+                readFullReport: true,
+            };
         let end = Math.min(text.length, offset + budget.result * 2);
         const result = () => ({
             paged: true,
             id,
+            ...(diagnostics ? { diagnostics } : {}),
             offset,
             nextOffset: end < text.length ? end : null,
             totalCharacters: text.length,
@@ -118,7 +127,7 @@ export function executionContext(config, options) {
         results.set(id, text);
         retainedBytes += bytes;
         return {
-            ...page(id, 0),
+            ...page(id, 0, validationDiagnostics(value)),
             ...(value?.isError || value?.structuredContent?.success === false ? { isError: true } : {}),
         };
     };

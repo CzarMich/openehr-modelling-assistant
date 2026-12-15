@@ -1,3 +1,4 @@
+import { validationDiagnostics } from "./validation-diagnostics.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { readdirSync, statSync, unlinkSync } from "node:fs";
@@ -85,7 +86,10 @@ export class Checkpoints {
                     ]),
                 ).values(),
             ].slice(0, 16),
-            steps: data.steps.map(({ result, expires, ...metadata }) => metadata),
+            steps: data.steps.map(({ result, expires, ...metadata }) => {
+                const validation = validationDiagnostics(result);
+                return { ...metadata, ...(validation ? { validation } : {}) };
+            }),
         };
     }
     draft(content, name = "draft", source = "personal_repository_save") {

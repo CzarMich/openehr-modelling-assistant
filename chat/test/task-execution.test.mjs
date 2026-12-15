@@ -352,3 +352,47 @@ test("deterministic validators resolve exact retained drafts and dependency byte
     await assert.rejects(workspace.call("template_validate", { draftId: "unknown" }), /unavailable/);
     assert.equal(calls, 1);
 });
+
+test("repair follow-ups prioritise retained native failures and record compilation separately from tool success", (t) => {
+    const { config, store, chat } = fixture(t);
+    const diagnostics = {
+        valid: false,
+        status: "FAIL",
+        findingCount: 1,
+        findings: [{ source: "public-archetype", termCode: "at0080", languages: ["de"] }],
+    };
+    const metadataWithFailure = {
+        ...metadata,
+        recovery: {
+            drafts: [],
+            steps: [{ id: "retained-checkpoint", tool: "template_build_oet", validation: diagnostics }],
+        },
+    };
+    const execute = new TaskOrchestrator(config, store, "alice", chat);
+    const prepared = execute.prepare([user("Fix the template compilation")], metadataWithFailure, {}, "test-boundary");
+    assert.match(prepared.at(-1).content, /retained-checkpoint/);
+    assert.match(prepared.at(-1).content, /at0080/);
+    execute.capture(
+        "template_build_oet",
+        {},
+        {
+            structuredContent: {
+                success: true,
+                result: { native_compile_check: { valid: false, status: "FAIL", findings: [] } },
+            },
+        },
+        "retained-checkpoint",
+    );
+    assert.equal(execute.task.evidence[0].success, true);
+    assert.equal(execute.task.evidence[0].validation.valid, false);
+    execute.finish("completed");
+    assert.equal(execute.task.handoff.validation[0].valid, false);
+    const review = new TaskOrchestrator(config, store, "alice", chat);
+    const independent = review.prepare(
+        [user("Independently validate the template")],
+        metadataWithFailure,
+        { sessionMode: "independent" },
+        "test-boundary",
+    );
+    assert.doesNotMatch(JSON.stringify(independent), /retained-checkpoint|at0080/);
+});
