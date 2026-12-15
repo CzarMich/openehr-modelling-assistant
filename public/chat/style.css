@@ -1483,7 +1483,7 @@ textarea::placeholder {
     margin-bottom: 1rem;
     padding-bottom: 0.35rem;
 }
-.settings-tabs [role="tab"] {
+#chat-settings-dialog .settings-tabs [role="tab"] {
     flex: 0 0 auto;
     min-height: 44px;
     padding: 0.6rem 0.75rem;
@@ -1494,7 +1494,7 @@ textarea::placeholder {
     font: inherit;
     cursor: pointer;
 }
-.settings-tabs [aria-selected="true"] {
+#chat-settings-dialog .settings-tabs [aria-selected="true"] {
     background: var(--ink);
     color: var(--paper, #fff);
     border-color: var(--ink);
@@ -1531,4 +1531,16 @@ textarea::placeholder {
 
 .provider-bar.settings-content-inactive {
     display: none;
+}
+
+@media (max-width: 520px) {
+    .settings-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: visible;
+    }
+    #chat-settings-dialog .settings-tabs [role="tab"] {
+        min-width: 0;
+        white-space: normal;
+    }
 }

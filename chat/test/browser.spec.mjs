@@ -1832,6 +1832,13 @@ test("settings tabs support keyboard navigation and multiple CKMs can be added, 
     const sources = page.getByRole("tab", { name: "Sources & repositories", exact: true });
     await expect(sources).toBeFocused();
     await expect(sources).toHaveAttribute("aria-selected", "true");
+    expect(await sources.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe(
+        await providers.evaluate((node) => getComputedStyle(node).backgroundColor),
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const name of ["AI providers", "Sources & repositories", "CDR connections", "Task context"])
+        await expect(page.getByRole("tab", { name, exact: true })).toBeInViewport();
+
     await expect(page.locator("#ckm-source-count")).toContainText("1 of 5");
     for (let i = 1; i <= 4; i++) {
         await page.getByRole("button", { name: "+ Add CKM", exact: true }).click();
