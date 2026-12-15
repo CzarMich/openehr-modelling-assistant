@@ -216,11 +216,15 @@ export class RepositoryModels {
                 /^\ufeff?(?:\s|--[^\r\n]*(?:\r?\n|$))*archetype\b(?:\s*\([^)]*\))?\s+(openEHR-[^\s;]+)/,
             )?.[1] || path.split("/").at(-1).replace(archetypeFile, "");
         if (!identifier.startsWith("openEHR-")) return;
-        if (path.split("/").at(-1) !== identifier + ".adl")
-            throw problem("Save the archetype using its exact identifier as the .adl filename.", 409);
+        if (path.split("/").at(-1).replace(archetypeFile, "") !== identifier)
+            throw problem("Save the archetype using its exact identifier and ADL file extension.", 409);
         const { repo } = await this.source({ repository, ref });
         const matches = (await this.tree(repo, ref)).filter(
-            (item) => item.type === "blob" && item.path !== path && item.path.split("/").at(-1) === identifier + ".adl",
+            (item) =>
+                item.type === "blob" &&
+                item.path !== path &&
+                archetypeFile.test(item.path) &&
+                item.path.split("/").at(-1).replace(archetypeFile, "") === identifier,
         );
         if (matches.length)
             throw problem(

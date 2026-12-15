@@ -296,3 +296,23 @@ test("duplicate identifiers across projects report every source instead of choos
             error.message.includes("Designer"),
     );
 });
+
+test("standalone archetype identity checks preserve ADL2 extensions and reject copies across formats", async (t) => {
+    const { models, args, state } = fixture(t);
+    const identifier = "openEHR-EHR-COMPOSITION.shared.v1.0.0";
+    const content = "archetype (adl_version=2.0.6)\n" + identifier + "\n";
+    for (const suffix of [".adl", ".adls", ".adlf"])
+        await models.assertUniqueArchetypePath(
+            args.repository,
+            "Other/archetypes/" + identifier + suffix,
+            content,
+            ref,
+        );
+    state.files["Library/archetypes/" + identifier + ".adls"] = content;
+    models.trees.clear();
+    models.cache.get = () => null;
+    await assert.rejects(
+        models.assertUniqueArchetypePath(args.repository, "Other/archetypes/" + identifier + ".adl", content, ref),
+        /already exists at Library/,
+    );
+});
