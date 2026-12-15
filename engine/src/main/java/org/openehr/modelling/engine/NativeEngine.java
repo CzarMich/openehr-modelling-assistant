@@ -158,12 +158,16 @@ final class NativeEngine {
 
     static Map<String, Object> inspect(Archetype model) {
         List<Map<String, Object>> paths = new ArrayList<>();
-        Deque<CObject> pending = new ArrayDeque<>();
-        pending.add(model.getDefinition());
+        record PlacedNode(CObject node, Integer parentIndex) {}
+        Deque<PlacedNode> pending = new ArrayDeque<>();
+        pending.add(new PlacedNode(model.getDefinition(), null));
         while (!pending.isEmpty()) {
-            CObject node = pending.removeFirst();
+            PlacedNode placement = pending.removeFirst();
+            CObject node = placement.node();
             if (paths.size() >= 20000) throw new EngineException("ENGINE_NODE_LIMIT");
             var item = new LinkedHashMap<String, Object>();
+            int index = paths.size();
+            item.put("index", index); item.put("parent_index", placement.parentIndex());
             item.put("path", node.getPath()); item.put("node_id", node.getNodeId()); item.put("rm_type", node.getRmTypeName());
             item.put("constraint_kind", node.getClass().getSimpleName());
             if (node == model.getDefinition()) item.put("archetype", model.getArchetypeId().getFullId());
@@ -176,7 +180,7 @@ final class NativeEngine {
                 attr.put("name", attribute.getRmAttributeName()); attr.put("path", attribute.getPath());
                 attr.put("cardinality", attribute.getCardinality() == null ? null : attribute.getCardinality().toString());
                 attr.put("existence", attribute.getExistence() == null ? null : attribute.getExistence().toString());
-                attributes.add(attr); pending.addAll(attribute.getChildren());
+                attributes.add(attr); for (CObject child : attribute.getChildren()) pending.add(new PlacedNode(child, index));
             }
             item.put("attributes", attributes); paths.add(item);
         }

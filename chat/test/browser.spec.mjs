@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import sharp from "sharp";
 const imagePng = await sharp({ create: { width: 200, height: 120, channels: 3, background: "#005eb8" } })
@@ -1912,4 +1913,155 @@ test("a configured workspace artifact default is visible and a personal reposito
     await expect(page.getByLabel("Save artifacts to")).toHaveValue(selected);
     await expect(page.getByLabel("Repository folder", { exact: true })).toHaveValue("Personal-models");
     await expect(page.locator("#save-destination-status")).toContainText("Active:");
+});
+
+const nativeViewerFixture = () =>
+    JSON.parse(readFileSync(new URL("./fixtures/model-viewer/native.json", import.meta.url), "utf8"));
+test("native model studio opens an exact OPT as connected blocks with a downloadable report", async ({ page }) => {
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    const fixture = nativeViewerFixture();
+    await page.locator("#viewer-upload").setInputFiles({
+        name: "synthetic.opt",
+        mimeType: "application/xml",
+        buffer: Buffer.from(fixture.compilation.output.content),
+    });
+    await expect(page.locator("#viewer-status")).toContainText(/Structural checks passed|Checked/);
+    await expect(page.locator('.model-block[data-type="COMPOSITION"]')).toBeVisible();
+    await expect(page.locator('.model-block[data-type="SECTION"]')).toBeVisible();
+    await page.getByRole("button", { name: "Expand", exact: true }).click();
+    await expect(page.locator('.model-block[data-type="ELEMENT"]').first()).toBeVisible();
+    await page.locator('.model-block[data-type="ELEMENT"] .block-select').first().click();
+    await expect(page.locator("#viewer-inspector")).toContainText("Model path");
+    await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Reset zoom" })).toHaveText("110%");
+    await page.locator("#viewer-search").fill("CLUSTER");
+    await expect(page.locator('.model-block[data-type="CLUSTER"]')).toBeVisible();
+    await page.locator("#viewer-search").fill("");
+    const rootBlock = page.locator('.block-select[data-node-index="0"]');
+    await rootBlock.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(rootBlock).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(rootBlock).toBeFocused();
+    const { default: AxeBuilder } = await import("@axe-core/playwright");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+    await page.screenshot({ path: "test-results/native-model-studio-map.png", fullPage: true });
+    await page.getByRole("tab", { name: "Overview", exact: true }).click();
+    await expect(page.locator("#viewer-overview")).toContainText("Clinical blocks");
+    await expect(page.locator("#viewer-overview")).toContainText("Not established by this viewer");
+    const downloaded = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export report", exact: true }).click();
+    const report = await downloaded;
+    expect(report.suggestedFilename()).toBe("model-inspection-report.html");
+    const stream = await report.createReadStream(),
+        chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const html = Buffer.concat(chunks).toString();
+    expect(html).toContain(fixture.inspection.content_sha256);
+    expect(html).toContain("Model inspection report");
+    await page.screenshot({ path: "test-results/native-model-studio-overview.png", fullPage: true });
+    await page.getByRole("tab", { name: "Source", exact: true }).click();
+    await expect(page.locator("#model-source")).toHaveText(fixture.compilation.output.content);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+test("native model studio compiles an OET with exact local archetypes and exports the real Web Template", async ({
+    page,
+}) => {
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    const fixture = nativeViewerFixture();
+    const files = [{ name: "synthetic.oet", mimeType: "application/xml", buffer: Buffer.from(fixture.source) }];
+    for (const name of ["composition", "section", "evaluation", "cluster"])
+        files.push({
+            name: name + ".adl",
+            mimeType: "text/plain",
+            buffer: readFileSync(new URL("../../engine/src/test/resources/legacy/" + name + ".adl", import.meta.url)),
+        });
+    await page.locator("#viewer-upload").setInputFiles(files);
+    await expect(page.locator("#viewer-status")).toContainText(/Structural checks passed|Checked/);
+    await expect(page.locator("#viewer-source-compiled")).toBeEnabled();
+    await expect(page.locator("#viewer-download-web")).toBeEnabled();
+    const downloaded = page.waitForEvent("download");
+    await page.locator("#viewer-download-web").click();
+    const report = await downloaded,
+        stream = await report.createReadStream(),
+        chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    expect(Buffer.concat(chunks).toString()).toBe(fixture.compilation.web_template.content);
+    for (const [id, suffix] of [
+        ["viewer-package", ".zip"],
+        ["viewer-xlsx", ".xlsx"],
+        ["viewer-csv", ".csv"],
+    ]) {
+        const waiting = page.waitForEvent("download");
+        await page.locator("#" + id).click();
+        const exported = await waiting;
+        expect(exported.suggestedFilename()).toMatch(new RegExp(suffix.replace(".", "\\.") + "$"));
+        const data = [],
+            stream = await exported.createReadStream();
+        for await (const chunk of stream) data.push(chunk);
+        const bytes = Buffer.concat(data);
+        if (suffix === ".csv") expect(bytes.toString()).toContain("Effectively required");
+        else expect(bytes.subarray(0, 4).toString("hex")).toBe("504b0304");
+    }
+    await page.getByRole("tab", { name: "Source", exact: true }).click();
+    await page.getByRole("button", { name: "Compiled OPT", exact: true }).click();
+    await expect(page.locator("#model-source")).toHaveText(fixture.compilation.output.content);
+});
+test("native studio keeps missing-dependency reasons visible and does not fabricate a model map", async ({ page }) => {
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    await page.locator("#viewer-upload").setInputFiles({
+        name: "missing.oet",
+        mimeType: "application/xml",
+        buffer: Buffer.from(nativeViewerFixture().source),
+    });
+    await expect(page.locator("#viewer-notice")).toContainText("Missing archetype source:");
+    await expect(page.locator("#viewer-map .model-block")).toHaveCount(0);
+    await expect(page.locator("#model-source")).toHaveText(nativeViewerFixture().source);
+    await expect(page.locator("#viewer-export")).toBeDisabled();
+});
+test("native studio remains usable at a mobile viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    const fixture = nativeViewerFixture();
+    await page.locator("#viewer-upload").setInputFiles({
+        name: "synthetic.opt",
+        mimeType: "application/xml",
+        buffer: Buffer.from(fixture.compilation.output.content),
+    });
+    await expect(page.locator('.model-block[data-type="COMPOSITION"]')).toBeVisible();
+    await page.getByRole("button", { name: "Expand", exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: "test-results/native-model-studio-mobile.png", fullPage: true });
+});
+
+test("native studio preserves a UTF-8 BOM and rejects undecodable source bytes without normalization", async ({
+    page,
+}) => {
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    const original = "\ufeff" + nativeViewerFixture().source;
+    await page
+        .locator("#viewer-upload")
+        .setInputFiles({ name: "bom.oet", mimeType: "application/xml", buffer: Buffer.from(original) });
+    await expect(page.locator("#viewer-notice")).toContainText("Missing archetype source:");
+    expect(await page.locator("#model-source").textContent()).toBe(original);
+    const waiting = page.waitForEvent("download");
+    await page.locator("#viewer-download-source").click();
+    const downloaded = await waiting,
+        stream = await downloaded.createReadStream(),
+        chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    expect(Buffer.concat(chunks).equals(Buffer.from(original))).toBe(true);
+    await page
+        .locator("#viewer-upload")
+        .setInputFiles({ name: "invalid.adl", mimeType: "text/plain", buffer: Buffer.from([0xff, 0xfe, 0x00]) });
+    await expect(page.locator("#viewer-notice")).toContainText("not valid UTF-8");
+    expect(await page.locator("#model-source").textContent()).toBe(original);
 });

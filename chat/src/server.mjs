@@ -1,3 +1,5 @@
+import { inspectModel } from "./model-viewer.mjs";
+import { exportModel } from "./model-exports.mjs";
 import { GLOBAL_IDENTITY, workspaceAccess, identityCanUseGlobal } from "./access.mjs";
 import http from "node:http";
 import QRCode from "qrcode";
@@ -144,6 +146,9 @@ export function createApplication(
             )
                 throw Object.assign(new Error("Unknown host"), { status: 421 });
             const assets = {
+                "/chat/model-viewer.js": ["model-viewer.js", "text/javascript"],
+                "/chat/model-map.mjs": ["model-map.mjs", "text/javascript"],
+                "/chat/model-viewer.css": ["model-viewer.css", "text/css"],
                 "/favicon.ico": ["favicon.ico", "image/x-icon"],
                 "/favicon.svg": ["favicon.svg", "image/svg+xml"],
                 "/apple-touch-icon.png": ["apple-touch-icon.png", "image/png"],
@@ -549,6 +554,46 @@ export function createApplication(
                     return json(res, 200, await reviews.request(session, "POST", "/api/v1/reviews" + suffix, input));
                 }
                 throw Object.assign(new Error("Not found"), { status: 404 });
+            }
+            if (path === "/chat/api/model-viewer" || path === "/chat/api/model-export") {
+                if (req.method !== "POST")
+                    throw Object.assign(new Error("Use POST for model inspection."), { status: 405 });
+                const input = await body(
+                    req,
+                    [
+                        "content",
+                        "dependencies",
+                        "format",
+                        ...(path === "/chat/api/model-export" ? ["export_kind"] : []),
+                    ],
+                    "Invalid model inspection fields.",
+                    8388608,
+                );
+                const count = modelReads.get(identity) || 0;
+                if (count >= 2 || [...modelReads.values()].reduce((a, b) => a + b, 0) >= 16)
+                    throw Object.assign(new Error("Model inspection is busy. Please retry shortly."), { status: 429 });
+                modelReads.set(identity, count + 1);
+                const controller = new AbortController();
+                const cancel = () => controller.abort();
+                res.once("close", cancel);
+                const client = mcpFactory(AbortSignal.any([controller.signal, AbortSignal.timeout(150000)]));
+                try {
+                    const inspected = await inspectModel(client, input);
+                    return json(
+                        res,
+                        200,
+                        path === "/chat/api/model-export"
+                            ? exportModel(input, inspected, input.export_kind)
+                            : inspected,
+                    );
+                } finally {
+                    controller.abort();
+                    res.off("close", cancel);
+                    await client.close?.();
+                    const remaining = (modelReads.get(identity) || 1) - 1;
+                    if (remaining) modelReads.set(identity, remaining);
+                    else modelReads.delete(identity);
+                }
             }
             if (path.startsWith("/chat/api/models/")) {
                 if (req.method !== "GET")

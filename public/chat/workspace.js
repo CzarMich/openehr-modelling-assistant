@@ -163,6 +163,13 @@ function renderList() {
                           " bytes. Download to inspect in a compatible application."
                         : selected.content;
                 $("model-metadata").textContent = JSON.stringify(selected.metadata, null, 2);
+                document.querySelector(".model-layout").classList.remove("viewer-local");
+                document.querySelector("#model-detail .model-actions").hidden = false;
+                document.dispatchEvent(
+                    new CustomEvent("workspace:model-selected", {
+                        detail: { model: selected, project: $("model-project").value, artifacts },
+                    }),
+                );
                 renderList();
                 $("model-detail").setAttribute("tabindex", "-1");
                 $("model-detail").focus({ preventScroll: true });
@@ -216,6 +223,9 @@ function updateSession(value) {
     $("model-project").disabled = !session.authenticated;
     if (session.authenticated && document.body.dataset.section === "models" && !projectsLoaded) run(loadProjects);
 }
+document.addEventListener("workspace:viewer-local", () => {
+    selected = null;
+});
 document.addEventListener("workspace:session", (event) => updateSession(event.detail));
 fetch("/chat/api/session")
     .then((r) => r.json())

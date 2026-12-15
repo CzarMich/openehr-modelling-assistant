@@ -13,6 +13,8 @@
         <script src="/chat/app.js" type="module"></script>
         <script src="/chat/reviews.js" type="module"></script>
         <script src="/chat/workspace.js" type="module"></script>
+        <script src="/chat/model-viewer.js" type="module"></script>
+        <link rel="stylesheet" href="/chat/model-viewer.css" />
         <script src="/chat/identity.js" type="module"></script>
         <script src="/chat/aql.js" type="module"></script>
         <link rel="stylesheet" href="/chat/aql.css" />
@@ -1165,12 +1167,21 @@
                 <section id="panel-models" role="tabpanel" aria-labelledby="tab-models" class="content-panel" hidden>
                     <div class="page-intro">
                         <p class="eyebrow">MODEL REPOSITORY</p>
-                        <h1>Your models</h1>
+                        <h1>Model studio</h1>
                         <p>
-                            Browse project artifacts, inspect their exact source, and keep revision context as you work.
+                            Explore archetypes and templates as connected blocks. Open local files or browse your
+                            enterprise models.
                         </p>
                     </div>
                     <div class="model-toolbar">
+                        <button id="viewer-open-files" type="button" class="primary-button">Open model files</button>
+                        <input
+                            id="viewer-upload"
+                            type="file"
+                            accept=".oet,.opt,.xml,.adl,.adls,.adlf,.adlt"
+                            multiple
+                            hidden
+                        />
                         <label for="model-project">Project</label
                         ><select id="model-project">
                             <option value="">Select a project</option></select
@@ -1205,8 +1216,187 @@
                                 ><button id="review-model" class="secondary-button">Open governance</button>
                                 <button id="query-model" class="secondary-button">Query this model</button>
                             </div>
-                            <h3>Source</h3>
-                            <pre id="model-source" tabindex="0"></pre>
+
+                            <section id="native-model-viewer" class="native-viewer" aria-label="Native model viewer">
+                                <div class="viewer-heading">
+                                    <div>
+                                        <p class="eyebrow">MODEL STUDIO</p>
+                                        <h3>Explore your model</h3>
+                                    </div>
+                                    <span id="viewer-status" class="viewer-status">Choose a model</span>
+                                </div>
+                                <div class="viewer-filebar">
+                                    <label for="viewer-file">Loaded files</label>
+                                    <select id="viewer-file" disabled>
+                                        <option>No local files loaded</option>
+                                    </select>
+                                    <button id="viewer-add-files" type="button" class="secondary-button">
+                                        Add model files
+                                    </button>
+                                    <button id="viewer-export" type="button" class="secondary-button" disabled>
+                                        Export report
+                                    </button>
+                                    <button id="viewer-json" type="button" class="secondary-button" disabled>
+                                        Report JSON
+                                    </button>
+                                    <button id="viewer-download-web" type="button" class="secondary-button" disabled>
+                                        Web Template JSON
+                                    </button>
+                                </div>
+                                <div class="viewer-filebar" aria-label="Model exports">
+                                    <button id="viewer-package" type="button" class="secondary-button" disabled>
+                                        Dependency package ZIP
+                                    </button>
+                                    <button id="viewer-xlsx" type="button" class="secondary-button" disabled>
+                                        Excel catalogue
+                                    </button>
+                                    <button id="viewer-csv" type="button" class="secondary-button" disabled>
+                                        CSV catalogue
+                                    </button>
+                                </div>
+                                <p id="viewer-notice" class="viewer-notice" role="status" aria-live="polite">
+                                    Open an archetype, an operational template, or an OET with its exact ADL sources.
+                                </p>
+                                <div class="viewer-tabs" role="tablist" aria-label="Model views">
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        id="viewer-tab-map"
+                                        data-view="map"
+                                        aria-controls="viewer-map-panel"
+                                        aria-selected="true"
+                                    >
+                                        Model map
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        id="viewer-tab-overview"
+                                        data-view="overview"
+                                        aria-controls="viewer-overview-panel"
+                                        aria-selected="false"
+                                    >
+                                        Overview
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        id="viewer-tab-findings"
+                                        data-view="findings"
+                                        aria-controls="viewer-findings-panel"
+                                        aria-selected="false"
+                                    >
+                                        Findings <span id="viewer-finding-count">0</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        id="viewer-tab-source"
+                                        data-view="source"
+                                        aria-controls="viewer-source-panel"
+                                        aria-selected="false"
+                                    >
+                                        Source
+                                    </button>
+                                </div>
+                                <section id="viewer-map-panel" role="tabpanel" aria-labelledby="viewer-tab-map">
+                                    <div class="viewer-controls">
+                                        <label class="viewer-search"
+                                            ><span class="sr-only">Search model blocks</span
+                                            ><input
+                                                id="viewer-search"
+                                                type="search"
+                                                placeholder="Find a name, type, code or path"
+                                        /></label>
+                                        <label class="viewer-check"
+                                            ><input id="viewer-rm" type="checkbox" />RM detail</label
+                                        >
+                                        <label class="viewer-check"
+                                            ><input id="viewer-excluded" type="checkbox" checked />Excluded</label
+                                        >
+                                        <button id="viewer-expand" type="button" title="Expand model blocks">
+                                            Expand
+                                        </button>
+                                        <button id="viewer-collapse" type="button">Collapse</button>
+                                        <div class="viewer-zoom" aria-label="Map zoom">
+                                            <button id="viewer-zoom-out" type="button" aria-label="Zoom out">−</button
+                                            ><button id="viewer-zoom-reset" type="button" aria-label="Reset zoom">
+                                                100%</button
+                                            ><button id="viewer-zoom-in" type="button" aria-label="Zoom in">+</button>
+                                        </div>
+                                    </div>
+                                    <div class="viewer-stage">
+                                        <div
+                                            class="viewer-map-scroll"
+                                            tabindex="0"
+                                            aria-label="Scrollable model canvas"
+                                        >
+                                            <div
+                                                id="viewer-map"
+                                                class="viewer-map"
+                                                role="tree"
+                                                aria-label="Model structure"
+                                            ></div>
+                                            <p id="viewer-map-note" class="viewer-map-note"></p>
+                                        </div>
+                                        <aside
+                                            id="viewer-inspector"
+                                            class="viewer-inspector"
+                                            aria-label="Selected block details"
+                                        >
+                                            <div class="viewer-empty">
+                                                <h4>Every block has a story</h4>
+                                                <p>
+                                                    Select a block to see its meaning, constraints, terminology and
+                                                    exact model path.
+                                                </p>
+                                            </div>
+                                        </aside>
+                                    </div>
+                                    <div id="viewer-legend" class="viewer-legend" aria-label="RM type legend"></div>
+                                </section>
+                                <section
+                                    id="viewer-overview-panel"
+                                    role="tabpanel"
+                                    aria-labelledby="viewer-tab-overview"
+                                    hidden
+                                >
+                                    <div id="viewer-overview" class="viewer-overview"></div>
+                                </section>
+                                <section
+                                    id="viewer-findings-panel"
+                                    role="tabpanel"
+                                    aria-labelledby="viewer-tab-findings"
+                                    hidden
+                                >
+                                    <div id="viewer-findings" class="viewer-findings"></div>
+                                </section>
+                                <section
+                                    id="viewer-source-panel"
+                                    role="tabpanel"
+                                    aria-labelledby="viewer-tab-source"
+                                    hidden
+                                >
+                                    <div class="viewer-source-actions">
+                                        <button id="viewer-source-original" type="button" aria-pressed="true">
+                                            Original source</button
+                                        ><button
+                                            id="viewer-source-compiled"
+                                            type="button"
+                                            aria-pressed="false"
+                                            disabled
+                                        >
+                                            Compiled OPT</button
+                                        ><button id="viewer-download-source" type="button">
+                                            Download exact source
+                                        </button>
+                                    </div>
+                                    <h3 id="viewer-source-title">Source</h3>
+                                    <pre id="model-source" tabindex="0"></pre>
+                                </section>
+                                <p id="viewer-fingerprint" class="viewer-fingerprint"></p>
+                            </section>
+
                             <details>
                                 <summary>Artifact metadata</summary>
                                 <pre id="model-metadata"></pre>

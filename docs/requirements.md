@@ -101,3 +101,6 @@ A published workspace Git repository is the artifact fallback. Explicit conversa
 OET export requirements (REQ-F13, REQ-F21): include schema-required metadata and validate exact OET against the pinned published schema before compilation or an external package save. Report field/location diagnostics and keep schema, bounded compiler results, actual Designer import and clinical approval distinct. See [OET export validation](OET_INTEROPERABILITY.md).
 
 Repository interoperability: reuse one canonical archetype identifier across clinical folders; reject duplicate source paths before authoring or saving and pin shared source bytes in package manifests. See [OET interoperability](OET_INTEROPERABILITY.md).
+
+
+- **REQ-F26** — Provide a native model studio for exact local and enterprise ADL/OET/OPT sources without external repository or Designer dependencies. Display typed connected RM blocks, native hierarchy, constraints, requiredness through ancestors, terminology and provenance, with model analytics and explicit findings. Export exact sources, available native OPT/Web Template output, hash-manifest dependency ZIPs and HTML/JSON/Excel/CSV reports while keeping structural validation separate from clinical approval. See [model studio](MODELLING_STUDIO.md); native editing remains in progress.

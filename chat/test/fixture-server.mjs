@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 // Deterministic browser test fixture. This file is never included in the runtime image.
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../src/config.mjs";
@@ -359,8 +360,11 @@ const provider = {
         return answer;
     },
 };
+const viewerFixture = JSON.parse(readFileSync(new URL("./fixtures/model-viewer/native.json", import.meta.url), "utf8"));
 const mcpFactory = () => ({
     tools: async () => [
+        { name: "model_inspect", inputSchema: { type: "object" } },
+        { name: "template_compile", inputSchema: { type: "object" } },
         { name: "model_projects", inputSchema: { type: "object" } },
         { name: "model_project_get", inputSchema: { type: "object" } },
         { name: "model_artifact_get", inputSchema: { type: "object" } },
@@ -372,7 +376,32 @@ const mcpFactory = () => ({
         { name: "terminology_catalogue_save", inputSchema: { type: "object" } },
         { name: "model_review_request", inputSchema: { type: "object" } },
     ],
-    call: async (name) => {
+    call: async (name, args = {}) => {
+        if (["model_inspect", "template_compile"].includes(name)) {
+            const sha = (text) => createHash("sha256").update(text).digest("hex");
+            const compiled = name === "template_compile";
+            const expected = compiled ? viewerFixture.source : viewerFixture.compilation.output.content;
+            const dependenciesMatch =
+                !compiled ||
+                (args.dependencies?.length === viewerFixture.dependencies.length &&
+                    viewerFixture.dependencies.every((dep) =>
+                        args.dependencies.some(
+                            (input) => input.identifier === dep.identifier && sha(input.content) === dep.sha256,
+                        ),
+                    ));
+            if (args.content !== expected || !dependenciesMatch)
+                return {
+                    isError: true,
+                    structuredContent: { success: false, error: { code: "FIXTURE_MODEL_NOT_RECOGNISED" } },
+                };
+            return {
+                structuredContent: {
+                    success: true,
+                    result: structuredClone(compiled ? viewerFixture.compilation : viewerFixture.inspection),
+                },
+            };
+        }
+
         const artifact = {
             path: "templates/admission.oet",
             revision: "d".repeat(40),
