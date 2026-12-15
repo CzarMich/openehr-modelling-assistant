@@ -25,7 +25,7 @@ final class LegacyOptProfile {
         LegacyOptSchema.validate(content);
         Element template = parse(content).getDocumentElement();
         var profile = new LegacyOptProfile();
-        profile.node(one(template, "definition", true), "/", null, "", List.of());
+        profile.node(one(template, "definition", true), "/", null, "", List.of(), null);
         for (Element ontology : children(template)) if (Set.of("ontology", "component_ontologies").contains(ontology.getLocalName())) {
             String scope = ontology.getAttribute("archetype_id");
             for (Element group : children(ontology, "term_bindings")) for (Element entry : children(group, "items")) {
@@ -39,7 +39,22 @@ final class LegacyOptProfile {
         return new Result(text(one(template, "template_id", true), "value"), List.copyOf(profile.paths), List.copyOf(profile.bindings));
     }
 
-    private void node(Element node, String path, Element scope, String parentLabel, List<String> optionalAncestors) {
+    private static Object constraintValue(Element value, int depth) {
+        var nested = children(value);
+        if (nested.isEmpty() || depth >= 8) {
+            String text = value.getTextContent();
+            if (text.length() > 8192) throw new EngineException("ENGINE_VALUE_LIMIT");
+            return text;
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        for (Element child : nested) {
+            ((List<Object>) result.computeIfAbsent(child.getLocalName(), key -> new ArrayList<Object>()))
+                .add(constraintValue(child, depth + 1));
+        }
+        return result;
+    }
+
+    private void node(Element node, String path, Element scope, String parentLabel, List<String> optionalAncestors, Integer parentIndex) {
         if (paths.size() >= 20000) throw new EngineException("ENGINE_NODE_LIMIT");
         String kind = type(node);
         String rmType = text(node, "rm_type_name");
@@ -60,6 +75,8 @@ final class LegacyOptProfile {
             if (!found) throw new EngineException("ENGINE_LOCAL_TERM_MISSING");
         }
         Map<String, Object> inspected = new LinkedHashMap<>();
+        int index = paths.size();
+        inspected.put("index", index); inspected.put("parent_index", parentIndex);
         inspected.put("path", path); inspected.put("node_id", nodeId); inspected.put("rm_type", rmType);
         List<String> blockers = new ArrayList<>(optionalAncestors);
         inspected.put("locally_required", occurrences.getLower() > 0);
@@ -75,8 +92,29 @@ final class LegacyOptProfile {
                 if ("description".equals(item.getAttribute("id"))) inspected.put("description", item.getTextContent());
             }
         }
+        if (!label.isEmpty()) inspected.put("archetype_label", label);
+        // A single literal name constraint is the displayed local name; term text remains available separately.
+        for (Element attribute : children(node, "attributes")) if ("name".equals(text(attribute, "rm_attribute_name"))) {
+            var names = children(attribute, "children");
+            if (names.size() == 1) for (Element valueAttribute : children(names.getFirst(), "attributes"))
+                if ("value".equals(text(valueAttribute, "rm_attribute_name"))) {
+                    var values = children(valueAttribute, "children");
+                    if (values.size() == 1) {
+                        Element item = one(values.getFirst(), "item", false);
+                        if (item != null && children(item, "list").size() == 1)
+                            label = children(item, "list").getFirst().getTextContent();
+                    }
+                }
+        }
         if (!label.isEmpty()) inspected.put("label", label);
         List<Map<String, String>> attributes = new ArrayList<>(); inspected.put("attributes", attributes);
+        Map<String, Object> values = new LinkedHashMap<>();
+        for (Element value : children(node)) if (Set.of("item", "list", "assumed_value", "default_value",
+                "code_list", "terminology_id", "property", "magnitude", "precision", "units", "ordinal").contains(value.getLocalName()))
+            values.computeIfAbsent(value.getLocalName(), key -> new ArrayList<Object>());
+        for (Element value : children(node)) if (values.containsKey(value.getLocalName()))
+            ((List<Object>) values.get(value.getLocalName())).add(constraintValue(value, 0));
+        if (!values.isEmpty()) inspected.put("value_constraints", values);
         paths.add(inspected);
         Set<String> names = new HashSet<>();
         for (Element attribute : children(node, "attributes")) {
@@ -108,7 +146,7 @@ final class LegacyOptProfile {
                 List<String> childBlockers = new ArrayList<>(blockers);
                 if (existence.getLower() == 0) childBlockers.add(attributePath);
                 if (!multiple && children(attribute, "children").size() > 1) childBlockers.add(attributePath + " (alternative)");
-                node(child, childPath, scope, label, childBlockers);
+                node(child, childPath, scope, label, childBlockers, index);
             }
         }
         // Validate local code references independently of labels; do not contact terminology servers.

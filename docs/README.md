@@ -48,3 +48,5 @@ counts and deployment observations apply to the revisions recorded there. Use th
 [Automated deployment, container packages and versioned GitHub releases](AUTOMATED_DELIVERY.md).
 
 - [OET export validation](OET_INTEROPERABILITY.md): schema, compilation, import evidence and repair boundaries.
+
+- [Native model studio and exports](MODELLING_STUDIO.md)

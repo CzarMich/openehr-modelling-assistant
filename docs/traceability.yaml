@@ -768,6 +768,30 @@
         "0025"
       ],
       "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md."
+    },
+    {
+      "id": "REQ-F26",
+      "title": "Native model studio and reproducible exports",
+      "canonical": "docs/requirements.md",
+      "status": "draft",
+      "implementation": "partial",
+      "packages": [
+        "chat/src/model-viewer.mjs",
+        "chat/src/model-exports.mjs",
+        "public/chat/model-viewer.js",
+        "public/chat/model-map.mjs",
+        "engine/src/main/java/org/openehr/modelling/engine/LegacyOptProfile.java"
+      ],
+      "tests": [
+        "chat/test/model-viewer.test.mjs",
+        "chat/test/model-exports.test.mjs",
+        "chat/test/browser.spec.mjs",
+        "engine/src/test/java/org/openehr/modelling/engine/ModelHierarchyTest.java"
+      ],
+      "adr": [
+        "0020"
+      ],
+      "verification": "Native synthetic worker output, adapter and browser checks; no clinical approval. Authoring extension remains in progress. See docs/MODELLING_STUDIO.md."
     }
   ]
 }

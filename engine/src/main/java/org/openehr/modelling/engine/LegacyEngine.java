@@ -115,6 +115,20 @@ final class LegacyEngine {
         result.put("design_compliance", findings.isEmpty() ? "NOT_ASSESSED" : "OPEN_FINDINGS");
         if (template) result.put("oet_schema", Map.of("status","PASS","source","openEHR/specifications-ITS-XML","revision","2ecff13aa3b62fd9f47758d47b6293ddf45ea65a"));
         result.put("terminology_dependencies", inspected.bindings());
+        if (!template && request.operation().equals("inspect/opt")) {
+            try {
+                result.put("web_template", LegacyWebTemplate.generate(content));
+                result.put("web_template_export", Map.of("status", "PASS"));
+            } catch (RuntimeException error) {
+                String code = error instanceof EngineException engineError ? engineError.code : "ENGINE_WEB_TEMPLATE_EXPORT_UNAVAILABLE";
+                result.put("web_template_export", Map.of("status", "NOT_AVAILABLE", "reason", code));
+                findings.add(Map.of("severity", "warning", "code", "WEB_TEMPLATE_EXPORT_UNAVAILABLE",
+                    "location", "/", "message", "The installed Web Template exporter could not represent this OPT.",
+                    "evidence", Map.of("reason", code), "remediation", "Retain the original OPT and inspect the export compatibility finding."));
+                result.put("design_compliance", "OPEN_FINDINGS");
+            }
+        }
+
         result.put("compilation_actions", actions);
         // Qualify generated OPTs with an independent downstream consumer before
         // calling compilation successful. Existing imported OPT validation keeps
@@ -127,7 +141,7 @@ final class LegacyEngine {
         result.put("valid", true); result.put("status", "PASS"); result.put("completed_stage", "legacy_profile");
         result.put("checks", Map.of("oet_application", template ? "PASS" : "NOT_EXECUTED", "adl14_parse", template ? "PASS" : "NOT_EXECUTED",
                 "opt14_xml_schema", "PASS", "rm_structure_profile", "PASS", "full_aom_semantics", "NOT_EXECUTED",
-                "web_template_generation", template ? "PASS" : "NOT_EXECUTED",
+                "web_template_generation", template || result.containsKey("web_template") ? "PASS" : result.containsKey("web_template_export") ? "NOT_AVAILABLE" : "NOT_EXECUTED",
                 "multilingual_terms", template ? (translationFindings.isEmpty() ? "PASS" : "OPEN_FINDINGS") : "NOT_EXECUTED",
                 "external_terminology", "NOT_EXECUTED", "clinical_review", "NOT_EXECUTED", "declared_language_release_qualification", "NOT_EXECUTED"));
         result.put("limitations", List.of("Explicit legacy compatibility profile; not complete AOM conformance.",
