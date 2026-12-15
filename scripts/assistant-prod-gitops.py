@@ -36,6 +36,11 @@ def application_http(source,caddy):
     # One writer per persistent chat/channel store. Do not overlap orchestrators.
     for name in ['app','chat','ingress']:
         deployment=deployments[name]
+        # Legacy provisioner co-owns removed command/probe/volume union fields.
+        # SSA cannot delete another manager's fields; replace only these workload
+        # definitions, never PVCs, namespaces, databases or Secrets.
+        if name in ['app','ingress']:
+            deployment['metadata'].setdefault('annotations',{})['argocd.argoproj.io/sync-options']='Replace=true'
         deployment['spec']['strategy']={'type':'Recreate'}
         refs=deployment['spec']['template']['spec']['imagePullSecrets']
         if not any(ref['name']=='modeller-release-pull' for ref in refs):refs.append({'name':'modeller-release-pull'})
