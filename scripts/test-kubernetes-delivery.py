@@ -31,6 +31,9 @@ class ProductionTests(unittest.TestCase):
         for name in ['cache','governance-db']:self.assertEqual(a[name],b[name])
         app=a['app']['spec']['template']['spec']['containers'][0]
         self.assertNotIn('command',app);self.assertNotIn('args',app)
+        for name in ['app','ingress']:
+            self.assertEqual(a[name]['metadata']['annotations']['argocd.argoproj.io/sync-options'],'Replace=true')
+        self.assertNotIn('annotations',a['chat']['metadata'])
         self.assertEqual(app['readinessProbe']['httpGet']['path'],'/ready')
         self.assertEqual(app['startupProbe']['failureThreshold'],60)
         self.assertEqual(app['readinessProbe']['httpGet']['httpHeaders'],[{'name':'Host','value':'127.0.0.1'}])
