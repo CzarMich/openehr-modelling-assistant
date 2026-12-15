@@ -632,7 +632,7 @@
         "0020",
         "0022"
       ],
-      "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md."
+      "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md. Repository-wide shared-source reuse, duplicate identifier rejection and exact shared dependency pins are covered by repository model and template package tests."
     },
     {
       "id": "REQ-F22",
@@ -698,7 +698,7 @@
         "chat/test/codex.test.mjs",
         "chat/test/providers.test.mjs"
       ],
-      "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md."
+      "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md. Repository-wide shared-source reuse, duplicate identifier rejection and exact shared dependency pins are covered by repository model and template package tests."
     },
     {
       "id": "REQ-F24",

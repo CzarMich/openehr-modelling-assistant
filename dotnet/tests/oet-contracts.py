@@ -55,7 +55,9 @@ def main():
     assert draft['validation']['format']=='oet' and draft['validation']['structurally_valid'] is True,draft['validation']
     assert 'oet_xml_schema' in draft['validation']['executed_checks']
     assert draft['clinical_approval'] is False and draft['native_compile_check']['status']=='NOT_EXECUTED'
-    if 'placements' in args:assert tree.find('t:definition/t:Content',ns).get('max')=='-1'
+    assert 'xmlns:xsi=' not in draft['content'].split('<template',1)[1].split('>',1)[0]
+    assert 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"' in draft['content'].split('<definition',1)[1].split('>',1)[0]
+    if 'placements' in args:assert tree.find('t:definition/t:Content',ns).get('max') is None
     assert tool('model_validate',{'format':'oet','content':draft['content']})['structurally_valid'] is True
     broken=draft['content'].replace('<misuse />','').replace('<misuse></misuse>','')
     assert tool('model_validate',{'format':'oet','content':broken})['valid'] is False

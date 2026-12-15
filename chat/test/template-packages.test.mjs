@@ -46,7 +46,9 @@ function fixture(t, kind = "github") {
                 return result({ object: { sha: state.head }, commit: { id: state.head } });
             const requestedRef =
                 new URL(url).searchParams.get("ref") || path.split("/git/trees/")[1]?.split("?")[0] || state.head;
-            const files = requestedRef === state.head ? state.files : state.snapshots[requestedRef];
+            const files = [state.head, "draft/renal"].includes(requestedRef)
+                ? state.files
+                : state.snapshots[requestedRef];
             if (path.includes("/contents/") || path.includes("/repository/files/")) {
                 assert(files, "Exact historical snapshot must exist");
                 const name = decodeURIComponent(path.split(kind === "github" ? "/contents/" : "/repository/files/")[1]);
@@ -632,4 +634,77 @@ test("a rejected OET package reports missing metadata before any Git write", asy
             error.message.includes("use and misuse"),
     );
     assert.equal(f.state.writes.length, 0);
+});
+
+for (const kind of ["github", "gitlab"]) {
+    test(kind + " saves another project using shared exact archetypes without copying or modifying them", async (t) => {
+        const f = fixture(t, kind);
+        const canonical = "Library/archetypes/" + source.identifier + ".adl";
+        f.state.files[canonical] = source.content;
+        f.state.generated = { opt: "<operational-template/>", web: '{"templateId":"Synthetic"}' };
+        const workspace = f.makeWorkspace();
+        await workspace.tools();
+        const args = { ...f.args, dependencies: [{ ...source, content: "different CKM whitespace\n" }] };
+        const plan = await workspace.prepareWrite(PERSONAL_WRITE, args);
+        assert(
+            plan.files
+                .filter((file) => file.path.endsWith(".adl"))
+                .every((file) => !file.changed && file.path === canonical),
+        );
+        await workspace.call(PERSONAL_WRITE, args);
+        assert.equal(f.state.files[canonical], source.content);
+        assert.equal(Object.keys(f.state.files).filter((path) => path.endsWith(".adl")).length, 1);
+        const saved = await new RepositoryModels(f.connections, "alice").package({
+            repository: f.repo.id,
+            path: f.args.path,
+        });
+        assert.equal(saved.dependencies[0].path, canonical);
+        assert.equal(saved.dependencies[0].content, source.content);
+        assert.equal(saved.dependencies[0].sha256, hash(source.content));
+    });
+
+    test(kind + " rejects an individual archetype save that would create a duplicate identifier", async (t) => {
+        const f = fixture(t, kind);
+        const canonical = "Library/archetypes/" + source.identifier + ".adl";
+        f.state.files[canonical] = source.content;
+        await assert.rejects(
+            f.connections.publishFile(
+                "alice",
+                {
+                    ...f.args,
+                    path: "AKI/archetypes/" + source.identifier + ".adl",
+                    content: source.content,
+                },
+                AbortSignal.timeout(10000),
+                f.connections.get("alice", f.repo.id),
+            ),
+            (error) => error.status === 409 && error.message.includes(canonical),
+        );
+        assert.equal(f.state.writes.length, 0);
+    });
+}
+
+test("a shared source changed between compilation and save is rejected before any write", async (t) => {
+    for (const change of ["modify", "remove"]) {
+        const f = fixture(t);
+        const canonical = "Library/archetypes/" + source.identifier + ".adl";
+        f.state.files[canonical] = source.content;
+        f.state.generated = { opt: "<operational-template/>", web: '{"templateId":"Synthetic"}' };
+        const reader = new RepositoryModels(f.connections, "alice");
+        const files = await new TemplatePackages(null, "alice", "shared-race").files(
+            { ...f.args, dependencies: [source] },
+            "AKI",
+            f.mcp,
+            (ids) => reader.currentArchetypes(f.repo.id, "AKI", ids),
+        );
+        f.state.snapshots[f.state.head] = { ...f.state.files };
+        f.state.head = "d".repeat(40);
+        if (change === "modify") f.state.files[canonical] = "changed canonical source";
+        else delete f.state.files[canonical];
+        await assert.rejects(
+            f.connections.prepareBundle("alice", f.args, files, AbortSignal.timeout(10000)),
+            /shared archetype changed or was removed/i,
+        );
+        assert.equal(f.state.writes.length, 0);
+    }
 });

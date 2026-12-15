@@ -99,3 +99,5 @@ text and source content remain redacted (REQ-N11). No draft check confers approv
 A published workspace Git repository is the artifact fallback. Explicit conversation/project choices and saved personal repository preferences take precedence; existing saved enterprise artifacts are not moved automatically. Only the published default is made available without general shared-connection access. Artifact writes still require the existing confirmation and revision checks.
 
 OET export requirements (REQ-F13, REQ-F21): include schema-required metadata and validate exact OET against the pinned published schema before compilation or an external package save. Report field/location diagnostics and keep schema, bounded compiler results, actual Designer import and clinical approval distinct. See [OET export validation](OET_INTEROPERABILITY.md).
+
+Repository interoperability: reuse one canonical archetype identifier across clinical folders; reject duplicate source paths before authoring or saving and pin shared source bytes in package manifests. See [OET interoperability](OET_INTEROPERABILITY.md).

@@ -271,3 +271,28 @@ test("current repository sources include exact specialisation ancestors from the
     assert.equal(sources.get(parent).content, "exact designer edited parent");
     assert.equal(sources.get(parent).ref, ref);
 });
+
+test("current sources reuse one canonical archetype across project folders", async (t) => {
+    const { models, args, state, identifier } = fixture(t);
+    const original = "AKI/archetypes/" + identifier + ".adl";
+    const canonical = "Library/archetypes/" + identifier + ".adl";
+    state.files[canonical] = state.files[original];
+    delete state.files[original];
+    const sources = await models.currentArchetypes(args.repository, "Schizophrenia", [identifier]);
+    assert.equal(sources.get(identifier).path, canonical);
+    assert.equal(sources.get(identifier).content, "exact archetype");
+});
+
+test("duplicate identifiers across projects report every source instead of choosing one", async (t) => {
+    const { models, args, state, identifier } = fixture(t);
+    const duplicate = "Schizophrenia/archetypes/" + identifier + ".adl";
+    state.files[duplicate] = "another revision";
+    await assert.rejects(
+        models.currentArchetypes(args.repository, "AKI", [identifier]),
+        (error) =>
+            error.status === 409 &&
+            error.message.includes(duplicate) &&
+            error.message.includes("AKI/archetypes/") &&
+            error.message.includes("Designer"),
+    );
+});
