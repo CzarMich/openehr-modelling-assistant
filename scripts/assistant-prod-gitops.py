@@ -11,8 +11,6 @@ def update(source,images):
         pattern=r'(\s+image: )(?:registry\.hygeoniq\.com/application-parity/openehr-modelling-assistant-'+service+r'|registry\.hygeoniq\.com/openehr-modelling-assistant/'+service+r')@sha256:[0-9a-f]{64}'
         source,count=re.subn(pattern,lambda match:match[1]+image,source)
         if count!=1: raise ValueError('Expected exactly one '+service+' container')
-    # Keep the old pull identity available for rollback; add the scoped new one.
-    source=re.sub(r'(?m)^(\s*)- name: harbor-pull\n(?!\1- name: modeller-release-pull\n)',r'\1- name: harbor-pull\n\1- name: modeller-release-pull\n',source)
     return source
 def application_http(source,caddy):
     # The infrastructure validator already requires PyYAML on the delivery runner.
@@ -36,7 +34,12 @@ def application_http(source,caddy):
         for action in ['exec','tcpSocket','grpc']:settings.pop(action,None)
         settings['httpGet']={'path':path,'port':9000,'scheme':'HTTP','httpHeaders':[{'name':'Host','value':'127.0.0.1'}]}
     # One writer per persistent chat/channel store. Do not overlap orchestrators.
-    for deployment in deployments.values():deployment['spec']['strategy']={'type':'Recreate'}
+    for name in ['app','chat','ingress']:
+        deployment=deployments[name]
+        deployment['spec']['strategy']={'type':'Recreate'}
+        refs=deployment['spec']['template']['spec']['imagePullSecrets']
+        if not any(ref['name']=='modeller-release-pull' for ref in refs):refs.append({'name':'modeller-release-pull'})
+
     import hashlib
     ingress=deployments['ingress']['spec']['template']
     ingress.setdefault('metadata',{}).setdefault('annotations',{})['modeller.hygeoniq.com/caddy-sha256']=hashlib.sha256(caddy.encode()).hexdigest()

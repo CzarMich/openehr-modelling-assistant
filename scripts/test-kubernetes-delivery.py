@@ -28,7 +28,7 @@ class ProductionTests(unittest.TestCase):
             self.assertEqual(a[name]['spec']['template']['spec']['securityContext'],b[name]['spec']['template']['spec']['securityContext'])
             self.assertEqual(a[name]['spec']['template']['spec']['volumes'][-1],b[name]['spec']['template']['spec']['volumes'][-1])
             self.assertEqual(a[name]['spec']['template']['spec']['containers'][0]['envFrom'],b[name]['spec']['template']['spec']['containers'][0]['envFrom'])
-        for name in ['cache','governance-db']:self.assertEqual(a[name]['spec']['template']['spec']['containers'],b[name]['spec']['template']['spec']['containers'])
+        for name in ['cache','governance-db']:self.assertEqual(a[name],b[name])
         app=a['app']['spec']['template']['spec']['containers'][0]
         self.assertNotIn('command',app);self.assertNotIn('args',app)
         self.assertEqual(app['readinessProbe']['httpGet']['path'],'/ready')
