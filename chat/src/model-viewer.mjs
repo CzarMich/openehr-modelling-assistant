@@ -63,6 +63,23 @@ export async function inspectModel(client, input) {
     );
     if (!report || report.content_sha256 !== hash(content))
         throw problem("The inspection does not match the selected source bytes. Reload the model and retry.", 503);
+    if (report.valid === true && dependencies.length) {
+        const returned = report.dependencies;
+        if (
+            !Array.isArray(returned) ||
+            returned.length !== dependencies.length ||
+            dependencies.some(
+                (dep) =>
+                    returned.filter(
+                        (actual) => actual.identifier === dep.identifier && actual.sha256 === hash(dep.content),
+                    ).length !== 1,
+            )
+        )
+            throw problem(
+                "The inspection does not match the exact archetype dependency revisions. Reload the sources and retry.",
+                503,
+            );
+    }
     const nodes = report.valid === true ? report.inspection?.paths : [];
     if (
         !Array.isArray(nodes) ||

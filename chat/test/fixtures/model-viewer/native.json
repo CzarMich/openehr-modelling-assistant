@@ -1,677 +1,697 @@
 {
-  "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<template xmlns=\"openEHR/v1/Template\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id>33826b37-78c6-4796-9b4b-6e6e926e4375</id>\n  <name>Synthetic Legacy Compiler Test</name>\n  <definition xsi:type=\"COMPOSITION\" archetype_id=\"openEHR-EHR-COMPOSITION.engine_fixture.v1\">\n    <Content xsi:type=\"SECTION\" archetype_id=\"openEHR-EHR-SECTION.engine_fixture.v1\" path=\"/content[at0001]\" min=\"1\" max=\"1\" name=\"Synthetic section\">\n      <Item xsi:type=\"EVALUATION\" archetype_id=\"openEHR-EHR-EVALUATION.engine_fixture.v1\" path=\"/items[at0001]\" min=\"1\" max=\"1\">\n        <Items xsi:type=\"CLUSTER\" archetype_id=\"openEHR-EHR-CLUSTER.engine_fixture.v1\" path=\"/data[at0001]/items[at0002]\" min=\"1\" max=\"1\">\n          <Rule path=\"/items[at0001]\" annotation=\"Synthetic annotation; not clinical advice.\"/>\n        </Items>\n      </Item>\n    </Content>\n  </definition>\n</template>\n",
-  "dependencies": [
-    {
-      "identifier": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
-      "sha256": "e39cb7c88372615eea45c35b7808fa5c81c8af0bf58a82a33a19a2b7a6ff5aad"
-    },
-    {
-      "identifier": "openEHR-EHR-SECTION.engine_fixture.v1",
-      "sha256": "352659f7767ef97cd4b76aa693aaee3558f1c62b37decd2b0cb238d0f2cc1e8a"
-    },
-    {
-      "identifier": "openEHR-EHR-EVALUATION.engine_fixture.v1",
-      "sha256": "3161df85ccf8d91323941e890051372bfdb09f129e64ec88885bf8fb06ee1b5f"
-    },
-    {
-      "identifier": "openEHR-EHR-CLUSTER.engine_fixture.v1",
-      "sha256": "73e550792247516dc48a44f787ef684e5fdfdccfa521f3c193092ff463be8048"
-    }
-  ],
-  "compilation": {
-    "schema_version": 1,
-    "operation": "compile/template",
-    "content_sha256": "cf70fb84a8ba23f89215a18ae578646f5ebce7ee1274405ec996799bbb4b6a35",
-    "engine": {
-      "aql": "2.35.0",
-      "adapter": "1.3.0",
-      "archie": "3.20.0"
-    },
-    "clinical_approval": false,
-    "findings": [],
-    "language_validation": {
-      "original_translations_preserved": true,
-      "primary_language_terms": "PASS",
-      "primary_language": "en",
-      "secondary_translations": "NO_GAPS_DETECTED",
-      "invented_translations": false
-    },
-    "profile": "OET14_COMPILATION_RM_STRUCTURE",
-    "identifier": "Synthetic Legacy Compiler Test",
-    "rm_release": "1.0.2",
-    "rm_release_basis": "explicit_legacy_compatibility_profile",
+    "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<template xmlns=\"openEHR/v1/Template\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id>33826b37-78c6-4796-9b4b-6e6e926e4375</id>\n  <name>Synthetic Legacy Compiler Test</name>\n  <definition xsi:type=\"COMPOSITION\" archetype_id=\"openEHR-EHR-COMPOSITION.engine_fixture.v1\">\n    <Content xsi:type=\"SECTION\" archetype_id=\"openEHR-EHR-SECTION.engine_fixture.v1\" path=\"/content[at0001]\" min=\"1\" max=\"1\" name=\"Synthetic section\">\n      <Item xsi:type=\"EVALUATION\" archetype_id=\"openEHR-EHR-EVALUATION.engine_fixture.v1\" path=\"/items[at0001]\" min=\"1\" max=\"1\">\n        <Items xsi:type=\"CLUSTER\" archetype_id=\"openEHR-EHR-CLUSTER.engine_fixture.v1\" path=\"/data[at0001]/items[at0002]\" min=\"1\" max=\"1\">\n          <Rule path=\"/items[at0001]\" annotation=\"Synthetic annotation; not clinical advice.\"/>\n        </Items>\n      </Item>\n    </Content>\n  </definition>\n</template>\n",
     "dependencies": [
-      {
-        "selection": "explicit_hash_pinned_input",
-        "identifier": "openEHR-EHR-CLUSTER.engine_fixture.v1",
-        "adl_version": "1.4",
-        "rm_release": "1.0.2",
-        "sha256": "73e550792247516dc48a44f787ef684e5fdfdccfa521f3c193092ff463be8048"
-      },
-      {
-        "selection": "explicit_hash_pinned_input",
-        "identifier": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
-        "adl_version": "1.4",
-        "rm_release": "1.0.2",
-        "sha256": "e39cb7c88372615eea45c35b7808fa5c81c8af0bf58a82a33a19a2b7a6ff5aad"
-      },
-      {
-        "selection": "explicit_hash_pinned_input",
-        "identifier": "openEHR-EHR-EVALUATION.engine_fixture.v1",
-        "adl_version": "1.4",
-        "rm_release": "1.0.2",
-        "sha256": "3161df85ccf8d91323941e890051372bfdb09f129e64ec88885bf8fb06ee1b5f"
-      },
-      {
-        "selection": "explicit_hash_pinned_input",
-        "identifier": "openEHR-EHR-SECTION.engine_fixture.v1",
-        "adl_version": "1.4",
-        "rm_release": "1.0.2",
-        "sha256": "352659f7767ef97cd4b76aa693aaee3558f1c62b37decd2b0cb238d0f2cc1e8a"
-      }
-    ],
-    "inspection": {
-      "paths": [
         {
-          "index": 0,
-          "parent_index": null,
-          "path": "/",
-          "node_id": "at0000",
-          "rm_type": "COMPOSITION",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_ARCHETYPE_ROOT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
-          "description": "Synthetic cluster",
-          "archetype_label": "Fixture",
-          "label": "Fixture",
-          "attributes": [
-            {
-              "path": "/content",
-              "name": "content",
-              "existence": "1..1",
-              "cardinality": "0..*"
-            }
-          ]
+            "identifier": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
+            "sha256": "e39cb7c88372615eea45c35b7808fa5c81c8af0bf58a82a33a19a2b7a6ff5aad"
         },
         {
-          "index": 1,
-          "parent_index": 0,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]",
-          "node_id": "at0000",
-          "rm_type": "SECTION",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_ARCHETYPE_ROOT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
-          "description": "Synthetic cluster",
-          "archetype_label": "Fixture",
-          "label": "Synthetic section",
-          "attributes": [
+            "identifier": "openEHR-EHR-SECTION.engine_fixture.v1",
+            "sha256": "352659f7767ef97cd4b76aa693aaee3558f1c62b37decd2b0cb238d0f2cc1e8a"
+        },
+        {
+            "identifier": "openEHR-EHR-EVALUATION.engine_fixture.v1",
+            "sha256": "3161df85ccf8d91323941e890051372bfdb09f129e64ec88885bf8fb06ee1b5f"
+        },
+        {
+            "identifier": "openEHR-EHR-CLUSTER.engine_fixture.v1",
+            "sha256": "73e550792247516dc48a44f787ef684e5fdfdccfa521f3c193092ff463be8048"
+        }
+    ],
+    "compilation": {
+        "schema_version": 1,
+        "operation": "compile/template",
+        "content_sha256": "cf70fb84a8ba23f89215a18ae578646f5ebce7ee1274405ec996799bbb4b6a35",
+        "engine": {
+            "aql": "2.35.0",
+            "adapter": "1.3.0",
+            "archie": "3.20.0"
+        },
+        "clinical_approval": false,
+        "findings": [],
+        "language_validation": {
+            "primary_language": "en",
+            "secondary_translations": "NO_GAPS_DETECTED",
+            "invented_translations": false,
+            "original_translations_preserved": true,
+            "primary_language_terms": "PASS"
+        },
+        "profile": "OET14_COMPILATION_RM_STRUCTURE",
+        "identifier": "Synthetic Legacy Compiler Test",
+        "rm_release": "1.0.2",
+        "rm_release_basis": "explicit_legacy_compatibility_profile",
+        "dependencies": [
             {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items",
-              "name": "items",
-              "existence": "1..1",
-              "cardinality": "0..*"
+                "rm_release": "1.0.2",
+                "sha256": "73e550792247516dc48a44f787ef684e5fdfdccfa521f3c193092ff463be8048",
+                "selection": "explicit_hash_pinned_input",
+                "identifier": "openEHR-EHR-CLUSTER.engine_fixture.v1",
+                "adl_version": "1.4"
             },
             {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name",
-              "name": "name",
-              "existence": "1..1"
-            }
-          ]
-        },
-        {
-          "index": 2,
-          "parent_index": 1,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]",
-          "node_id": "at0000",
-          "rm_type": "EVALUATION",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_ARCHETYPE_ROOT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
-          "description": "Synthetic cluster",
-          "archetype_label": "Fixture",
-          "label": "Fixture",
-          "attributes": [
-            {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data",
-              "name": "data",
-              "existence": "1..1"
-            }
-          ]
-        },
-        {
-          "index": 3,
-          "parent_index": 2,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]",
-          "node_id": "at0001",
-          "rm_type": "ITEM_TREE",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_COMPLEX_OBJECT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
-          "description": "Synthetic data",
-          "archetype_label": "Data",
-          "label": "Data",
-          "attributes": [
-            {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items",
-              "name": "items",
-              "existence": "1..1",
-              "cardinality": "0..*"
-            }
-          ]
-        },
-        {
-          "index": 4,
-          "parent_index": 3,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]",
-          "node_id": "at0000",
-          "rm_type": "CLUSTER",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_ARCHETYPE_ROOT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
-          "description": "Synthetic cluster",
-          "archetype_label": "Fixture",
-          "label": "Fixture",
-          "attributes": [
-            {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items",
-              "name": "items",
-              "existence": "1..1",
-              "cardinality": "1..*"
-            }
-          ]
-        },
-        {
-          "index": 5,
-          "parent_index": 4,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]",
-          "node_id": "at0001",
-          "rm_type": "ELEMENT",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_COMPLEX_OBJECT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
-          "description": "Synthetic value",
-          "archetype_label": "Text element",
-          "label": "Text element",
-          "attributes": [
-            {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value",
-              "name": "value",
-              "existence": "1..1"
-            }
-          ]
-        },
-        {
-          "index": 6,
-          "parent_index": 5,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value",
-          "node_id": "",
-          "rm_type": "DV_TEXT",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_COMPLEX_OBJECT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
-          "archetype_label": "Text element",
-          "label": "Text element",
-          "attributes": []
-        },
-        {
-          "index": 7,
-          "parent_index": 1,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name",
-          "node_id": "",
-          "rm_type": "DV_TEXT",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_COMPLEX_OBJECT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
-          "archetype_label": "Synthetic section",
-          "label": "Synthetic section",
-          "attributes": [
-            {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name/value",
-              "name": "value",
-              "existence": "1..1"
-            }
-          ]
-        },
-        {
-          "index": 8,
-          "parent_index": 7,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name/value",
-          "node_id": "",
-          "rm_type": "STRING",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_PRIMITIVE_OBJECT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
-          "archetype_label": "Synthetic section",
-          "label": "Synthetic section",
-          "attributes": [],
-          "value_constraints": {
-            "item": [
-              {
-                "list": [
-                  "Synthetic section"
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    "design_compliance": "NOT_ASSESSED",
-    "oet_schema": {
-      "revision": "2ecff13aa3b62fd9f47758d47b6293ddf45ea65a",
-      "status": "PASS",
-      "source": "openEHR/specifications-ITS-XML"
-    },
-    "terminology_dependencies": [
-      {
-        "system": "fixture",
-        "validation": "NOT_EXECUTED",
-        "terminology": "fixture",
-        "archetype": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
-        "local_code_or_path": "at0001",
-        "code": "EXAMPLE"
-      },
-      {
-        "system": "fixture",
-        "validation": "NOT_EXECUTED",
-        "terminology": "fixture",
-        "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
-        "local_code_or_path": "at0001",
-        "code": "EXAMPLE"
-      },
-      {
-        "system": "fixture",
-        "validation": "NOT_EXECUTED",
-        "terminology": "fixture",
-        "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
-        "local_code_or_path": "at0001",
-        "code": "EXAMPLE"
-      },
-      {
-        "system": "fixture",
-        "validation": "NOT_EXECUTED",
-        "terminology": "fixture",
-        "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
-        "local_code_or_path": "at0001",
-        "code": "EXAMPLE"
-      }
-    ],
-    "compilation_actions": [
-      {
-        "code": "OET_SOURCE_LIFECYCLE",
-        "value": "Initial",
-        "location": "/"
-      },
-      {
-        "code": "OPT_DESCRIPTION_FOR_INTEROPERABILITY",
-        "value": "Template language, lifecycle and purpose; source authors preserved when supplied.",
-        "location": "/description"
-      },
-      {
-        "code": "OET_SOURCE_ID",
-        "value": "33826b37-78c6-4796-9b4b-6e6e926e4375",
-        "location": "/"
-      }
-    ],
-    "web_template": {
-      "format": "web_template_json",
-      "sha256": "71056f43e5214de347996ca5edf4845cdd25d8b64cb63b55b84f721f31e45a2c",
-      "content": "{\"templateId\":\"Synthetic Legacy Compiler Test\",\"version\":\"2.3\",\"defaultLanguage\":\"en\",\"languages\":[\"en\"],\"tree\":{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"COMPOSITION\",\"nodeId\":\"openEHR-EHR-COMPOSITION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"children\":[{\"id\":\"synthetic_section\",\"name\":\"Synthetic section\",\"localizedName\":\"Synthetic section\",\"rmType\":\"SECTION\",\"nodeId\":\"openEHR-EHR-SECTION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"en\":\"Synthetic section\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']\",\"children\":[{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"EVALUATION\",\"nodeId\":\"openEHR-EHR-EVALUATION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]\",\"children\":[{\"id\":\"data\",\"name\":\"Data\",\"localizedName\":\"Data\",\"rmType\":\"ITEM_TREE\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Daten\",\"en\":\"Data\"},\"localizedDescriptions\":{\"de\":\"Synthetische Daten\",\"en\":\"Synthetic data\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]\",\"children\":[{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"CLUSTER\",\"nodeId\":\"openEHR-EHR-CLUSTER.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]\",\"children\":[{\"id\":\"text_element\",\"name\":\"Text element\",\"localizedName\":\"Text element\",\"rmType\":\"ELEMENT\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Textelement\",\"en\":\"Text element\"},\"localizedDescriptions\":{\"de\":\"Synthetischer Wert\",\"en\":\"Synthetic value\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]\",\"children\":[{\"id\":\"value\",\"name\":\"Text element\",\"localizedName\":\"Text element\",\"rmType\":\"DV_TEXT\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Textelement\",\"en\":\"Text element\"},\"localizedDescriptions\":{\"de\":\"Synthetischer Wert\",\"en\":\"Synthetic value\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"null_flavour\",\"name\":\"null_flavour\",\"rmType\":\"DV_CODED_TEXT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/null_flavour\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/feeder_audit\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/links\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/links\"}]},{\"id\":\"workflow_id\",\"name\":\"workflow_id\",\"rmType\":\"OBJECT_REF\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/workflow_id\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"subject\",\"name\":\"subject\",\"rmType\":\"PARTY_PROXY\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/subject\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"language\",\"name\":\"language\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/language\",\"inContext\":true},{\"id\":\"encoding\",\"name\":\"encoding\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/encoding\",\"inContext\":true},{\"id\":\"time_asserted\",\"name\":\"time_asserted\",\"rmType\":\"DV_DATE_TIME\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/time_asserted\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"guideline_id\",\"name\":\"guideline_id\",\"rmType\":\"OBJECT_REF\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/guideline_id\"},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/archetype_details\"},{\"id\":\"provider\",\"name\":\"provider\",\"rmType\":\"PARTY_PROXY\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/provider\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/links\"},{\"id\":\"other_participations\",\"name\":\"other_participations\",\"rmType\":\"PARTICIPATION\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/other_participations\",\"inContext\":true}]},{\"id\":\"name\",\"name\":\"name\",\"localizedName\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/name\",\"inputs\":[{\"type\":\"TEXT\",\"list\":[{\"value\":\"Synthetic section\",\"label\":\"Synthetic section\"}],\"listOpen\":false}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/links\"}]},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"composer\",\"name\":\"composer\",\"rmType\":\"PARTY_PROXY\",\"min\":1,\"max\":1,\"aqlPath\":\"/composer\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"language\",\"name\":\"language\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/language\",\"inContext\":true},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/archetype_details\"},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"context\",\"name\":\"context\",\"rmType\":\"EVENT_CONTEXT\",\"min\":0,\"max\":1,\"aqlPath\":\"/context\",\"children\":[{\"id\":\"start_time\",\"name\":\"start_time\",\"rmType\":\"DV_DATE_TIME\",\"min\":1,\"max\":1,\"aqlPath\":\"/context/start_time\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"participations\",\"name\":\"participations\",\"rmType\":\"PARTICIPATION\",\"min\":0,\"max\":-1,\"aqlPath\":\"/context/participations\"},{\"id\":\"end_time\",\"name\":\"end_time\",\"rmType\":\"DV_DATE_TIME\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/end_time\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"location\",\"name\":\"location\",\"rmType\":\"STRING\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/location\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"health_care_facility\",\"name\":\"health_care_facility\",\"rmType\":\"PARTY_IDENTIFIED\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/health_care_facility\"},{\"id\":\"setting\",\"name\":\"setting\",\"rmType\":\"DV_CODED_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/context/setting\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}]}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/links\"},{\"id\":\"category\",\"name\":\"category\",\"rmType\":\"DV_CODED_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/category\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"territory\",\"name\":\"territory\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/territory\",\"inContext\":true}]}}"
-    },
-    "output": {
-      "format": "opt14_xml",
-      "sha256": "a445220fa9d5c0214d73c3de2bbf85ecbc193fab1d7f703e22d248e29755c19a",
-      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><template xmlns=\"http://schemas.openehr.org/v1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><language><terminology_id><value>ISO_639-1</value></terminology_id><code_string>en</code_string></language><description><original_author id=\"generator\">openEHR Modelling Assistant</original_author><lifecycle_state>Initial</lifecycle_state><details><language><terminology_id><value>ISO_639-1</value></terminology_id><code_string>en</code_string></language><purpose>Draft model: Synthetic Legacy Compiler Test</purpose></details></description><uid><value>33826b37-78c6-4796-9b4b-6e6e926e4375</value></uid><template_id><value>Synthetic Legacy Compiler Test</value></template_id><concept>Synthetic Legacy Compiler Test</concept><definition xsi:type=\"C_ARCHETYPE_ROOT\"><rm_type_name>COMPOSITION</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0000</node_id><attributes xsi:type=\"C_MULTIPLE_ATTRIBUTE\"><rm_attribute_name>content</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_ARCHETYPE_ROOT\"><rm_type_name>SECTION</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0000</node_id><attributes xsi:type=\"C_MULTIPLE_ATTRIBUTE\"><rm_attribute_name>items</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_ARCHETYPE_ROOT\"><rm_type_name>EVALUATION</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0000</node_id><attributes xsi:type=\"C_SINGLE_ATTRIBUTE\"><rm_attribute_name>data</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_COMPLEX_OBJECT\"><rm_type_name>ITEM_TREE</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0001</node_id><attributes xsi:type=\"C_MULTIPLE_ATTRIBUTE\"><rm_attribute_name>items</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_ARCHETYPE_ROOT\"><rm_type_name>CLUSTER</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0000</node_id><attributes xsi:type=\"C_MULTIPLE_ATTRIBUTE\"><rm_attribute_name>items</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_COMPLEX_OBJECT\"><rm_type_name>ELEMENT</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0001</node_id><attributes xsi:type=\"C_SINGLE_ATTRIBUTE\"><rm_attribute_name>value</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_COMPLEX_OBJECT\"><rm_type_name>DV_TEXT</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id/></children></attributes></children><cardinality><is_ordered>false</is_ordered><is_unique>false</is_unique><interval><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>true</upper_unbounded><lower>1</lower></interval></cardinality></attributes><archetype_id><value>openEHR-EHR-CLUSTER.engine_fixture.v1</value></archetype_id><term_definitions code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></term_definitions><term_definitions code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></children><cardinality><is_ordered>false</is_ordered><is_unique>false</is_unique><interval><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>true</upper_unbounded><lower>0</lower></interval></cardinality></attributes></children></attributes><archetype_id><value>openEHR-EHR-EVALUATION.engine_fixture.v1</value></archetype_id><term_definitions code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></term_definitions><term_definitions code=\"at0001\"><items id=\"description\">Synthetic data</items><items id=\"text\">Data</items></term_definitions><term_definitions code=\"at0002\"><items id=\"description\">Synthetic slot</items><items id=\"text\">Cluster slot</items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></children><cardinality><is_ordered>false</is_ordered><is_unique>false</is_unique><interval><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>true</upper_unbounded><lower>0</lower></interval></cardinality></attributes><attributes xsi:type=\"C_SINGLE_ATTRIBUTE\"><rm_attribute_name>name</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_COMPLEX_OBJECT\"><rm_type_name>DV_TEXT</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id/><attributes xsi:type=\"C_SINGLE_ATTRIBUTE\"><rm_attribute_name>value</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_PRIMITIVE_OBJECT\"><rm_type_name>STRING</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id/><item xsi:type=\"C_STRING\"><list>Synthetic section</list></item></children></attributes></children></attributes><archetype_id><value>openEHR-EHR-SECTION.engine_fixture.v1</value></archetype_id><term_definitions code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></term_definitions><term_definitions code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></children><cardinality><is_ordered>false</is_ordered><is_unique>false</is_unique><interval><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>true</upper_unbounded><lower>0</lower></interval></cardinality></attributes><archetype_id><value>openEHR-EHR-COMPOSITION.engine_fixture.v1</value></archetype_id><term_definitions code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></term_definitions><term_definitions code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></definition><ontology archetype_id=\"openEHR-EHR-COMPOSITION.engine_fixture.v1\"><term_definitions language=\"de\"><items code=\"at0000\"><items id=\"description\">Synthetische Gruppe</items><items id=\"text\">Testgruppe</items></items><items code=\"at0001\"><items id=\"description\">Synthetischer Wert</items><items id=\"text\">Textelement</items></items></term_definitions><term_definitions language=\"en\"><items code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></items><items code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></ontology><component_ontologies archetype_id=\"openEHR-EHR-CLUSTER.engine_fixture.v1\"><term_definitions language=\"de\"><items code=\"at0000\"><items id=\"description\">Synthetische Gruppe</items><items id=\"text\">Testgruppe</items></items><items code=\"at0001\"><items id=\"description\">Synthetischer Wert</items><items id=\"text\">Textelement</items></items></term_definitions><term_definitions language=\"en\"><items code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></items><items code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></component_ontologies><component_ontologies archetype_id=\"openEHR-EHR-EVALUATION.engine_fixture.v1\"><term_definitions language=\"de\"><items code=\"at0000\"><items id=\"description\">Synthetische Gruppe</items><items id=\"text\">Testgruppe</items></items><items code=\"at0001\"><items id=\"description\">Synthetische Daten</items><items id=\"text\">Daten</items></items><items code=\"at0002\"><items id=\"description\">Synthetischer Platz</items><items id=\"text\">Gruppenplatz</items></items></term_definitions><term_definitions language=\"en\"><items code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></items><items code=\"at0001\"><items id=\"description\">Synthetic data</items><items id=\"text\">Data</items></items><items code=\"at0002\"><items id=\"description\">Synthetic slot</items><items id=\"text\">Cluster slot</items></items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></component_ontologies><component_ontologies archetype_id=\"openEHR-EHR-SECTION.engine_fixture.v1\"><term_definitions language=\"de\"><items code=\"at0000\"><items id=\"description\">Synthetische Gruppe</items><items id=\"text\">Testgruppe</items></items><items code=\"at0001\"><items id=\"description\">Synthetischer Wert</items><items id=\"text\">Textelement</items></items></term_definitions><term_definitions language=\"en\"><items code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></items><items code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></component_ontologies><annotations path=\"/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]\"><items id=\"annotation\">Synthetic annotation; not clinical advice.</items></annotations></template>"
-    },
-    "valid": true,
-    "status": "PASS",
-    "completed_stage": "legacy_profile",
-    "checks": {
-      "oet_application": "PASS",
-      "opt14_xml_schema": "PASS",
-      "full_aom_semantics": "NOT_EXECUTED",
-      "adl14_parse": "PASS",
-      "external_terminology": "NOT_EXECUTED",
-      "web_template_generation": "PASS",
-      "multilingual_terms": "PASS",
-      "rm_structure_profile": "PASS",
-      "clinical_review": "NOT_EXECUTED",
-      "declared_language_release_qualification": "NOT_EXECUTED"
-    },
-    "limitations": [
-      "Explicit legacy compatibility profile; not complete AOM conformance.",
-      "Unsupported OET/ADL constructs fail closed. No external modeller round-trip qualification is inferred."
-    ]
-  },
-  "inspection": {
-    "schema_version": 1,
-    "operation": "inspect/opt",
-    "content_sha256": "a445220fa9d5c0214d73c3de2bbf85ecbc193fab1d7f703e22d248e29755c19a",
-    "engine": {
-      "archie": "3.20.0",
-      "adapter": "1.3.0",
-      "aql": "2.35.0"
-    },
-    "clinical_approval": false,
-    "findings": [],
-    "profile": "OPT14_XML_RM_STRUCTURE",
-    "identifier": "Synthetic Legacy Compiler Test",
-    "rm_release": "1.0.2",
-    "rm_release_basis": "explicit_legacy_compatibility_profile",
-    "dependencies": [],
-    "inspection": {
-      "paths": [
-        {
-          "index": 0,
-          "parent_index": null,
-          "path": "/",
-          "node_id": "at0000",
-          "rm_type": "COMPOSITION",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_ARCHETYPE_ROOT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
-          "description": "Synthetic cluster",
-          "archetype_label": "Fixture",
-          "label": "Fixture",
-          "attributes": [
-            {
-              "path": "/content",
-              "name": "content",
-              "existence": "1..1",
-              "cardinality": "0..*"
-            }
-          ]
-        },
-        {
-          "index": 1,
-          "parent_index": 0,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]",
-          "node_id": "at0000",
-          "rm_type": "SECTION",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_ARCHETYPE_ROOT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
-          "description": "Synthetic cluster",
-          "archetype_label": "Fixture",
-          "label": "Synthetic section",
-          "attributes": [
-            {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items",
-              "name": "items",
-              "existence": "1..1",
-              "cardinality": "0..*"
+                "rm_release": "1.0.2",
+                "sha256": "e39cb7c88372615eea45c35b7808fa5c81c8af0bf58a82a33a19a2b7a6ff5aad",
+                "selection": "explicit_hash_pinned_input",
+                "identifier": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
+                "adl_version": "1.4"
             },
             {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name",
-              "name": "name",
-              "existence": "1..1"
-            }
-          ]
-        },
-        {
-          "index": 2,
-          "parent_index": 1,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]",
-          "node_id": "at0000",
-          "rm_type": "EVALUATION",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_ARCHETYPE_ROOT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
-          "description": "Synthetic cluster",
-          "archetype_label": "Fixture",
-          "label": "Fixture",
-          "attributes": [
+                "rm_release": "1.0.2",
+                "sha256": "3161df85ccf8d91323941e890051372bfdb09f129e64ec88885bf8fb06ee1b5f",
+                "selection": "explicit_hash_pinned_input",
+                "identifier": "openEHR-EHR-EVALUATION.engine_fixture.v1",
+                "adl_version": "1.4"
+            },
             {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data",
-              "name": "data",
-              "existence": "1..1"
+                "rm_release": "1.0.2",
+                "sha256": "352659f7767ef97cd4b76aa693aaee3558f1c62b37decd2b0cb238d0f2cc1e8a",
+                "selection": "explicit_hash_pinned_input",
+                "identifier": "openEHR-EHR-SECTION.engine_fixture.v1",
+                "adl_version": "1.4"
             }
-          ]
-        },
-        {
-          "index": 3,
-          "parent_index": 2,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]",
-          "node_id": "at0001",
-          "rm_type": "ITEM_TREE",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_COMPLEX_OBJECT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
-          "description": "Synthetic data",
-          "archetype_label": "Data",
-          "label": "Data",
-          "attributes": [
-            {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items",
-              "name": "items",
-              "existence": "1..1",
-              "cardinality": "0..*"
-            }
-          ]
-        },
-        {
-          "index": 4,
-          "parent_index": 3,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]",
-          "node_id": "at0000",
-          "rm_type": "CLUSTER",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_ARCHETYPE_ROOT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
-          "description": "Synthetic cluster",
-          "archetype_label": "Fixture",
-          "label": "Fixture",
-          "attributes": [
-            {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items",
-              "name": "items",
-              "existence": "1..1",
-              "cardinality": "1..*"
-            }
-          ]
-        },
-        {
-          "index": 5,
-          "parent_index": 4,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]",
-          "node_id": "at0001",
-          "rm_type": "ELEMENT",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_COMPLEX_OBJECT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
-          "description": "Synthetic value",
-          "archetype_label": "Text element",
-          "label": "Text element",
-          "attributes": [
-            {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value",
-              "name": "value",
-              "existence": "1..1"
-            }
-          ]
-        },
-        {
-          "index": 6,
-          "parent_index": 5,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value",
-          "node_id": "",
-          "rm_type": "DV_TEXT",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_COMPLEX_OBJECT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
-          "archetype_label": "Text element",
-          "label": "Text element",
-          "attributes": []
-        },
-        {
-          "index": 7,
-          "parent_index": 1,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name",
-          "node_id": "",
-          "rm_type": "DV_TEXT",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_COMPLEX_OBJECT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
-          "archetype_label": "Synthetic section",
-          "label": "Synthetic section",
-          "attributes": [
-            {
-              "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name/value",
-              "name": "value",
-              "existence": "1..1"
-            }
-          ]
-        },
-        {
-          "index": 8,
-          "parent_index": 7,
-          "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name/value",
-          "node_id": "",
-          "rm_type": "STRING",
-          "locally_required": true,
-          "effective_required": true,
-          "optional_ancestors": [],
-          "constraint_kind": "C_PRIMITIVE_OBJECT",
-          "occurrences": "1..1",
-          "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
-          "archetype_label": "Synthetic section",
-          "label": "Synthetic section",
-          "attributes": [],
-          "value_constraints": {
-            "item": [
-              {
-                "list": [
-                  "Synthetic section"
-                ]
-              }
+        ],
+        "inspection": {
+            "paths": [
+                {
+                    "index": 0,
+                    "parent_index": null,
+                    "path": "/",
+                    "node_id": "at0000",
+                    "rm_type": "COMPOSITION",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_ARCHETYPE_ROOT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
+                    "description": "Synthetic cluster",
+                    "archetype_label": "Fixture",
+                    "label": "Fixture",
+                    "attributes": [
+                        {
+                            "path": "/content",
+                            "name": "content",
+                            "existence": "1..1",
+                            "cardinality": "0..*"
+                        }
+                    ]
+                },
+                {
+                    "index": 1,
+                    "parent_index": 0,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]",
+                    "node_id": "at0000",
+                    "rm_type": "SECTION",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_ARCHETYPE_ROOT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
+                    "description": "Synthetic cluster",
+                    "archetype_label": "Fixture",
+                    "label": "Synthetic section",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items",
+                            "name": "items",
+                            "existence": "1..1",
+                            "cardinality": "0..*"
+                        },
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name",
+                            "name": "name",
+                            "existence": "1..1"
+                        }
+                    ]
+                },
+                {
+                    "index": 2,
+                    "parent_index": 1,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]",
+                    "node_id": "at0000",
+                    "rm_type": "EVALUATION",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_ARCHETYPE_ROOT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
+                    "description": "Synthetic cluster",
+                    "archetype_label": "Fixture",
+                    "label": "Fixture",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data",
+                            "name": "data",
+                            "existence": "1..1"
+                        }
+                    ]
+                },
+                {
+                    "index": 3,
+                    "parent_index": 2,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]",
+                    "node_id": "at0001",
+                    "rm_type": "ITEM_TREE",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_COMPLEX_OBJECT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
+                    "description": "Synthetic data",
+                    "archetype_label": "Data",
+                    "label": "Data",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items",
+                            "name": "items",
+                            "existence": "1..1",
+                            "cardinality": "0..*"
+                        }
+                    ]
+                },
+                {
+                    "index": 4,
+                    "parent_index": 3,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]",
+                    "node_id": "at0000",
+                    "rm_type": "CLUSTER",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_ARCHETYPE_ROOT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
+                    "description": "Synthetic cluster",
+                    "archetype_label": "Fixture",
+                    "label": "Fixture",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items",
+                            "name": "items",
+                            "existence": "1..1",
+                            "cardinality": "1..*"
+                        }
+                    ]
+                },
+                {
+                    "index": 5,
+                    "parent_index": 4,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]",
+                    "node_id": "at0001",
+                    "rm_type": "ELEMENT",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_COMPLEX_OBJECT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
+                    "description": "Synthetic value",
+                    "archetype_label": "Text element",
+                    "label": "Text element",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value",
+                            "name": "value",
+                            "existence": "1..1"
+                        }
+                    ]
+                },
+                {
+                    "index": 6,
+                    "parent_index": 5,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value",
+                    "node_id": "",
+                    "rm_type": "DV_TEXT",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_COMPLEX_OBJECT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
+                    "archetype_label": "Text element",
+                    "label": "Text element",
+                    "attributes": []
+                },
+                {
+                    "index": 7,
+                    "parent_index": 1,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name",
+                    "node_id": "",
+                    "rm_type": "DV_TEXT",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_COMPLEX_OBJECT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
+                    "archetype_label": "Synthetic section",
+                    "label": "Synthetic section",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name/value",
+                            "name": "value",
+                            "existence": "1..1"
+                        }
+                    ]
+                },
+                {
+                    "index": 8,
+                    "parent_index": 7,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name/value",
+                    "node_id": "",
+                    "rm_type": "STRING",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_PRIMITIVE_OBJECT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
+                    "archetype_label": "Synthetic section",
+                    "label": "Synthetic section",
+                    "attributes": [],
+                    "value_constraints": {
+                        "item": [
+                            {
+                                "list": ["Synthetic section"]
+                            }
+                        ]
+                    }
+                }
             ]
-          }
+        },
+        "design_compliance": "NOT_ASSESSED",
+        "oet_schema": {
+            "revision": "2ecff13aa3b62fd9f47758d47b6293ddf45ea65a",
+            "status": "PASS",
+            "source": "openEHR/specifications-ITS-XML"
+        },
+        "terminology_dependencies": [
+            {
+                "terminology": "fixture",
+                "archetype": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
+                "local_code_or_path": "at0001",
+                "code": "EXAMPLE",
+                "system": "fixture",
+                "validation": "NOT_EXECUTED"
+            },
+            {
+                "terminology": "fixture",
+                "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
+                "local_code_or_path": "at0001",
+                "code": "EXAMPLE",
+                "system": "fixture",
+                "validation": "NOT_EXECUTED"
+            },
+            {
+                "terminology": "fixture",
+                "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
+                "local_code_or_path": "at0001",
+                "code": "EXAMPLE",
+                "system": "fixture",
+                "validation": "NOT_EXECUTED"
+            },
+            {
+                "terminology": "fixture",
+                "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
+                "local_code_or_path": "at0001",
+                "code": "EXAMPLE",
+                "system": "fixture",
+                "validation": "NOT_EXECUTED"
+            }
+        ],
+        "compilation_actions": [
+            {
+                "location": "/",
+                "code": "OET_SOURCE_LIFECYCLE",
+                "value": "Initial"
+            },
+            {
+                "location": "/description",
+                "code": "OPT_DESCRIPTION_FOR_INTEROPERABILITY",
+                "value": "Template language, lifecycle and purpose; source authors preserved when supplied."
+            },
+            {
+                "location": "/",
+                "code": "OET_SOURCE_ID",
+                "value": "33826b37-78c6-4796-9b4b-6e6e926e4375"
+            }
+        ],
+        "web_template": {
+            "content": "{\"templateId\":\"Synthetic Legacy Compiler Test\",\"version\":\"2.3\",\"defaultLanguage\":\"en\",\"languages\":[\"en\"],\"tree\":{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"COMPOSITION\",\"nodeId\":\"openEHR-EHR-COMPOSITION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"children\":[{\"id\":\"synthetic_section\",\"name\":\"Synthetic section\",\"localizedName\":\"Synthetic section\",\"rmType\":\"SECTION\",\"nodeId\":\"openEHR-EHR-SECTION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"en\":\"Synthetic section\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']\",\"children\":[{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"EVALUATION\",\"nodeId\":\"openEHR-EHR-EVALUATION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]\",\"children\":[{\"id\":\"data\",\"name\":\"Data\",\"localizedName\":\"Data\",\"rmType\":\"ITEM_TREE\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Daten\",\"en\":\"Data\"},\"localizedDescriptions\":{\"de\":\"Synthetische Daten\",\"en\":\"Synthetic data\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]\",\"children\":[{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"CLUSTER\",\"nodeId\":\"openEHR-EHR-CLUSTER.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]\",\"children\":[{\"id\":\"text_element\",\"name\":\"Text element\",\"localizedName\":\"Text element\",\"rmType\":\"ELEMENT\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Textelement\",\"en\":\"Text element\"},\"localizedDescriptions\":{\"de\":\"Synthetischer Wert\",\"en\":\"Synthetic value\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]\",\"children\":[{\"id\":\"value\",\"name\":\"Text element\",\"localizedName\":\"Text element\",\"rmType\":\"DV_TEXT\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Textelement\",\"en\":\"Text element\"},\"localizedDescriptions\":{\"de\":\"Synthetischer Wert\",\"en\":\"Synthetic value\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"null_flavour\",\"name\":\"null_flavour\",\"rmType\":\"DV_CODED_TEXT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/null_flavour\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/feeder_audit\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/links\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/links\"}]},{\"id\":\"workflow_id\",\"name\":\"workflow_id\",\"rmType\":\"OBJECT_REF\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/workflow_id\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"subject\",\"name\":\"subject\",\"rmType\":\"PARTY_PROXY\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/subject\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"language\",\"name\":\"language\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/language\",\"inContext\":true},{\"id\":\"encoding\",\"name\":\"encoding\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/encoding\",\"inContext\":true},{\"id\":\"time_asserted\",\"name\":\"time_asserted\",\"rmType\":\"DV_DATE_TIME\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/time_asserted\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"guideline_id\",\"name\":\"guideline_id\",\"rmType\":\"OBJECT_REF\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/guideline_id\"},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/archetype_details\"},{\"id\":\"provider\",\"name\":\"provider\",\"rmType\":\"PARTY_PROXY\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/provider\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/links\"},{\"id\":\"other_participations\",\"name\":\"other_participations\",\"rmType\":\"PARTICIPATION\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/other_participations\",\"inContext\":true}]},{\"id\":\"name\",\"name\":\"name\",\"localizedName\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/name\",\"inputs\":[{\"type\":\"TEXT\",\"list\":[{\"value\":\"Synthetic section\",\"label\":\"Synthetic section\"}],\"listOpen\":false}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/links\"}]},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"composer\",\"name\":\"composer\",\"rmType\":\"PARTY_PROXY\",\"min\":1,\"max\":1,\"aqlPath\":\"/composer\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"language\",\"name\":\"language\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/language\",\"inContext\":true},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/archetype_details\"},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"context\",\"name\":\"context\",\"rmType\":\"EVENT_CONTEXT\",\"min\":0,\"max\":1,\"aqlPath\":\"/context\",\"children\":[{\"id\":\"start_time\",\"name\":\"start_time\",\"rmType\":\"DV_DATE_TIME\",\"min\":1,\"max\":1,\"aqlPath\":\"/context/start_time\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"participations\",\"name\":\"participations\",\"rmType\":\"PARTICIPATION\",\"min\":0,\"max\":-1,\"aqlPath\":\"/context/participations\"},{\"id\":\"end_time\",\"name\":\"end_time\",\"rmType\":\"DV_DATE_TIME\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/end_time\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"location\",\"name\":\"location\",\"rmType\":\"STRING\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/location\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"health_care_facility\",\"name\":\"health_care_facility\",\"rmType\":\"PARTY_IDENTIFIED\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/health_care_facility\"},{\"id\":\"setting\",\"name\":\"setting\",\"rmType\":\"DV_CODED_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/context/setting\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}]}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/links\"},{\"id\":\"category\",\"name\":\"category\",\"rmType\":\"DV_CODED_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/category\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"territory\",\"name\":\"territory\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/territory\",\"inContext\":true}]}}",
+            "format": "web_template_json",
+            "sha256": "71056f43e5214de347996ca5edf4845cdd25d8b64cb63b55b84f721f31e45a2c"
+        },
+        "output": {
+            "content": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><template xmlns=\"http://schemas.openehr.org/v1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><language><terminology_id><value>ISO_639-1</value></terminology_id><code_string>en</code_string></language><description><original_author id=\"generator\">openEHR Modelling Assistant</original_author><lifecycle_state>Initial</lifecycle_state><details><language><terminology_id><value>ISO_639-1</value></terminology_id><code_string>en</code_string></language><purpose>Draft model: Synthetic Legacy Compiler Test</purpose></details></description><uid><value>33826b37-78c6-4796-9b4b-6e6e926e4375</value></uid><template_id><value>Synthetic Legacy Compiler Test</value></template_id><concept>Synthetic Legacy Compiler Test</concept><definition xsi:type=\"C_ARCHETYPE_ROOT\"><rm_type_name>COMPOSITION</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0000</node_id><attributes xsi:type=\"C_MULTIPLE_ATTRIBUTE\"><rm_attribute_name>content</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_ARCHETYPE_ROOT\"><rm_type_name>SECTION</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0000</node_id><attributes xsi:type=\"C_MULTIPLE_ATTRIBUTE\"><rm_attribute_name>items</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_ARCHETYPE_ROOT\"><rm_type_name>EVALUATION</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0000</node_id><attributes xsi:type=\"C_SINGLE_ATTRIBUTE\"><rm_attribute_name>data</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_COMPLEX_OBJECT\"><rm_type_name>ITEM_TREE</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0001</node_id><attributes xsi:type=\"C_MULTIPLE_ATTRIBUTE\"><rm_attribute_name>items</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_ARCHETYPE_ROOT\"><rm_type_name>CLUSTER</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0000</node_id><attributes xsi:type=\"C_MULTIPLE_ATTRIBUTE\"><rm_attribute_name>items</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_COMPLEX_OBJECT\"><rm_type_name>ELEMENT</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id>at0001</node_id><attributes xsi:type=\"C_SINGLE_ATTRIBUTE\"><rm_attribute_name>value</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_COMPLEX_OBJECT\"><rm_type_name>DV_TEXT</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id/></children></attributes></children><cardinality><is_ordered>false</is_ordered><is_unique>false</is_unique><interval><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>true</upper_unbounded><lower>1</lower></interval></cardinality></attributes><archetype_id><value>openEHR-EHR-CLUSTER.engine_fixture.v1</value></archetype_id><term_definitions code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></term_definitions><term_definitions code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></children><cardinality><is_ordered>false</is_ordered><is_unique>false</is_unique><interval><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>true</upper_unbounded><lower>0</lower></interval></cardinality></attributes></children></attributes><archetype_id><value>openEHR-EHR-EVALUATION.engine_fixture.v1</value></archetype_id><term_definitions code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></term_definitions><term_definitions code=\"at0001\"><items id=\"description\">Synthetic data</items><items id=\"text\">Data</items></term_definitions><term_definitions code=\"at0002\"><items id=\"description\">Synthetic slot</items><items id=\"text\">Cluster slot</items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></children><cardinality><is_ordered>false</is_ordered><is_unique>false</is_unique><interval><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>true</upper_unbounded><lower>0</lower></interval></cardinality></attributes><attributes xsi:type=\"C_SINGLE_ATTRIBUTE\"><rm_attribute_name>name</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_COMPLEX_OBJECT\"><rm_type_name>DV_TEXT</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id/><attributes xsi:type=\"C_SINGLE_ATTRIBUTE\"><rm_attribute_name>value</rm_attribute_name><existence><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></existence><children xsi:type=\"C_PRIMITIVE_OBJECT\"><rm_type_name>STRING</rm_type_name><occurrences><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>false</upper_unbounded><lower>1</lower><upper>1</upper></occurrences><node_id/><item xsi:type=\"C_STRING\"><list>Synthetic section</list></item></children></attributes></children></attributes><archetype_id><value>openEHR-EHR-SECTION.engine_fixture.v1</value></archetype_id><term_definitions code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></term_definitions><term_definitions code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></children><cardinality><is_ordered>false</is_ordered><is_unique>false</is_unique><interval><lower_included>true</lower_included><upper_included>true</upper_included><lower_unbounded>false</lower_unbounded><upper_unbounded>true</upper_unbounded><lower>0</lower></interval></cardinality></attributes><archetype_id><value>openEHR-EHR-COMPOSITION.engine_fixture.v1</value></archetype_id><term_definitions code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></term_definitions><term_definitions code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></definition><ontology archetype_id=\"openEHR-EHR-COMPOSITION.engine_fixture.v1\"><term_definitions language=\"de\"><items code=\"at0000\"><items id=\"description\">Synthetische Gruppe</items><items id=\"text\">Testgruppe</items></items><items code=\"at0001\"><items id=\"description\">Synthetischer Wert</items><items id=\"text\">Textelement</items></items></term_definitions><term_definitions language=\"en\"><items code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></items><items code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></ontology><component_ontologies archetype_id=\"openEHR-EHR-CLUSTER.engine_fixture.v1\"><term_definitions language=\"de\"><items code=\"at0000\"><items id=\"description\">Synthetische Gruppe</items><items id=\"text\">Testgruppe</items></items><items code=\"at0001\"><items id=\"description\">Synthetischer Wert</items><items id=\"text\">Textelement</items></items></term_definitions><term_definitions language=\"en\"><items code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></items><items code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></component_ontologies><component_ontologies archetype_id=\"openEHR-EHR-EVALUATION.engine_fixture.v1\"><term_definitions language=\"de\"><items code=\"at0000\"><items id=\"description\">Synthetische Gruppe</items><items id=\"text\">Testgruppe</items></items><items code=\"at0001\"><items id=\"description\">Synthetische Daten</items><items id=\"text\">Daten</items></items><items code=\"at0002\"><items id=\"description\">Synthetischer Platz</items><items id=\"text\">Gruppenplatz</items></items></term_definitions><term_definitions language=\"en\"><items code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></items><items code=\"at0001\"><items id=\"description\">Synthetic data</items><items id=\"text\">Data</items></items><items code=\"at0002\"><items id=\"description\">Synthetic slot</items><items id=\"text\">Cluster slot</items></items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></component_ontologies><component_ontologies archetype_id=\"openEHR-EHR-SECTION.engine_fixture.v1\"><term_definitions language=\"de\"><items code=\"at0000\"><items id=\"description\">Synthetische Gruppe</items><items id=\"text\">Testgruppe</items></items><items code=\"at0001\"><items id=\"description\">Synthetischer Wert</items><items id=\"text\">Textelement</items></items></term_definitions><term_definitions language=\"en\"><items code=\"at0000\"><items id=\"description\">Synthetic cluster</items><items id=\"text\">Fixture</items></items><items code=\"at0001\"><items id=\"description\">Synthetic value</items><items id=\"text\">Text element</items></items></term_definitions><term_bindings terminology=\"fixture\"><items code=\"at0001\"><value><terminology_id><value>fixture</value></terminology_id><code_string>EXAMPLE</code_string></value></items></term_bindings></component_ontologies><annotations path=\"/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]\"><items id=\"annotation\">Synthetic annotation; not clinical advice.</items></annotations></template>",
+            "format": "opt14_xml",
+            "sha256": "a445220fa9d5c0214d73c3de2bbf85ecbc193fab1d7f703e22d248e29755c19a"
+        },
+        "valid": true,
+        "status": "PASS",
+        "completed_stage": "legacy_profile",
+        "checks": {
+            "external_terminology": "NOT_EXECUTED",
+            "web_template_generation": "PASS",
+            "multilingual_terms": "PASS",
+            "rm_structure_profile": "PASS",
+            "clinical_review": "NOT_EXECUTED",
+            "declared_language_release_qualification": "NOT_EXECUTED",
+            "oet_application": "PASS",
+            "opt14_xml_schema": "PASS",
+            "full_aom_semantics": "NOT_EXECUTED",
+            "adl14_parse": "PASS"
+        },
+        "limitations": [
+            "Explicit legacy compatibility profile; not complete AOM conformance.",
+            "Unsupported OET/ADL constructs fail closed. No external modeller round-trip qualification is inferred."
+        ]
+    },
+    "inspection": {
+        "schema_version": 1,
+        "operation": "inspect/opt",
+        "content_sha256": "a445220fa9d5c0214d73c3de2bbf85ecbc193fab1d7f703e22d248e29755c19a",
+        "engine": {
+            "aql": "2.35.0",
+            "archie": "3.20.0",
+            "adapter": "1.3.0"
+        },
+        "clinical_approval": false,
+        "findings": [],
+        "profile": "OPT14_XML_RM_STRUCTURE",
+        "identifier": "Synthetic Legacy Compiler Test",
+        "rm_release": "1.0.2",
+        "rm_release_basis": "explicit_legacy_compatibility_profile",
+        "dependencies": [],
+        "inspection": {
+            "paths": [
+                {
+                    "index": 0,
+                    "parent_index": null,
+                    "path": "/",
+                    "node_id": "at0000",
+                    "rm_type": "COMPOSITION",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_ARCHETYPE_ROOT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
+                    "description": "Synthetic cluster",
+                    "archetype_label": "Fixture",
+                    "label": "Fixture",
+                    "attributes": [
+                        {
+                            "path": "/content",
+                            "name": "content",
+                            "existence": "1..1",
+                            "cardinality": "0..*"
+                        }
+                    ]
+                },
+                {
+                    "index": 1,
+                    "parent_index": 0,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]",
+                    "node_id": "at0000",
+                    "rm_type": "SECTION",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_ARCHETYPE_ROOT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
+                    "description": "Synthetic cluster",
+                    "archetype_label": "Fixture",
+                    "label": "Synthetic section",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items",
+                            "name": "items",
+                            "existence": "1..1",
+                            "cardinality": "0..*"
+                        },
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name",
+                            "name": "name",
+                            "existence": "1..1"
+                        }
+                    ]
+                },
+                {
+                    "index": 2,
+                    "parent_index": 1,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]",
+                    "node_id": "at0000",
+                    "rm_type": "EVALUATION",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_ARCHETYPE_ROOT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
+                    "description": "Synthetic cluster",
+                    "archetype_label": "Fixture",
+                    "label": "Fixture",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data",
+                            "name": "data",
+                            "existence": "1..1"
+                        }
+                    ]
+                },
+                {
+                    "index": 3,
+                    "parent_index": 2,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]",
+                    "node_id": "at0001",
+                    "rm_type": "ITEM_TREE",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_COMPLEX_OBJECT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
+                    "description": "Synthetic data",
+                    "archetype_label": "Data",
+                    "label": "Data",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items",
+                            "name": "items",
+                            "existence": "1..1",
+                            "cardinality": "0..*"
+                        }
+                    ]
+                },
+                {
+                    "index": 4,
+                    "parent_index": 3,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]",
+                    "node_id": "at0000",
+                    "rm_type": "CLUSTER",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_ARCHETYPE_ROOT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
+                    "description": "Synthetic cluster",
+                    "archetype_label": "Fixture",
+                    "label": "Fixture",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items",
+                            "name": "items",
+                            "existence": "1..1",
+                            "cardinality": "1..*"
+                        }
+                    ]
+                },
+                {
+                    "index": 5,
+                    "parent_index": 4,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]",
+                    "node_id": "at0001",
+                    "rm_type": "ELEMENT",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_COMPLEX_OBJECT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
+                    "description": "Synthetic value",
+                    "archetype_label": "Text element",
+                    "label": "Text element",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value",
+                            "name": "value",
+                            "existence": "1..1"
+                        }
+                    ]
+                },
+                {
+                    "index": 6,
+                    "parent_index": 5,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value",
+                    "node_id": "",
+                    "rm_type": "DV_TEXT",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_COMPLEX_OBJECT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
+                    "archetype_label": "Text element",
+                    "label": "Text element",
+                    "attributes": []
+                },
+                {
+                    "index": 7,
+                    "parent_index": 1,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name",
+                    "node_id": "",
+                    "rm_type": "DV_TEXT",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_COMPLEX_OBJECT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
+                    "archetype_label": "Synthetic section",
+                    "label": "Synthetic section",
+                    "attributes": [
+                        {
+                            "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name/value",
+                            "name": "value",
+                            "existence": "1..1"
+                        }
+                    ]
+                },
+                {
+                    "index": 8,
+                    "parent_index": 7,
+                    "path": "/content[openEHR-EHR-SECTION.engine_fixture.v1]/name/value",
+                    "node_id": "",
+                    "rm_type": "STRING",
+                    "locally_required": true,
+                    "effective_required": true,
+                    "optional_ancestors": [],
+                    "constraint_kind": "C_PRIMITIVE_OBJECT",
+                    "occurrences": "1..1",
+                    "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
+                    "archetype_label": "Synthetic section",
+                    "label": "Synthetic section",
+                    "attributes": [],
+                    "value_constraints": {
+                        "item": [
+                            {
+                                "list": ["Synthetic section"]
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "design_compliance": "NOT_ASSESSED",
+        "terminology_dependencies": [
+            {
+                "local_code_or_path": "at0001",
+                "archetype": "openEHR-EHR-COMPOSITION.engine_fixture.v1",
+                "terminology": "fixture",
+                "validation": "NOT_EXECUTED",
+                "system": "fixture",
+                "code": "EXAMPLE"
+            },
+            {
+                "local_code_or_path": "at0001",
+                "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1",
+                "terminology": "fixture",
+                "validation": "NOT_EXECUTED",
+                "system": "fixture",
+                "code": "EXAMPLE"
+            },
+            {
+                "local_code_or_path": "at0001",
+                "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1",
+                "terminology": "fixture",
+                "validation": "NOT_EXECUTED",
+                "system": "fixture",
+                "code": "EXAMPLE"
+            },
+            {
+                "local_code_or_path": "at0001",
+                "archetype": "openEHR-EHR-SECTION.engine_fixture.v1",
+                "terminology": "fixture",
+                "validation": "NOT_EXECUTED",
+                "system": "fixture",
+                "code": "EXAMPLE"
+            }
+        ],
+        "web_template": {
+            "content": "{\"templateId\":\"Synthetic Legacy Compiler Test\",\"version\":\"2.3\",\"defaultLanguage\":\"en\",\"languages\":[\"en\"],\"tree\":{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"COMPOSITION\",\"nodeId\":\"openEHR-EHR-COMPOSITION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"children\":[{\"id\":\"synthetic_section\",\"name\":\"Synthetic section\",\"localizedName\":\"Synthetic section\",\"rmType\":\"SECTION\",\"nodeId\":\"openEHR-EHR-SECTION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"en\":\"Synthetic section\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']\",\"children\":[{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"EVALUATION\",\"nodeId\":\"openEHR-EHR-EVALUATION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]\",\"children\":[{\"id\":\"data\",\"name\":\"Data\",\"localizedName\":\"Data\",\"rmType\":\"ITEM_TREE\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Daten\",\"en\":\"Data\"},\"localizedDescriptions\":{\"de\":\"Synthetische Daten\",\"en\":\"Synthetic data\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]\",\"children\":[{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"CLUSTER\",\"nodeId\":\"openEHR-EHR-CLUSTER.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]\",\"children\":[{\"id\":\"text_element\",\"name\":\"Text element\",\"localizedName\":\"Text element\",\"rmType\":\"ELEMENT\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Textelement\",\"en\":\"Text element\"},\"localizedDescriptions\":{\"de\":\"Synthetischer Wert\",\"en\":\"Synthetic value\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]\",\"children\":[{\"id\":\"value\",\"name\":\"Text element\",\"localizedName\":\"Text element\",\"rmType\":\"DV_TEXT\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Textelement\",\"en\":\"Text element\"},\"localizedDescriptions\":{\"de\":\"Synthetischer Wert\",\"en\":\"Synthetic value\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"null_flavour\",\"name\":\"null_flavour\",\"rmType\":\"DV_CODED_TEXT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/null_flavour\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/feeder_audit\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/links\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/links\"}]},{\"id\":\"workflow_id\",\"name\":\"workflow_id\",\"rmType\":\"OBJECT_REF\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/workflow_id\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"subject\",\"name\":\"subject\",\"rmType\":\"PARTY_PROXY\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/subject\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"language\",\"name\":\"language\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/language\",\"inContext\":true},{\"id\":\"encoding\",\"name\":\"encoding\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/encoding\",\"inContext\":true},{\"id\":\"time_asserted\",\"name\":\"time_asserted\",\"rmType\":\"DV_DATE_TIME\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/time_asserted\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"guideline_id\",\"name\":\"guideline_id\",\"rmType\":\"OBJECT_REF\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/guideline_id\"},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/archetype_details\"},{\"id\":\"provider\",\"name\":\"provider\",\"rmType\":\"PARTY_PROXY\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/provider\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/links\"},{\"id\":\"other_participations\",\"name\":\"other_participations\",\"rmType\":\"PARTICIPATION\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/other_participations\",\"inContext\":true}]},{\"id\":\"name\",\"name\":\"name\",\"localizedName\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/name\",\"inputs\":[{\"type\":\"TEXT\",\"list\":[{\"value\":\"Synthetic section\",\"label\":\"Synthetic section\"}],\"listOpen\":false}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/links\"}]},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"composer\",\"name\":\"composer\",\"rmType\":\"PARTY_PROXY\",\"min\":1,\"max\":1,\"aqlPath\":\"/composer\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"language\",\"name\":\"language\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/language\",\"inContext\":true},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/archetype_details\"},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"context\",\"name\":\"context\",\"rmType\":\"EVENT_CONTEXT\",\"min\":0,\"max\":1,\"aqlPath\":\"/context\",\"children\":[{\"id\":\"start_time\",\"name\":\"start_time\",\"rmType\":\"DV_DATE_TIME\",\"min\":1,\"max\":1,\"aqlPath\":\"/context/start_time\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"participations\",\"name\":\"participations\",\"rmType\":\"PARTICIPATION\",\"min\":0,\"max\":-1,\"aqlPath\":\"/context/participations\"},{\"id\":\"end_time\",\"name\":\"end_time\",\"rmType\":\"DV_DATE_TIME\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/end_time\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"location\",\"name\":\"location\",\"rmType\":\"STRING\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/location\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"health_care_facility\",\"name\":\"health_care_facility\",\"rmType\":\"PARTY_IDENTIFIED\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/health_care_facility\"},{\"id\":\"setting\",\"name\":\"setting\",\"rmType\":\"DV_CODED_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/context/setting\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}]}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/links\"},{\"id\":\"category\",\"name\":\"category\",\"rmType\":\"DV_CODED_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/category\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"territory\",\"name\":\"territory\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/territory\",\"inContext\":true}]}}",
+            "sha256": "71056f43e5214de347996ca5edf4845cdd25d8b64cb63b55b84f721f31e45a2c",
+            "format": "web_template_json"
+        },
+        "web_template_export": {
+            "status": "PASS"
+        },
+        "compilation_actions": [],
+        "valid": true,
+        "status": "PASS",
+        "completed_stage": "legacy_profile",
+        "checks": {
+            "clinical_review": "NOT_EXECUTED",
+            "rm_structure_profile": "PASS",
+            "multilingual_terms": "NOT_EXECUTED",
+            "web_template_generation": "PASS",
+            "external_terminology": "NOT_EXECUTED",
+            "adl14_parse": "NOT_EXECUTED",
+            "full_aom_semantics": "NOT_EXECUTED",
+            "opt14_xml_schema": "PASS",
+            "oet_application": "NOT_EXECUTED",
+            "declared_language_release_qualification": "NOT_EXECUTED"
+        },
+        "limitations": [
+            "Explicit legacy compatibility profile; not complete AOM conformance.",
+            "Unsupported OET/ADL constructs fail closed. No external modeller round-trip qualification is inferred."
+        ]
+    },
+    "provenance": {
+        "kind": "Synthetic native-worker fixture; not clinical acceptance",
+        "source_sha256": "cf70fb84a8ba23f89215a18ae578646f5ebce7ee1274405ec996799bbb4b6a35",
+        "output_sha256": "a445220fa9d5c0214d73c3de2bbf85ecbc193fab1d7f703e22d248e29755c19a",
+        "engine_sources": {
+            "AqlTemplatePaths.java": "ffa25b2910d8dd1a98e6688c4ef1f1ab958ee8d62564db2865c5a62d70728518",
+            "EngineException.java": "5abe756754131282340612f6eb0210ae431affa3a5e5c599193725d60bf4d99e",
+            "Json.java": "ab1dd8b95f092edb3292fc483de8c247543ff344388289529e6269ec800c3ad6",
+            "LegacyArchetype.java": "79d10da06e61274c4879a061c6296237e5e40e0f97cad64e0d2ffa5388737634",
+            "LegacyEngine.java": "9c2c378f534b5da7c5364452e3518c651503d7edbf2239d6d9a62e6118f0c254",
+            "LegacyInheritance.java": "66b24abe2afbdb65215af538068fd58f9330194940617107d826c2df22a76e5a",
+            "LegacyLanguageValidation.java": "3cd501da28ff558b3b825fb6e589c78792b5d2cdc54bdcc0a343242007b18b19",
+            "LegacyOdin.java": "e61b750d2f93eb47f684721703891055e75719488295d2312a28d1f0540dd3bb",
+            "LegacyOetConstraints.java": "707b6d10d108249a065f98b0ea1314318f6e60161e5328fea631ae0a0453d7d5",
+            "LegacyOetSchema.java": "6772bb946790d6880041ee9490eb7f42b20c252eec75e0e595c667601c4c4d27",
+            "LegacyOptProfile.java": "1ec8829cc91fe03ae7d3992ad3183d5c23c0a07687012328a963d7c0e88ffca0",
+            "LegacyOptSchema.java": "27df782d68c65359f2754fb356e5d1054dd190d4ecd92037267a647b615888e2",
+            "LegacyOptWriter.java": "ed8754d1475a0c49eceab7b9777b4786bc1f6021de92a6042c452d23d8e47e2b",
+            "LegacyReferences.java": "bafad9dd5f765f10556dc6fa4049408bfdf4f6e4df261487f35fb9383d81e24e",
+            "LegacyTemplateCompiler.java": "07e793423a5ba567659fe513e0be22146249f9d652b39e0b4351de7b2cfe444d",
+            "LegacyValueValidation.java": "062ec5a8c6527c21f9f0090c2eaca6aa0571077c076636a1c773befa7ff5d368",
+            "LegacyWebTemplate.java": "5b27d906ffc334e39b74c5d9ea823da58d1a1ae80bb4c46e5d585227c529204d",
+            "NativeEngine.java": "dd9cea69a66fe59d903a8076b001c673479141cac69f723d770ea24c14cf4d81",
+            "OptSemanticComparison.java": "23d7522a896b659e8e85aa23b94c3ed680c3f7da100c1328b1326ea175fad40f",
+            "OptValidation.java": "acdb7bdd752d4929a6e9a5578b96d1ded8f37307803c1183cd3f54b790e7981f",
+            "PinnedRepository.java": "c54865cd4506ca077043aae02a940e462bf3817eec208ae9ba3197a12dfb3b0f",
+            "Request.java": "5fb948941fd8ca9512f0f8dd04a1b636dc1c95d9a37f4eef96fb4b02ddd16d66",
+            "SafeXml.java": "be2d0ae85cad89efe639e6ef818201f999ea02fde20aabd6b42c6b5befe91503",
+            "Server.java": "176f39d4e0ed2584574bfd6b8906bce83cd3f1dcc6b4f86c1ddd984428ec398d",
+            "Worker.java": "238ef8b13e1f9bb9ccbab7e0dbf2401f5b805ec8a55af68480e82c14e7e7819d",
+            "WorkerProcess.java": "3dd901b5e593630ef798df04491ce16fc851a966231d797a7174c80b6d8d0e0a"
         }
-      ]
-    },
-    "design_compliance": "NOT_ASSESSED",
-    "terminology_dependencies": [
-      {
-        "terminology": "fixture",
-        "validation": "NOT_EXECUTED",
-        "system": "fixture",
-        "code": "EXAMPLE",
-        "local_code_or_path": "at0001",
-        "archetype": "openEHR-EHR-COMPOSITION.engine_fixture.v1"
-      },
-      {
-        "terminology": "fixture",
-        "validation": "NOT_EXECUTED",
-        "system": "fixture",
-        "code": "EXAMPLE",
-        "local_code_or_path": "at0001",
-        "archetype": "openEHR-EHR-CLUSTER.engine_fixture.v1"
-      },
-      {
-        "terminology": "fixture",
-        "validation": "NOT_EXECUTED",
-        "system": "fixture",
-        "code": "EXAMPLE",
-        "local_code_or_path": "at0001",
-        "archetype": "openEHR-EHR-EVALUATION.engine_fixture.v1"
-      },
-      {
-        "terminology": "fixture",
-        "validation": "NOT_EXECUTED",
-        "system": "fixture",
-        "code": "EXAMPLE",
-        "local_code_or_path": "at0001",
-        "archetype": "openEHR-EHR-SECTION.engine_fixture.v1"
-      }
-    ],
-    "web_template": {
-      "content": "{\"templateId\":\"Synthetic Legacy Compiler Test\",\"version\":\"2.3\",\"defaultLanguage\":\"en\",\"languages\":[\"en\"],\"tree\":{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"COMPOSITION\",\"nodeId\":\"openEHR-EHR-COMPOSITION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"children\":[{\"id\":\"synthetic_section\",\"name\":\"Synthetic section\",\"localizedName\":\"Synthetic section\",\"rmType\":\"SECTION\",\"nodeId\":\"openEHR-EHR-SECTION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"en\":\"Synthetic section\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']\",\"children\":[{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"EVALUATION\",\"nodeId\":\"openEHR-EHR-EVALUATION.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]\",\"children\":[{\"id\":\"data\",\"name\":\"Data\",\"localizedName\":\"Data\",\"rmType\":\"ITEM_TREE\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Daten\",\"en\":\"Data\"},\"localizedDescriptions\":{\"de\":\"Synthetische Daten\",\"en\":\"Synthetic data\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]\",\"children\":[{\"id\":\"fixture\",\"name\":\"Fixture\",\"localizedName\":\"Fixture\",\"rmType\":\"CLUSTER\",\"nodeId\":\"openEHR-EHR-CLUSTER.engine_fixture.v1\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Testgruppe\",\"en\":\"Fixture\"},\"localizedDescriptions\":{\"de\":\"Synthetische Gruppe\",\"en\":\"Synthetic cluster\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]\",\"children\":[{\"id\":\"text_element\",\"name\":\"Text element\",\"localizedName\":\"Text element\",\"rmType\":\"ELEMENT\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Textelement\",\"en\":\"Text element\"},\"localizedDescriptions\":{\"de\":\"Synthetischer Wert\",\"en\":\"Synthetic value\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]\",\"children\":[{\"id\":\"value\",\"name\":\"Text element\",\"localizedName\":\"Text element\",\"rmType\":\"DV_TEXT\",\"nodeId\":\"at0001\",\"min\":1,\"max\":1,\"localizedNames\":{\"de\":\"Textelement\",\"en\":\"Text element\"},\"localizedDescriptions\":{\"de\":\"Synthetischer Wert\",\"en\":\"Synthetic value\"},\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/value\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"null_flavour\",\"name\":\"null_flavour\",\"rmType\":\"DV_CODED_TEXT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/null_flavour\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/items[at0001]/feeder_audit\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/items[openEHR-EHR-CLUSTER.engine_fixture.v1]/links\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/data[at0001]/links\"}]},{\"id\":\"workflow_id\",\"name\":\"workflow_id\",\"rmType\":\"OBJECT_REF\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/workflow_id\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"subject\",\"name\":\"subject\",\"rmType\":\"PARTY_PROXY\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/subject\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"language\",\"name\":\"language\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/language\",\"inContext\":true},{\"id\":\"encoding\",\"name\":\"encoding\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/encoding\",\"inContext\":true},{\"id\":\"time_asserted\",\"name\":\"time_asserted\",\"rmType\":\"DV_DATE_TIME\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/time_asserted\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"guideline_id\",\"name\":\"guideline_id\",\"rmType\":\"OBJECT_REF\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/guideline_id\"},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/archetype_details\"},{\"id\":\"provider\",\"name\":\"provider\",\"rmType\":\"PARTY_PROXY\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/provider\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/links\"},{\"id\":\"other_participations\",\"name\":\"other_participations\",\"rmType\":\"PARTICIPATION\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/items[openEHR-EHR-EVALUATION.engine_fixture.v1]/other_participations\",\"inContext\":true}]},{\"id\":\"name\",\"name\":\"name\",\"localizedName\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/name\",\"inputs\":[{\"type\":\"TEXT\",\"list\":[{\"value\":\"Synthetic section\",\"label\":\"Synthetic section\"}],\"listOpen\":false}]},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/archetype_details\"},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/content[openEHR-EHR-SECTION.engine_fixture.v1 and name/value='Synthetic section']/links\"}]},{\"id\":\"archetype_node_id\",\"name\":\"archetype_node_id\",\"rmType\":\"STRING\",\"min\":1,\"max\":1,\"aqlPath\":\"/archetype_node_id\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"composer\",\"name\":\"composer\",\"rmType\":\"PARTY_PROXY\",\"min\":1,\"max\":1,\"aqlPath\":\"/composer\",\"inputs\":[{\"suffix\":\"id\",\"type\":\"TEXT\"},{\"suffix\":\"id_scheme\",\"type\":\"TEXT\"},{\"suffix\":\"id_namespace\",\"type\":\"TEXT\"},{\"suffix\":\"name\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"language\",\"name\":\"language\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/language\",\"inContext\":true},{\"id\":\"uid\",\"name\":\"uid\",\"rmType\":\"UID_BASED_ID\",\"min\":0,\"max\":1,\"aqlPath\":\"/uid\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"archetype_details\",\"name\":\"archetype_details\",\"rmType\":\"ARCHETYPED\",\"min\":0,\"max\":1,\"aqlPath\":\"/archetype_details\"},{\"id\":\"name\",\"name\":\"name\",\"rmType\":\"DV_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/name\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"context\",\"name\":\"context\",\"rmType\":\"EVENT_CONTEXT\",\"min\":0,\"max\":1,\"aqlPath\":\"/context\",\"children\":[{\"id\":\"start_time\",\"name\":\"start_time\",\"rmType\":\"DV_DATE_TIME\",\"min\":1,\"max\":1,\"aqlPath\":\"/context/start_time\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"participations\",\"name\":\"participations\",\"rmType\":\"PARTICIPATION\",\"min\":0,\"max\":-1,\"aqlPath\":\"/context/participations\"},{\"id\":\"end_time\",\"name\":\"end_time\",\"rmType\":\"DV_DATE_TIME\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/end_time\",\"inputs\":[{\"type\":\"DATETIME\"}]},{\"id\":\"location\",\"name\":\"location\",\"rmType\":\"STRING\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/location\",\"inputs\":[{\"type\":\"TEXT\"}]},{\"id\":\"health_care_facility\",\"name\":\"health_care_facility\",\"rmType\":\"PARTY_IDENTIFIED\",\"min\":0,\"max\":1,\"aqlPath\":\"/context/health_care_facility\"},{\"id\":\"setting\",\"name\":\"setting\",\"rmType\":\"DV_CODED_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/context/setting\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}]}]},{\"id\":\"feeder_audit\",\"name\":\"feeder_audit\",\"rmType\":\"FEEDER_AUDIT\",\"min\":0,\"max\":1,\"aqlPath\":\"/feeder_audit\"},{\"id\":\"links\",\"name\":\"links\",\"rmType\":\"LINK\",\"min\":0,\"max\":-1,\"aqlPath\":\"/links\"},{\"id\":\"category\",\"name\":\"category\",\"rmType\":\"DV_CODED_TEXT\",\"min\":1,\"max\":1,\"aqlPath\":\"/category\",\"inputs\":[{\"suffix\":\"code\",\"type\":\"TEXT\"},{\"suffix\":\"value\",\"type\":\"TEXT\"}],\"inContext\":true},{\"id\":\"territory\",\"name\":\"territory\",\"rmType\":\"CODE_PHRASE\",\"min\":1,\"max\":1,\"aqlPath\":\"/territory\",\"inContext\":true}]}}",
-      "sha256": "71056f43e5214de347996ca5edf4845cdd25d8b64cb63b55b84f721f31e45a2c",
-      "format": "web_template_json"
-    },
-    "web_template_export": {
-      "status": "PASS"
-    },
-    "compilation_actions": [],
-    "valid": true,
-    "status": "PASS",
-    "completed_stage": "legacy_profile",
-    "checks": {
-      "multilingual_terms": "NOT_EXECUTED",
-      "web_template_generation": "PASS",
-      "external_terminology": "NOT_EXECUTED",
-      "adl14_parse": "NOT_EXECUTED",
-      "full_aom_semantics": "NOT_EXECUTED",
-      "opt14_xml_schema": "PASS",
-      "oet_application": "NOT_EXECUTED",
-      "declared_language_release_qualification": "NOT_EXECUTED",
-      "clinical_review": "NOT_EXECUTED",
-      "rm_structure_profile": "PASS"
-    },
-    "limitations": [
-      "Explicit legacy compatibility profile; not complete AOM conformance.",
-      "Unsupported OET/ADL constructs fail closed. No external modeller round-trip qualification is inferred."
-    ]
-  },
-  "provenance": {
-    "kind": "Synthetic native-worker fixture; not clinical acceptance",
-    "source_sha256": "cf70fb84a8ba23f89215a18ae578646f5ebce7ee1274405ec996799bbb4b6a35",
-    "output_sha256": "a445220fa9d5c0214d73c3de2bbf85ecbc193fab1d7f703e22d248e29755c19a",
-    "engine_sources": {
-      "NativeEngine.java": "dd9cea69a66fe59d903a8076b001c673479141cac69f723d770ea24c14cf4d81",
-      "LegacyOptProfile.java": "1ec8829cc91fe03ae7d3992ad3183d5c23c0a07687012328a963d7c0e88ffca0"
     }
-  }
 }

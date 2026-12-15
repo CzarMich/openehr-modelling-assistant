@@ -13,6 +13,8 @@
     display: none;
 }
 #panel-models .model-detail {
+    background: var(--ui-surface, #fff);
+    color: var(--ui-ink, var(--ink, #203647));
     min-width: 0;
     padding: 1.25rem;
 }
@@ -24,9 +26,12 @@
     --v-border: var(--border, #dce5eb);
     --v-ink: var(--text, #203647);
     --v-muted: var(--muted, #526a7b);
-    --v-surface: var(--panel, #fff);
-    --v-soft: var(--surface, #f3f7fa);
+    --v-surface: var(--ui-surface, #fff);
+    --v-soft: var(--ui-canvas, #f3f7fa);
     color: var(--v-ink);
+    background: var(--v-surface);
+    padding: 1rem;
+    border-radius: 12px;
     margin-top: 1.2rem;
 }
 .viewer-heading {
@@ -218,35 +223,35 @@
     --rm-tint: #eaf1f8;
 }
 .model-block[data-type="SECTION"] {
-    --rm-accent: #8c6b3b;
+    --rm-accent: #775926;
     --rm-tint: #f6f0e5;
 }
 .model-block[data-type="OBSERVATION"] {
-    --rm-accent: #237b88;
+    --rm-accent: #176976;
     --rm-tint: #e6f4f5;
 }
 .model-block[data-type="EVALUATION"] {
-    --rm-accent: #725899;
+    --rm-accent: #624483;
     --rm-tint: #f0eafa;
 }
 .model-block[data-type="INSTRUCTION"] {
-    --rm-accent: #356a97;
+    --rm-accent: #285c85;
     --rm-tint: #e9f0fa;
 }
 .model-block[data-type="ACTION"] {
-    --rm-accent: #aa6845;
+    --rm-accent: #8b4e2c;
     --rm-tint: #fcf0e6;
 }
 .model-block[data-type="ADMIN_ENTRY"] {
-    --rm-accent: #6e7885;
+    --rm-accent: #515e70;
     --rm-tint: #edf0f4;
 }
 .model-block[data-type="CLUSTER"] {
-    --rm-accent: #547758;
+    --rm-accent: #456649;
     --rm-tint: #ecf4e9;
 }
 .model-block[data-type="ELEMENT"] {
-    --rm-accent: #5c7587;
+    --rm-accent: #486274;
     --rm-tint: #f0f5f8;
 }
 .block-shell {
@@ -309,7 +314,7 @@
     font-size: 0.57rem;
     text-transform: uppercase;
     letter-spacing: 0.11em;
-    color: var(--rm-accent);
+    color: var(--v-ink);
     font-weight: 700;
     margin-bottom: 0.2rem;
 }
@@ -687,4 +692,8 @@ body[data-theme="dark"] .native-viewer {
 #native-model-viewer .block-toggle:hover {
     background: var(--rm-accent);
     color: #fff;
+}
+
+#native-model-viewer .viewer-path {
+    color: var(--v-ink);
 }

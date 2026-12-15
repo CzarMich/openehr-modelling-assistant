@@ -89,11 +89,18 @@ test("OET inspection compiles exact supplied sources and verifies generated outp
     const compiled = { content: "compiled OPT", sha256: hash("compiled OPT"), format: "opt14_xml" };
     const f = fixture({ output: compiled });
     const dependencies = [{ identifier: "openEHR-EHR-COMPOSITION.encounter.v1", content: "original archetype bytes" }];
+    f.report.dependencies = dependencies.map((dep) => ({ identifier: dep.identifier, sha256: hash(dep.content) }));
     const view = await inspectModel(f.client, { content: "source", format: "oet", dependencies });
     assert.deepEqual(f.calls, [{ name: "template_compile", args: { content: "source", dependencies } }]);
     assert.deepEqual(view.compiled, compiled);
     f.report.output.sha256 = "0".repeat(64);
     await assert.rejects(inspectModel(f.client, { content: "source", format: "oet", dependencies }), /integrity/);
+    f.report.output.sha256 = hash(f.report.output.content);
+    f.report.dependencies[0].sha256 = "0".repeat(64);
+    await assert.rejects(
+        inspectModel(f.client, { content: "source", format: "oet", dependencies }),
+        /dependency revisions/,
+    );
 });
 test("invalid models retain findings without invented nodes; stale or ambiguous hierarchy is refused", async () => {
     const invalid = fixture({

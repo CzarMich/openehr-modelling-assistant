@@ -28,8 +28,11 @@ payload={"source":source,"dependencies":[{"identifier":d["identifier"],"sha256":
     "provenance":{"kind":"Synthetic native-worker fixture; not clinical acceptance",
         "source_sha256":sha(source),"output_sha256":compiled["output"]["sha256"],
         "engine_sources":{name:hashlib.sha256((root/"engine/src/main/java/org/openehr/modelling/engine"/name).read_bytes()).hexdigest()
-            for name in ["NativeEngine.java","LegacyOptProfile.java"]}}}
+            for name in sorted(p.name for p in (root/"engine/src/main/java/org/openehr/modelling/engine").glob("*.java"))}}}
 target=root/"chat/test/fixtures/model-viewer/native.json"
 target.parent.mkdir(parents=True,exist_ok=True)
 target.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+"\n")
+formatter=root/"chat/node_modules/.bin/prettier"
+if not formatter.is_file(): raise SystemExit("Install locked chat dependencies before formatting the fixture.")
+subprocess.run([str(formatter),"--write",str(target)],check=True)
 print("Recorded native hierarchy for",len(inspection["inspection"]["paths"]),"synthetic model nodes.")

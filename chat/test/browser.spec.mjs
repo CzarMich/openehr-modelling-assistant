@@ -1938,6 +1938,17 @@ test("native model studio opens an exact OPT as connected blocks with a download
     await page.locator("#viewer-search").fill("CLUSTER");
     await expect(page.locator('.model-block[data-type="CLUSTER"]')).toBeVisible();
     await page.locator("#viewer-search").fill("");
+    const rootBlock = page.locator('.block-select[data-node-index="0"]');
+    await rootBlock.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(rootBlock).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(rootBlock).toBeFocused();
+    const { default: AxeBuilder } = await import("@axe-core/playwright");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
     await page.screenshot({ path: "test-results/native-model-studio-map.png", fullPage: true });
     await page.getByRole("tab", { name: "Overview", exact: true }).click();
     await expect(page.locator("#viewer-overview")).toContainText("Clinical blocks");
@@ -2004,13 +2015,11 @@ test("native model studio compiles an OET with exact local archetypes and export
 test("native studio keeps missing-dependency reasons visible and does not fabricate a model map", async ({ page }) => {
     await login(page);
     await page.getByRole("tab", { name: "Models", exact: true }).click();
-    await page
-        .locator("#viewer-upload")
-        .setInputFiles({
-            name: "missing.oet",
-            mimeType: "application/xml",
-            buffer: Buffer.from(nativeViewerFixture().source),
-        });
+    await page.locator("#viewer-upload").setInputFiles({
+        name: "missing.oet",
+        mimeType: "application/xml",
+        buffer: Buffer.from(nativeViewerFixture().source),
+    });
     await expect(page.locator("#viewer-notice")).toContainText("Missing archetype source:");
     await expect(page.locator("#viewer-map .model-block")).toHaveCount(0);
     await expect(page.locator("#model-source")).toHaveText(nativeViewerFixture().source);
@@ -2021,15 +2030,38 @@ test("native studio remains usable at a mobile viewport", async ({ page }) => {
     await login(page);
     await page.getByRole("tab", { name: "Models", exact: true }).click();
     const fixture = nativeViewerFixture();
-    await page
-        .locator("#viewer-upload")
-        .setInputFiles({
-            name: "synthetic.opt",
-            mimeType: "application/xml",
-            buffer: Buffer.from(fixture.compilation.output.content),
-        });
+    await page.locator("#viewer-upload").setInputFiles({
+        name: "synthetic.opt",
+        mimeType: "application/xml",
+        buffer: Buffer.from(fixture.compilation.output.content),
+    });
     await expect(page.locator('.model-block[data-type="COMPOSITION"]')).toBeVisible();
     await page.getByRole("button", { name: "Expand", exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: "test-results/native-model-studio-mobile.png", fullPage: true });
+});
+
+test("native studio preserves a UTF-8 BOM and rejects undecodable source bytes without normalization", async ({
+    page,
+}) => {
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    const original = "\ufeff" + nativeViewerFixture().source;
+    await page
+        .locator("#viewer-upload")
+        .setInputFiles({ name: "bom.oet", mimeType: "application/xml", buffer: Buffer.from(original) });
+    await expect(page.locator("#viewer-notice")).toContainText("Missing archetype source:");
+    expect(await page.locator("#model-source").textContent()).toBe(original);
+    const waiting = page.waitForEvent("download");
+    await page.locator("#viewer-download-source").click();
+    const downloaded = await waiting,
+        stream = await downloaded.createReadStream(),
+        chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    expect(Buffer.concat(chunks).equals(Buffer.from(original))).toBe(true);
+    await page
+        .locator("#viewer-upload")
+        .setInputFiles({ name: "invalid.adl", mimeType: "text/plain", buffer: Buffer.from([0xff, 0xfe, 0x00]) });
+    await expect(page.locator("#viewer-notice")).toContainText("not valid UTF-8");
+    expect(await page.locator("#model-source").textContent()).toBe(original);
 });

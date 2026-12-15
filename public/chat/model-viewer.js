@@ -207,6 +207,7 @@ function reveal(file, local) {
     source = file;
     view = null;
     graph = null;
+    inspectedInput = null;
     sourceMode = "original";
     collapsed.clear();
     selectedIndex = 0;
@@ -289,9 +290,18 @@ async function loadEnterprise({ model, project, artifacts }) {
     await work(async (signal, id) => {
         if (typeof model.content !== "string") {
             source = view = graph = inspectedInput = null;
-            selectTab("source");
+            $("viewer-map").replaceChildren();
+            $("viewer-inspector").replaceChildren();
+            $("viewer-overview").replaceChildren();
+            $("viewer-findings").replaceChildren();
+            $("viewer-export").disabled = true;
+            $("viewer-json").disabled = true;
+            $("viewer-source-compiled").disabled = true;
+            $("viewer-download-web").disabled = true;
+            for (const id of ["viewer-package", "viewer-xlsx", "viewer-csv"]) $(id).disabled = true;
             status("Original binary file");
             notice("Download this binary artifact to view it in its original application.");
+            selectTab("source");
             return;
         }
         const file = { ...model, name: model.path.split("/").at(-1) };
@@ -394,9 +404,11 @@ function renderMap() {
         const choose = button("", () => selectNode(node.index), "block-select"),
             copy = el("span", undefined, "block-copy");
         choose.dataset.nodeIndex = String(node.index);
-        choose.setAttribute("role", "treeitem");
-        choose.setAttribute("aria-level", String(level));
-        choose.setAttribute("aria-selected", String(node.index === selectedIndex));
+        choose.id = "viewer-node-" + node.index;
+        branch.setAttribute("role", "treeitem");
+        branch.setAttribute("aria-labelledby", choose.id);
+        branch.setAttribute("aria-level", String(level));
+        branch.setAttribute("aria-selected", String(node.index === selectedIndex));
         choose.tabIndex = node.index === selectedIndex ? 0 : -1;
         copy.append(el("span", typeInfo(node.rm_type).label, "block-type"), el("span", node.label, "block-label"));
         choose.append(icon(node.rm_type), copy);
@@ -404,6 +416,7 @@ function renderMap() {
         const children = visibleChildren(node),
             expanded = query ? true : !collapsed.has(node.index);
         if (children.length) {
+            branch.setAttribute("aria-expanded", String(expanded));
             choose.setAttribute("aria-expanded", String(expanded));
             const toggle = button(
                 expanded ? "−" : "+",
@@ -816,9 +829,15 @@ $("viewer-map").onkeydown = (event) => {
     if (event.key === "ArrowRight") {
         collapsed.delete(node.index);
         renderMap();
+        $("viewer-map")
+            .querySelector('.block-select[data-node-index="' + node.index + '"]')
+            ?.focus();
     } else if (event.key === "ArrowLeft") {
         collapsed.add(node.index);
         renderMap();
+        $("viewer-map")
+            .querySelector('.block-select[data-node-index="' + node.index + '"]')
+            ?.focus();
     } else {
         rows[next].focus();
         selectNode(Number(rows[next].dataset.nodeIndex));
@@ -837,7 +856,16 @@ $("viewer-upload").onchange = async () => {
         const next = [...localFiles];
         for (const file of uploads) {
             if (file.size > 2097152) throw Error("A model file exceeds the 2 MiB limit: " + file.name);
-            const content = await file.text();
+            let content;
+            try {
+                content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
+            } catch {
+                throw Error(
+                    "This model is not valid UTF-8: " +
+                        file.name +
+                        ". Export a UTF-8 source file; the studio will not silently convert its bytes.",
+                );
+            }
             if (content.includes("\0")) throw Error("Choose text ADL, OET or OPT model files.");
             const old = next.find((item) => item.name === file.name);
             if (old && old.content !== content)
@@ -872,6 +900,7 @@ document.addEventListener("workspace:session", (event) => {
     session = event.detail;
     if (previous?.authenticated && (!session?.authenticated || previous.user?.id !== session.user?.id)) {
         ++epoch;
+        busy = false;
         controller?.abort();
         localFiles = [];
         source = view = graph = inspectedInput = null;
