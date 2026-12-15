@@ -1474,3 +1474,61 @@ textarea::placeholder {
         width: 100%;
     }
 }
+
+.settings-tabs {
+    display: flex;
+    gap: 0.35rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 1rem;
+    padding-bottom: 0.35rem;
+}
+.settings-tabs [role="tab"] {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+.settings-tabs [aria-selected="true"] {
+    background: var(--ink);
+    color: var(--paper, #fff);
+    border-color: var(--ink);
+}
+.settings-panel {
+    width: 100%;
+    min-width: 0;
+}
+.settings-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block: 0.75rem;
+}
+.settings-actions button {
+    min-height: 44px;
+}
+#ckm-source-count {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.settings-tabs {
+    position: sticky;
+    top: 0;
+    background: var(--paper, #fff);
+    z-index: 1;
+}
+#settings-panel-context select {
+    width: 100%;
+    min-height: 44px;
+    font: inherit;
+}
+
+.provider-bar.settings-content-inactive {
+    display: none;
+}

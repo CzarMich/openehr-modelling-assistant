@@ -1162,3 +1162,42 @@ test("large GitHub OPTs update the same path when the Contents API omits their b
     assert.notEqual(saved.sha256, saved.previousSha256);
     assert.equal(writes, 1);
 });
+
+test("five CKM sources include managed defaults, preserve duplicates and release a slot on removal", (t) => {
+    const { connections } = setup(t);
+    const enterprise = [{ id: "default", kind: "ckm", url: "https://default.example/ckm/rest", scope: "enterprise" }];
+    const added = [];
+    for (let i = 1; i <= 4; i++)
+        added.push(
+            connections.add(
+                "alice",
+                { kind: "ckm", label: "CKM " + i, url: `https://ckm-${i}.example/ckm/rest` },
+                enterprise,
+            ).connection,
+        );
+    assert.equal(
+        connections.add("alice", { kind: "ckm", label: "Default again", url: enterprise[0].url }, enterprise).duplicate,
+        true,
+    );
+    assert.throws(
+        () =>
+            connections.add(
+                "alice",
+                { kind: "ckm", label: "Too many", url: "https://sixth.example/ckm/rest" },
+                enterprise,
+            ),
+        /up to five CKM/,
+    );
+    assert.equal(connections.list("alice").filter((item) => item.kind === "ckm").length, 4);
+    assert(connections.add("alice", github, enterprise).connection.id);
+    connections.remove("alice", added[1].id);
+    assert(
+        connections.add(
+            "alice",
+            { kind: "ckm", label: "Replacement", url: "https://replacement.example/ckm/rest" },
+            enterprise,
+        ).connection.id,
+    );
+    assert.equal(connections.get("alice", added[0].id).label, "CKM 1");
+    assert.deepEqual(connections.list("bob"), []);
+});

@@ -4,7 +4,7 @@ AI sessions are disposable. Repository artefacts, project instructions, decision
 
 ## Using bounded context
 
-In project settings, enter concise **Project instructions**, including requirement/decision-document paths and target standards. These instructions apply to new tasks in that project. In **Context for next message**, choose:
+In project settings, enter concise **Project instructions**, including requirement/decision-document paths and target standards. These instructions apply to new tasks in that project. In **Workspace settings → Task context → Context for next message**, choose:
 
 - **Continue this task**: retain a bounded set of complete recent turns when the task remains coherent.
 - **Start a fresh task**: rebuild context from current project state and relevant structured handoffs, without replaying the prior conversation.

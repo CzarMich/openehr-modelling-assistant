@@ -6,6 +6,8 @@ import { httpsUrl, personalRequest, problem } from "./personal-http.mjs";
 import { artifactKind } from "./repository-paths.mjs";
 import { ProjectMoves } from "./project-moves.mjs";
 
+export const CKM_SOURCE_LIMIT = 5;
+
 const canonical = (value) => {
     const url = httpsUrl(value);
     return url.origin + url.pathname.replace(/\/+$/, "");
@@ -161,6 +163,18 @@ export class PersonalConnections {
                 return { connection: visible(duplicate), duplicate: true, updated: true };
             }
             return { connection: visible(duplicate), duplicate: true };
+        }
+        if (input.kind === "ckm") {
+            const sources = new Set(
+                [...enterprise, ...this.list(identity)]
+                    .filter((item) => item.kind === "ckm")
+                    .map((item) => canonical(item.url)),
+            );
+            if (sources.size >= CKM_SOURCE_LIMIT)
+                throw problem(
+                    "You can use up to five CKM sources, including managed defaults. Remove an unused personal CKM before adding another.",
+                    429,
+                );
         }
         if (items.length >= 20) throw problem("Remove an unused connection before adding another (limit 20).", 429);
         const connection = {

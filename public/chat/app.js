@@ -178,7 +178,60 @@ function controls() {
               : "Open the settings gear to connect your assistant"
           : "Describe what you want to model";
 }
-function chatSettings(expanded) {
+const settingsSections = ["providers", "sources", "cdr", "context"];
+let activeSettingsSection = "providers";
+function selectSettingsSection(section, focus = false) {
+    const available = settingsSections.filter((name) => !$("settings-tab-" + name).hidden);
+    activeSettingsSection = available.includes(section) ? section : available[0];
+    for (const name of settingsSections) {
+        const selected = name === activeSettingsSection;
+        $("settings-tab-" + name).setAttribute("aria-selected", String(selected));
+        $("settings-tab-" + name).tabIndex = selected ? 0 : -1;
+        $("settings-panel-" + name).hidden = !selected;
+    }
+    $("provider-bar").classList.toggle(
+        "settings-content-inactive",
+        !["providers", "sources"].includes(activeSettingsSection),
+    );
+    if (!activeSettingsSection) return;
+    const detail = $(
+        activeSettingsSection === "providers"
+            ? "provider-settings"
+            : activeSettingsSection === "sources"
+              ? "personal-settings"
+              : "cdr-settings",
+    );
+    if (activeSettingsSection !== "context" && detail) {
+        const alreadyOpen = detail.open;
+        detail.open = true;
+        if (activeSettingsSection === "sources" && alreadyOpen) loadConnections().catch((e) => notice(e.message));
+    }
+    if (focus && activeSettingsSection) $("settings-tab-" + activeSettingsSection).focus();
+}
+for (const name of settingsSections) {
+    $("settings-tab-" + name).onclick = () => selectSettingsSection(name);
+    $("settings-tab-" + name).onkeydown = (event) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const available = settingsSections.filter((name) => !$("settings-tab-" + name).hidden);
+        const index = available.indexOf(name);
+        const next =
+            event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? available.length - 1
+                  : (index + (event.key === "ArrowRight" ? 1 : -1) + available.length) % available.length;
+        selectSettingsSection(available[next], true);
+    };
+}
+function refreshSettingsSections() {
+    for (const name of settingsSections)
+        $("settings-tab-" + name).hidden = name === "cdr" ? !session?.cdrEnabled : !session?.enabled;
+    selectSettingsSection(activeSettingsSection);
+}
+function chatSettings(expanded, section = activeSettingsSection) {
+    if (expanded) selectSettingsSection(section);
+
     if (expanded) $("chat-settings-dialog").showModal();
     else $("chat-settings-dialog").close();
     $("notice").hidden = expanded || !$("notice").textContent;
@@ -893,7 +946,7 @@ async function send(text) {
     }
     notice("");
     if (!session?.providers?.some((p) => p.id === $("chat-provider").value && p.connected)) {
-        chatSettings(true);
+        chatSettings(true, "providers");
         $("provider-settings").open = true;
         notice("Connect your provider account before sending a message.");
         return;
@@ -1054,6 +1107,7 @@ function renderProviders() {
         $("copilot-test-status").textContent = "";
     }
     $("provider-bar").hidden = !session?.authenticated || !session.enabled;
+    refreshSettingsSections();
     $("toggle-chat-settings").hidden = !session?.authenticated || (!session.enabled && !session.cdrEnabled);
     $("share-chat").hidden = $("provider-bar").hidden;
     if ($("toggle-chat-settings").hidden) chatSettings(false);
@@ -1265,10 +1319,47 @@ function renderDestinationStatus() {
               ? "Read-only connection. Use Update access in My sources and repositories to add a token for saving files."
               : repository?.lastWriteError?.message || "";
 }
+let loadedConnectionData = null;
+function renderCkmCapacity() {
+    if (!loadedConnectionData) return;
+    const data = loadedConnectionData;
+    const personal =
+        $("repository-scope").value === "global"
+            ? [...data.personal.filter((item) => item.scope === "global"), ...(data.managed || [])]
+            : data.personal;
+    const urls = new Set(
+        [...data.enterprise, ...personal]
+            .filter((item) => item.kind === "ckm")
+            .map((item) => {
+                try {
+                    const url = new URL(item.url);
+                    return url.origin + url.pathname.replace(/\/+$/, "");
+                } catch {
+                    return item.url;
+                }
+            }),
+    );
+    const limit = data.ckmSourceLimit || 5;
+    $("ckm-source-count").textContent = data.enterpriseUnavailable
+        ? "Managed CKM sources are unavailable. Retry before adding a CKM."
+        : `${urls.size} of ${limit} CKM sources configured, including managed defaults.`;
+    $("add-ckm").disabled = !!data.enterpriseUnavailable || urls.size >= limit;
+}
+function startConnection(kind) {
+    $("personal-connection").reset();
+    $("connection-kind").value = kind;
+    $("connection-kind").dispatchEvent(new Event("change"));
+    $("connection-label").focus();
+}
+$("add-ckm").onclick = () => startConnection("ckm");
+$("add-git-repository").onclick = () => startConnection("github");
+$("repository-scope").addEventListener("change", renderCkmCapacity);
 async function loadConnections() {
     const data = await api("api/connections");
     $("enterprise-ckm-status").hidden = !data.enterpriseUnavailable;
     personalConnections = data.personal;
+    loadedConnectionData = data;
+    renderCkmCapacity();
     $("connection-list").replaceChildren();
     for (const item of [...data.enterprise, ...data.personal, ...(data.managed || [])]) {
         const row = document.createElement("div"),
@@ -1277,7 +1368,7 @@ async function loadConnections() {
         text.textContent =
             item.label +
             " · " +
-            (item.scope === "enterprise" ? "Enterprise" : item.scope === "global" ? "Shared" : "Personal") +
+            (item.scope === "enterprise" ? "Managed CKM" : item.scope === "global" ? "Shared" : "Personal") +
             " · " +
             item.url +
             (item.branch ? " · " + item.branch : "");
@@ -1309,7 +1400,11 @@ async function loadConnections() {
             }
             const remove = document.createElement("button");
             remove.type = "button";
-            remove.textContent = "Remove " + item.label;
+            remove.textContent = item.kind === "ckm" ? "Remove CKM" : "Remove " + item.label;
+            remove.setAttribute(
+                "aria-label",
+                item.kind === "ckm" ? "Remove CKM " + item.label : "Remove " + item.label,
+            );
             remove.onclick = async () => {
                 try {
                     await api("api/connections/" + item.id + (item.scope === "global" ? "?scope=global" : ""), {
