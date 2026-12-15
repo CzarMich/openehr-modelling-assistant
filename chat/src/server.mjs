@@ -560,7 +560,12 @@ export function createApplication(
                     throw Object.assign(new Error("Use POST for model inspection."), { status: 405 });
                 const input = await body(
                     req,
-                    ["content", "dependencies", "format"],
+                    [
+                        "content",
+                        "dependencies",
+                        "format",
+                        ...(path === "/chat/api/model-export" ? ["export_kind"] : []),
+                    ],
                     "Invalid model inspection fields.",
                     8388608,
                 );
