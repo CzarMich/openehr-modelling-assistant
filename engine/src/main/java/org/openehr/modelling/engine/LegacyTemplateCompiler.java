@@ -22,7 +22,7 @@ final class LegacyTemplateCompiler {
     private int placements;
     private final Set<Element> openAttributes = Collections.newSetFromMap(new IdentityHashMap<>());
 
-    record Result(String content, String identifier, List<Map<String, String>> actions) {}
+    record Result(String content, String identifier, List<Map<String, String>> actions, String primaryLanguage, List<Map<String, Object>> translationFindings) {}
 
     Result compile(String content, List<Request.Dependency> dependencies) {
         for (var dependency : dependencies) {
@@ -55,7 +55,7 @@ final class LegacyTemplateCompiler {
         value(writer.template, "concept", name);
         Element root = assemble(definition, "definition", 0);
         writer.template.appendChild(root);
-        LegacyLanguageValidation.check(writer.components.values());
+        var translationFindings = LegacyLanguageValidation.translations(writer.components.values(), language);
         if (!used.equals(sources.keySet())) throw new EngineException("ENGINE_UNUSED_DEPENDENCY");
         actions.addAll(writer.referenceActions);
         finishSlots(root);
@@ -68,7 +68,7 @@ final class LegacyTemplateCompiler {
         }
         String output = serialize(writer.document);
         LegacyOptSchema.validate(output);
-        return new Result(output, name, List.copyOf(actions));
+        return new Result(output, name, List.copyOf(actions), language, translationFindings);
     }
 
     private Element assemble(Element specification, String elementName, int depth) {

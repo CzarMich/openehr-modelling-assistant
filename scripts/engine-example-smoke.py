@@ -28,13 +28,17 @@ def check_incomplete_example(result, key, content, fixture):
     if expected is None:
         return False
     assert hashlib.sha256(content.encode()).hexdigest() == expected['source_sha256'], 'Original example changed; review its compliance findings explicitly'
-    assert result.get('valid') is False and not result.get('output'), result
+    assert result.get('valid') is True and result.get('output'), result
+    assert result.get('design_compliance') == 'OPEN_FINDINGS', result
+    assert client.tool('opt_validate', {'content': result['output']['content']})['valid']
     findings = result.get('findings') or []
-    assert findings and all(item.get('code') == 'ENGINE_TEMPLATE_TERM_MISSING' and item.get('severity') == 'error' for item in findings), findings
-    actual = sorted([item['evidence'] for item in findings], key=lambda x: (x['source'], x['language'], x['code']))
+    assert findings and all(item.get('severity') == 'warning' for item in findings), findings
+    translation_findings = [item for item in findings if item.get('code') == 'ENGINE_TEMPLATE_TRANSLATION_INCOMPLETE']
+    assert translation_findings, findings
+    actual = sorted([item['evidence'] for item in translation_findings], key=lambda x: (x['source'], x['language'], x['code']))
     assert actual == expected['missing_terms'], actual
-    checks.append({'fixture': fixture, 'source_sha256': expected['source_sha256'], 'status': 'OPEN_COMPLIANCE_FINDING', 'rejection_verified': True, 'findings': findings})
-    print(f'VERIFIED rejection of incomplete original {key}; {len(findings)} language/code gaps remain OPEN_COMPLIANCE_FINDING', flush=True)
+    checks.append({'fixture': fixture, 'source_sha256': expected['source_sha256'], 'status': 'OPEN_COMPLIANCE_FINDING', 'primary_language_compilation_verified': True, 'opt_sha256': result['output']['sha256'], 'findings': findings})
+    print(f'VERIFIED primary-language compilation of original {key}; {len(findings)} language/code gaps remain OPEN_COMPLIANCE_FINDING', flush=True)
     return True
 
 sources = {}
@@ -68,8 +72,8 @@ result = client.tool('template_compile', {'content': template, 'dependencies': d
 assert {item['identifier']: hashlib.sha256(item['content'].encode()).hexdigest() for item in dependencies} == expected_findings['composed']['dependency_sha256']
 assert check_incomplete_example(result, 'composed', template, 'Synthetic OET composing original Encounter and Blood Pressure archetypes')
 reversed_result = client.tool('template_compile', {'content': template, 'dependencies': list(reversed(dependencies))})
-assert sorted([item['evidence'] for item in reversed_result['findings']], key=lambda x: (x['source'], x['language'], x['code'])) == expected_findings['composed']['missing_terms']
-assert reversed_result['valid'] is False and not reversed_result.get('output')
+assert sorted([item['evidence'] for item in reversed_result['findings'] if item.get('code') == 'ENGINE_TEMPLATE_TRANSLATION_INCOMPLETE'], key=lambda x: (x['source'], x['language'], x['code'])) == expected_findings['composed']['missing_terms']
+assert reversed_result['valid'] is True and reversed_result['output'] == result['output']
 
 required = root / 'openEHR-EHR-ADMIN_ENTRY.translation_requirements.v1.adl'
 template = f'<template xmlns="openEHR/v1/Template" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><id>synthetic-missing-dependency</id><name>Synthetic negative dependency test</name><definition xsi:type="ADMIN_ENTRY" archetype_id="{required.stem}"/></template>'

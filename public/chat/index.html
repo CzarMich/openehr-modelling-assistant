@@ -321,334 +321,441 @@
                         <button id="close-chat-settings" type="button" aria-label="Close settings">✕</button>
                     </div>
                     <p id="settings-notice" role="alert" hidden></p>
-                    <div id="provider-bar" class="provider-bar" hidden>
-                        <label for="chat-provider">Assistant</label>
-                        <select id="chat-provider">
-                            <option value="codex">Codex</option>
-                            <option value="claude">Claude</option>
-                            <option value="copilot">Copilot Studio</option>
-                        </select>
-                        <details id="provider-settings">
-                            <summary>AI connections</summary>
-                            <div id="provider-scope-control" class="settings-scope" hidden>
-                                <label for="provider-scope">Manage connections for</label>
-                                <select id="provider-scope">
-                                    <option value="personal">My profile</option>
-                                    <option value="global">Shared workspace</option>
-                                </select>
-                            </div>
-                            <p id="provider-scope-note">
-                                Private connections belong to you. Approved shared connections can be used without
-                                revealing their credentials.
-                            </p>
-                            <p>
-                                Your account supplies the replies. Conversations stay with the provider selected when
-                                they were created.
-                            </p>
-                            <p><a href="#help-start">Help with getting started</a></p>
-                            <div class="provider-connection">
-                                <strong>Codex</strong> <span id="codex-status" role="status"></span>
-                                <div id="codex-shared-key-field" class="connection-field" hidden>
-                                    <label for="codex-shared-key">OpenAI project API key</label>
-                                    <input id="codex-shared-key" type="password" autocomplete="off" maxlength="512" />
-                                    <small
-                                        >Shared Codex uses API billing. Personal ChatGPT sign-in stays private.</small
-                                    >
-                                </div>
-                                <button id="connect-codex" type="button">Connect Codex</button>
-                                <button id="disconnect-codex" type="button" hidden>Disconnect Codex</button>
-                                <p id="codex-device" hidden>
-                                    Open
-                                    <a id="codex-verification" target="_blank" rel="noopener noreferrer"
-                                        >Codex sign-in</a
-                                    >
-                                    and enter <strong id="codex-code"></strong>. Complete sign-in in that window.
-                                </p>
-                            </div>
-                            <form id="claude-connection" class="provider-connection">
-                                <strong>Claude</strong> <span id="claude-status" role="status"></span>
-                                <p>
-                                    Use your Anthropic API key. API usage is billed separately from a Claude
-                                    subscription.
-                                </p>
-                                <div class="connection-field">
-                                    <label for="claude-key">Anthropic API key</label>
-                                    <input
-                                        id="claude-key"
-                                        type="password"
-                                        autocomplete="off"
-                                        maxlength="512"
-                                        spellcheck="false"
-                                    />
-                                </div>
-                                <button id="connect-claude" type="submit">Connect Claude</button>
-                                <button id="disconnect-claude" type="button" hidden>Disconnect Claude</button>
-                            </form>
-                            <form id="copilot-connection" class="provider-connection">
-                                <strong>Copilot Studio</strong> <span id="copilot-status" role="status"></span>
-                                <p>
-                                    Use a published organisation agent in this browser. Your Microsoft connection
-                                    belongs to your profile.
-                                </p>
-                                <p><a href="#help-copilot-browser">Copilot Studio browser setup</a></p>
-                                <div class="connection-field">
-                                    <label for="copilot-tenant">Microsoft tenant ID</label>
-                                    <input
-                                        id="copilot-tenant"
-                                        required
-                                        maxlength="36"
-                                        autocomplete="off"
-                                        spellcheck="false"
-                                    />
-                                </div>
-                                <div class="connection-field">
-                                    <label for="copilot-client">Application (client) ID</label>
-                                    <input
-                                        id="copilot-client"
-                                        required
-                                        maxlength="36"
-                                        autocomplete="off"
-                                        spellcheck="false"
-                                    />
-                                </div>
-                                <div class="connection-field">
-                                    <label for="copilot-environment">Copilot Studio environment ID</label>
-                                    <input
-                                        id="copilot-environment"
-                                        required
-                                        maxlength="44"
-                                        autocomplete="off"
-                                        spellcheck="false"
-                                    />
-                                </div>
-                                <div class="connection-field">
-                                    <label for="copilot-schema">Agent schema name</label>
-                                    <input
-                                        id="copilot-schema"
-                                        required
-                                        maxlength="200"
-                                        autocomplete="off"
-                                        spellcheck="false"
-                                    />
-                                </div>
-                                <button id="connect-copilot" type="submit">Connect Copilot Studio</button>
-                                <button id="disconnect-copilot" type="button" hidden>Disconnect Copilot Studio</button>
-                                <button id="test-copilot" type="button" hidden>Test workspace tools</button>
-                                <p id="copilot-test-status" role="status"></p>
-                                <p id="copilot-device" hidden>
-                                    Open
-                                    <a id="copilot-verification" target="_blank" rel="noopener noreferrer"
-                                        >Microsoft sign-in</a
-                                    >
-                                    and enter <strong id="copilot-code"></strong>. After sign-in, we check access to
-                                    your published agent.
-                                </p>
-                            </form>
-                        </details>
-                        <details id="personal-settings">
-                            <summary>Sources and repositories</summary>
-                            <div id="repository-scope-control" class="settings-scope" hidden>
-                                <label for="repository-scope">Save this connection for</label>
-                                <select id="repository-scope">
-                                    <option value="personal">My profile</option>
-                                    <option value="global">Shared workspace</option>
-                                </select>
-                            </div>
-                            <p>
-                                Personal connections are available only to your profile. Enterprise CKMs stay available
-                                to everyone.
-                            </p>
-                            <p><a href="#help-connections">Help with sources and repositories</a></p>
-                            <div id="enterprise-ckm-status" hidden>
-                                <p>
-                                    Enterprise CKMs are temporarily unavailable. Your personal connections are still
-                                    available.
-                                </p>
-                                <button id="retry-enterprise-ckms" type="button">Retry CKM sources</button>
-                            </div>
-                            <div id="connection-list" role="list" aria-label="Available connections"></div>
-                            <form id="personal-connection" class="personal-form">
-                                <label for="connection-kind">Connection type</label>
-                                <select id="connection-kind">
-                                    <option value="ckm">CKM</option>
-                                    <option value="github">GitHub repository</option>
-                                    <option value="gitlab">GitLab repository</option>
-                                </select>
-                                <label for="connection-label">Connection name</label
-                                ><input id="connection-label" maxlength="80" required />
-                                <label for="connection-url">HTTPS URL</label
-                                ><input
-                                    id="connection-url"
-                                    type="url"
-                                    placeholder="https://models.example.org/ckm/rest/"
-                                    required
-                                />
-                                <div id="repository-fields" hidden>
-                                    <label for="connection-branch">Target branch</label
-                                    ><input id="connection-branch" value="main" maxlength="200" />
-                                </div>
-                                <label for="connection-token">Personal access token (optional for public reads)</label
-                                ><input id="connection-token" type="password" autocomplete="off" maxlength="2000" />
-                                <p>
-                                    CKMs use an optional bearer token. Repository saves need a token with access to the
-                                    chosen repository and branch. For GitHub, use a fine-grained token for your chosen
-                                    repository with
-                                    <strong>Contents: Read and write</strong>. Public reads need no token.
-                                </p>
-                                <button type="submit">Save connection</button>
-                            </form>
-                        </details>
-                        <div id="save-destination-settings" class="destination-control">
-                            <div class="destination-repository">
-                                <label for="save-destination">Save artifacts to</label>
-                                <select id="save-destination">
-                                    <option value="">Enterprise repository</option>
-                                </select>
-                            </div>
-                            <div id="repository-folder-control" hidden>
-                                <div class="folder-label">
-                                    <label for="repository-folder">Repository folder</label>
-                                    <button id="use-project-folder" type="button" hidden>Use project folder</button>
-                                </div>
-                                <input
-                                    id="repository-folder"
-                                    maxlength="200"
-                                    placeholder="Repository root"
-                                    autocomplete="off"
-                                />
-                            </div>
-                            <button id="save-repository-selection" type="button" disabled>
-                                Save repository selection
-                            </button>
-                            <p id="save-destination-status" role="status" aria-live="polite"></p>
-                            <p id="repository-token-status" hidden></p>
-                        </div>
+                    <div class="settings-tabs" role="tablist" aria-label="Workspace settings sections">
+                        <button
+                            id="settings-tab-providers"
+                            type="button"
+                            role="tab"
+                            aria-selected="true"
+                            aria-controls="settings-panel-providers"
+                        >
+                            AI providers
+                        </button>
+                        <button
+                            id="settings-tab-sources"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="settings-panel-sources"
+                            tabindex="-1"
+                        >
+                            Sources &amp; repositories
+                        </button>
+                        <button
+                            id="settings-tab-cdr"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="settings-panel-cdr"
+                            tabindex="-1"
+                        >
+                            CDR connections
+                        </button>
+                        <button
+                            id="settings-tab-context"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="settings-panel-context"
+                            tabindex="-1"
+                        >
+                            Task context
+                        </button>
                     </div>
-                    <details id="cdr-settings">
-                        <summary>CDR Connections</summary>
-                        <p>
-                            Connect the servers you want to query. Connections are private to your account. Credentials
-                            are encrypted and are never sent to your assistant.
-                        </p>
-                        <p id="cdr-settings-status" role="status" aria-live="polite"></p>
-                        <div id="cdr-connection-list"></div>
-                        <button id="cdr-new" type="button">Add CDR connection</button>
-                        <form id="cdr-form" hidden>
-                            <h3 id="cdr-form-title">New connection</h3>
-                            <div class="cdr-fields">
-                                <label
-                                    >Display name<input
-                                        id="cdr-name"
-                                        required
-                                        maxlength="100"
-                                        placeholder="Development server"
-                                /></label>
-                                <label>Server type<input id="cdr-vendor" maxlength="100" value="openEHR REST" /></label>
-                                <label class="wide"
-                                    >Base URL<input
-                                        id="cdr-baseUrl"
-                                        type="url"
-                                        required
-                                        placeholder="https://cdr.example.org"
-                                /></label>
-                                <label
-                                    >Authentication<select id="cdr-auth">
-                                        <option value="none">No authentication</option>
-                                        <option value="basic">Username and password</option>
-                                        <option value="bearer">Bearer token</option>
-                                        <option value="api_key">API key</option>
-                                        <option value="oauth2">OAuth client credentials</option>
-                                    </select></label
-                                >
-                                <label
-                                    >Timeout (seconds)<input
-                                        id="cdr-timeout"
-                                        type="number"
-                                        min="1"
-                                        max="120"
-                                        value="60"
-                                        required
-                                /></label>
-                                <label data-cdr-auth="basic"
-                                    >Username<input id="cdr-username" autocomplete="off"
-                                /></label>
-                                <label data-cdr-auth="basic"
-                                    >Password<input id="cdr-password" type="password" autocomplete="new-password"
-                                /></label>
-                                <label data-cdr-auth="bearer"
-                                    >Bearer token<input id="cdr-token" type="password" autocomplete="new-password"
-                                /></label>
-                                <label data-cdr-auth="api_key"
-                                    >CDR API key header<input id="cdr-apiKeyHeader" placeholder="X-API-Key"
-                                /></label>
-                                <label data-cdr-auth="api_key"
-                                    >API key<input id="cdr-apiKey" type="password" autocomplete="new-password"
-                                /></label>
-                                <label data-cdr-auth="oauth2"
-                                    >Token endpoint<input id="cdr-tokenUrl" type="url"
-                                /></label>
-                                <label data-cdr-auth="oauth2"
-                                    >Client ID<input id="cdr-clientId" autocomplete="off"
-                                /></label>
-                                <label data-cdr-auth="oauth2"
-                                    >Client secret<input
-                                        id="cdr-clientSecret"
-                                        type="password"
-                                        autocomplete="new-password"
-                                /></label>
-                                <label data-cdr-auth="oauth2">Scopes<input id="cdr-scope" /></label>
-                            </div>
-                            <p>When editing a connection, leave secret fields blank to keep its saved credentials.</p>
-                            <details>
-                                <summary>Endpoints, tenant and TLS</summary>
-                                <div class="cdr-fields">
-                                    <label class="wide"
-                                        >openEHR API URL<input
-                                            id="cdr-apiUrl"
-                                            type="url"
-                                            placeholder="Base URL + /openehr/v1"
-                                    /></label>
-                                    <label class="wide"
-                                        >AQL endpoint<input
-                                            id="cdr-queryUrl"
-                                            type="url"
-                                            placeholder="openEHR API URL + /query/aql"
-                                    /></label>
-                                    <label>Tenant identifier<input id="cdr-tenant" /></label
-                                    ><label
-                                        >Tenant header<input id="cdr-tenantHeader" placeholder="X-Tenant-ID"
-                                    /></label>
-                                    <label class="wide"
-                                        >Additional headers (JSON)<textarea
-                                            id="cdr-headers"
-                                            rows="3"
-                                            placeholder='{"X-Environment": "sandbox"}'
+                    <div id="provider-bar" class="provider-bar" hidden>
+                        <section
+                            id="settings-panel-providers"
+                            class="settings-panel"
+                            role="tabpanel"
+                            aria-labelledby="settings-tab-providers"
+                        >
+                            <label for="chat-provider">Assistant</label>
+                            <select id="chat-provider">
+                                <option value="codex">Codex</option>
+                                <option value="claude">Claude</option>
+                                <option value="copilot">Copilot Studio</option>
+                            </select>
+                            <details id="provider-settings">
+                                <summary>AI connections</summary>
+                                <div id="provider-scope-control" class="settings-scope" hidden>
+                                    <label for="provider-scope">Manage connections for</label>
+                                    <select id="provider-scope">
+                                        <option value="personal">My profile</option>
+                                        <option value="global">Shared workspace</option>
+                                    </select>
+                                </div>
+                                <p id="provider-scope-note">
+                                    Private connections belong to you. Approved shared connections can be used without
+                                    revealing their credentials.
+                                </p>
+                                <p>
+                                    Your account supplies the replies. Conversations stay with the provider selected
+                                    when they were created.
+                                </p>
+                                <p><a href="#help-start">Help with getting started</a></p>
+                                <div class="provider-connection">
+                                    <strong>Codex</strong> <span id="codex-status" role="status"></span>
+                                    <div id="codex-shared-key-field" class="connection-field" hidden>
+                                        <label for="codex-shared-key">OpenAI project API key</label>
+                                        <input
+                                            id="codex-shared-key"
+                                            type="password"
+                                            autocomplete="off"
+                                            maxlength="512"
+                                        />
+                                        <small
+                                            >Shared Codex uses API billing. Personal ChatGPT sign-in stays
+                                            private.</small
+                                        >
+                                    </div>
+                                    <button id="connect-codex" type="button">Connect Codex</button>
+                                    <button id="disconnect-codex" type="button" hidden>Disconnect Codex</button>
+                                    <p id="codex-device" hidden>
+                                        Open
+                                        <a id="codex-verification" target="_blank" rel="noopener noreferrer"
+                                            >Codex sign-in</a
+                                        >
+                                        and enter <strong id="codex-code"></strong>. Complete sign-in in that window.
+                                    </p>
+                                </div>
+                                <form id="claude-connection" class="provider-connection">
+                                    <strong>Claude</strong> <span id="claude-status" role="status"></span>
+                                    <p>
+                                        Use your Anthropic API key. API usage is billed separately from a Claude
+                                        subscription.
+                                    </p>
+                                    <div class="connection-field">
+                                        <label for="claude-key">Anthropic API key</label>
+                                        <input
+                                            id="claude-key"
+                                            type="password"
+                                            autocomplete="off"
+                                            maxlength="512"
                                             spellcheck="false"
-                                        ></textarea>
-                                    </label>
-                                    <label class="wide"
-                                        >Trusted CA certificate (PEM)<textarea
-                                            id="cdr-caCertificate"
-                                            rows="3"
+                                        />
+                                    </div>
+                                    <button id="connect-claude" type="submit">Connect Claude</button>
+                                    <button id="disconnect-claude" type="button" hidden>Disconnect Claude</button>
+                                </form>
+                                <form id="copilot-connection" class="provider-connection">
+                                    <strong>Copilot Studio</strong> <span id="copilot-status" role="status"></span>
+                                    <p>
+                                        Use a published organisation agent in this browser. Your Microsoft connection
+                                        belongs to your profile.
+                                    </p>
+                                    <p><a href="#help-copilot-browser">Copilot Studio browser setup</a></p>
+                                    <div class="connection-field">
+                                        <label for="copilot-tenant">Microsoft tenant ID</label>
+                                        <input
+                                            id="copilot-tenant"
+                                            required
+                                            maxlength="36"
+                                            autocomplete="off"
                                             spellcheck="false"
-                                            placeholder="Leave blank to use the system trust store"
-                                        ></textarea>
-                                    </label>
+                                        />
+                                    </div>
+                                    <div class="connection-field">
+                                        <label for="copilot-client">Application (client) ID</label>
+                                        <input
+                                            id="copilot-client"
+                                            required
+                                            maxlength="36"
+                                            autocomplete="off"
+                                            spellcheck="false"
+                                        />
+                                    </div>
+                                    <div class="connection-field">
+                                        <label for="copilot-environment">Copilot Studio environment ID</label>
+                                        <input
+                                            id="copilot-environment"
+                                            required
+                                            maxlength="44"
+                                            autocomplete="off"
+                                            spellcheck="false"
+                                        />
+                                    </div>
+                                    <div class="connection-field">
+                                        <label for="copilot-schema">Agent schema name</label>
+                                        <input
+                                            id="copilot-schema"
+                                            required
+                                            maxlength="200"
+                                            autocomplete="off"
+                                            spellcheck="false"
+                                        />
+                                    </div>
+                                    <button id="connect-copilot" type="submit">Connect Copilot Studio</button>
+                                    <button id="disconnect-copilot" type="button" hidden>
+                                        Disconnect Copilot Studio
+                                    </button>
+                                    <button id="test-copilot" type="button" hidden>Test workspace tools</button>
+                                    <p id="copilot-test-status" role="status"></p>
+                                    <p id="copilot-device" hidden>
+                                        Open
+                                        <a id="copilot-verification" target="_blank" rel="noopener noreferrer"
+                                            >Microsoft sign-in</a
+                                        >
+                                        and enter <strong id="copilot-code"></strong>. After sign-in, we check access to
+                                        your published agent.
+                                    </p>
+                                </form>
+                            </details>
+                        </section>
+                        <section
+                            id="settings-panel-sources"
+                            class="settings-panel"
+                            role="tabpanel"
+                            aria-labelledby="settings-tab-sources"
+                            hidden
+                        >
+                            <details id="personal-settings">
+                                <summary>Sources and repositories</summary>
+                                <div id="repository-scope-control" class="settings-scope" hidden>
+                                    <label for="repository-scope">Save this connection for</label>
+                                    <select id="repository-scope">
+                                        <option value="personal">My profile</option>
+                                        <option value="global">Shared workspace</option>
+                                    </select>
                                 </div>
                                 <p>
-                                    TLS verification stays enabled. Leave additional headers and the certificate blank
-                                    to keep saved values when editing.
+                                    Personal connections are available only to your profile. Enterprise CKMs stay
+                                    available to everyone. Add multiple CKM sources and Git repositories here. CKMs
+                                    remain available together; choose a repository and folder below when you want to
+                                    save artifacts.
                                 </p>
+                                <p><a href="#help-connections">Help with sources and repositories</a></p>
+                                <div id="enterprise-ckm-status" hidden>
+                                    <p>
+                                        Enterprise CKMs are temporarily unavailable. Your personal connections are still
+                                        available.
+                                    </p>
+                                    <button id="retry-enterprise-ckms" type="button">Retry CKM sources</button>
+                                </div>
+                                <div class="settings-actions">
+                                    <button id="add-ckm" type="button">+ Add CKM</button>
+                                    <button id="add-git-repository" type="button">+ Add Git repository</button>
+                                </div>
+                                <p id="ckm-source-count" role="status" aria-live="polite"></p>
+                                <div id="connection-list" role="list" aria-label="Available connections"></div>
+                                <form id="personal-connection" class="personal-form">
+                                    <label for="connection-kind">Connection type</label>
+                                    <select id="connection-kind">
+                                        <option value="ckm">CKM</option>
+                                        <option value="github">GitHub repository</option>
+                                        <option value="gitlab">GitLab repository</option>
+                                    </select>
+                                    <label for="connection-label">Connection name</label
+                                    ><input id="connection-label" maxlength="80" required />
+                                    <label for="connection-url">HTTPS URL</label
+                                    ><input
+                                        id="connection-url"
+                                        type="url"
+                                        placeholder="https://models.example.org/ckm/rest/"
+                                        required
+                                    />
+                                    <div id="repository-fields" hidden>
+                                        <label for="connection-branch">Target branch</label
+                                        ><input id="connection-branch" value="main" maxlength="200" />
+                                    </div>
+                                    <label for="connection-token"
+                                        >Personal access token (optional for public reads)</label
+                                    ><input id="connection-token" type="password" autocomplete="off" maxlength="2000" />
+                                    <p>
+                                        CKMs use an optional bearer token. Repository saves need a token with access to
+                                        the chosen repository and branch. For GitHub, use a fine-grained token for your
+                                        chosen repository with
+                                        <strong>Contents: Read and write</strong>. Public reads need no token.
+                                    </p>
+                                    <button type="submit">Save connection</button>
+                                </form>
                             </details>
-                            <label class="aql-check"
-                                ><input id="cdr-enabled" type="checkbox" checked />Connection enabled</label
-                            >
-                            <div class="aql-actions">
-                                <button type="submit" id="cdr-save">Save connection</button
-                                ><button id="cdr-form-cancel" type="button">Cancel</button>
+                            <div id="save-destination-settings" class="destination-control">
+                                <div class="destination-repository">
+                                    <label for="save-destination">Save artifacts to</label>
+                                    <select id="save-destination">
+                                        <option value="">Enterprise repository</option>
+                                    </select>
+                                </div>
+                                <div id="repository-folder-control" hidden>
+                                    <div class="folder-label">
+                                        <label for="repository-folder">Repository folder</label>
+                                        <button id="use-project-folder" type="button" hidden>Use project folder</button>
+                                    </div>
+                                    <input
+                                        id="repository-folder"
+                                        maxlength="200"
+                                        placeholder="Repository root"
+                                        autocomplete="off"
+                                    />
+                                </div>
+                                <button id="save-repository-selection" type="button" disabled>
+                                    Save repository selection
+                                </button>
+                                <p id="save-destination-status" role="status" aria-live="polite"></p>
+                                <p id="repository-token-status" hidden></p>
                             </div>
-                        </form>
-                    </details>
+                        </section>
+                    </div>
+                    <section
+                        id="settings-panel-cdr"
+                        class="settings-panel"
+                        role="tabpanel"
+                        aria-labelledby="settings-tab-cdr"
+                        hidden
+                    >
+                        <details id="cdr-settings">
+                            <summary>CDR Connections</summary>
+                            <p>
+                                Connect the servers you want to query. Connections are private to your account.
+                                Credentials are encrypted and are never sent to your assistant.
+                            </p>
+                            <p id="cdr-settings-status" role="status" aria-live="polite"></p>
+                            <div id="cdr-connection-list"></div>
+                            <button id="cdr-new" type="button">Add CDR connection</button>
+                            <form id="cdr-form" hidden>
+                                <h3 id="cdr-form-title">New connection</h3>
+                                <div class="cdr-fields">
+                                    <label
+                                        >Display name<input
+                                            id="cdr-name"
+                                            required
+                                            maxlength="100"
+                                            placeholder="Development server"
+                                    /></label>
+                                    <label
+                                        >Server type<input id="cdr-vendor" maxlength="100" value="openEHR REST"
+                                    /></label>
+                                    <label class="wide"
+                                        >Base URL<input
+                                            id="cdr-baseUrl"
+                                            type="url"
+                                            required
+                                            placeholder="https://cdr.example.org"
+                                    /></label>
+                                    <label
+                                        >Authentication<select id="cdr-auth">
+                                            <option value="none">No authentication</option>
+                                            <option value="basic">Username and password</option>
+                                            <option value="bearer">Bearer token</option>
+                                            <option value="api_key">API key</option>
+                                            <option value="oauth2">OAuth client credentials</option>
+                                        </select></label
+                                    >
+                                    <label
+                                        >Timeout (seconds)<input
+                                            id="cdr-timeout"
+                                            type="number"
+                                            min="1"
+                                            max="120"
+                                            value="60"
+                                            required
+                                    /></label>
+                                    <label data-cdr-auth="basic"
+                                        >Username<input id="cdr-username" autocomplete="off"
+                                    /></label>
+                                    <label data-cdr-auth="basic"
+                                        >Password<input id="cdr-password" type="password" autocomplete="new-password"
+                                    /></label>
+                                    <label data-cdr-auth="bearer"
+                                        >Bearer token<input id="cdr-token" type="password" autocomplete="new-password"
+                                    /></label>
+                                    <label data-cdr-auth="api_key"
+                                        >CDR API key header<input id="cdr-apiKeyHeader" placeholder="X-API-Key"
+                                    /></label>
+                                    <label data-cdr-auth="api_key"
+                                        >API key<input id="cdr-apiKey" type="password" autocomplete="new-password"
+                                    /></label>
+                                    <label data-cdr-auth="oauth2"
+                                        >Token endpoint<input id="cdr-tokenUrl" type="url"
+                                    /></label>
+                                    <label data-cdr-auth="oauth2"
+                                        >Client ID<input id="cdr-clientId" autocomplete="off"
+                                    /></label>
+                                    <label data-cdr-auth="oauth2"
+                                        >Client secret<input
+                                            id="cdr-clientSecret"
+                                            type="password"
+                                            autocomplete="new-password"
+                                    /></label>
+                                    <label data-cdr-auth="oauth2">Scopes<input id="cdr-scope" /></label>
+                                </div>
+                                <p>
+                                    When editing a connection, leave secret fields blank to keep its saved credentials.
+                                </p>
+                                <details>
+                                    <summary>Endpoints, tenant and TLS</summary>
+                                    <div class="cdr-fields">
+                                        <label class="wide"
+                                            >openEHR API URL<input
+                                                id="cdr-apiUrl"
+                                                type="url"
+                                                placeholder="Base URL + /openehr/v1"
+                                        /></label>
+                                        <label class="wide"
+                                            >AQL endpoint<input
+                                                id="cdr-queryUrl"
+                                                type="url"
+                                                placeholder="openEHR API URL + /query/aql"
+                                        /></label>
+                                        <label>Tenant identifier<input id="cdr-tenant" /></label
+                                        ><label
+                                            >Tenant header<input id="cdr-tenantHeader" placeholder="X-Tenant-ID"
+                                        /></label>
+                                        <label class="wide"
+                                            >Additional headers (JSON)<textarea
+                                                id="cdr-headers"
+                                                rows="3"
+                                                placeholder='{"X-Environment": "sandbox"}'
+                                                spellcheck="false"
+                                            ></textarea>
+                                        </label>
+                                        <label class="wide"
+                                            >Trusted CA certificate (PEM)<textarea
+                                                id="cdr-caCertificate"
+                                                rows="3"
+                                                spellcheck="false"
+                                                placeholder="Leave blank to use the system trust store"
+                                            ></textarea>
+                                        </label>
+                                    </div>
+                                    <p>
+                                        TLS verification stays enabled. Leave additional headers and the certificate
+                                        blank to keep saved values when editing.
+                                    </p>
+                                </details>
+                                <label class="aql-check"
+                                    ><input id="cdr-enabled" type="checkbox" checked />Connection enabled</label
+                                >
+                                <div class="aql-actions">
+                                    <button type="submit" id="cdr-save">Save connection</button
+                                    ><button id="cdr-form-cancel" type="button">Cancel</button>
+                                </div>
+                            </form>
+                        </details>
+                    </section>
+                    <section
+                        id="settings-panel-context"
+                        class="settings-panel"
+                        role="tabpanel"
+                        aria-labelledby="settings-tab-context"
+                        hidden
+                    >
+                        <h3>Context for your next message</h3>
+                        <p>
+                            Continue the current task, start fresh from saved progress, or request an independent
+                            review. This choice applies to your next message.
+                        </p>
+                        <label for="task-context-mode">Context for next message</label>
+                        <select id="task-context-mode">
+                            <option value="auto">Continue this task</option>
+                            <option value="fresh">Start a fresh task</option>
+                            <option value="independent">Independent review</option>
+                        </select>
+                        <p>
+                            Your project instructions and saved artifacts remain available. A fresh task does not delete
+                            your work.
+                        </p>
+                    </section>
                 </dialog>
                 <dialog id="share-dialog" aria-labelledby="share-title">
                     <h2 id="share-title">Share a conversation snapshot</h2>
@@ -1030,12 +1137,6 @@
                                 </button>
                             </div>
                             <p id="upload-status" class="upload-status" role="status" aria-live="polite"></p>
-                            <label for="task-context-mode">Context for next message</label>
-                            <select id="task-context-mode">
-                                <option value="auto">Continue this task</option>
-                                <option value="fresh">Start a fresh task</option>
-                                <option value="independent">Independent review</option>
-                            </select>
                         </form>
                         <p class="disclaimer">
                             Add files with +, drop files here, or paste an image. PNG, JPG, PDF, spreadsheets and more
@@ -1668,15 +1769,18 @@ LIMIT 100</textarea
                         <h2 id="help-connections" tabindex="-1">3. Add sources and repositories</h2>
                         <p>
                             Open the <strong>Chat settings</strong> gear, then
-                            <strong>My sources and repositories</strong>. Give each connection a name you recognise.
-                            Your personal connections are available only to your profile.
+                            <strong>Sources and repositories</strong>. Give each connection a name you recognise. Your
+                            personal connections are available only to your profile.
                         </p>
                         <h3>Add a CKM</h3>
                         <p>
-                            A CKM is a library of reusable archetypes and templates. Choose <strong>CKM</strong>, enter
+                            A CKM is a library of reusable archetypes and templates. In
+                            <strong>Sources &amp; repositories</strong>, select <strong>+ Add CKM</strong>, then enter
                             its HTTPS service address, and select <strong>Save connection</strong>. Ask the CKM owner
                             for the service address and an access token if required. If your organisation already
-                            provides the same CKM, it stays available and no duplicate is added.
+                            provides the same CKM, it stays available and no duplicate is added. You can configure up to
+                            five CKM sources, including managed defaults. Use <strong>Remove CKM</strong> beside a
+                            custom source to disconnect it.
                         </p>
                         <h3>Add your Git repository</h3>
                         <ol>

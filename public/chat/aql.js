@@ -100,6 +100,7 @@ async function workspaceFetch(path, input) {
 }
 function settings() {
     if (!$("chat-settings-dialog").open) $("chat-settings-dialog").showModal();
+    $("settings-tab-cdr").click();
     $("cdr-settings").open = true;
     $("cdr-settings").scrollIntoView({ block: "start" });
     safely(refreshConnections, true);

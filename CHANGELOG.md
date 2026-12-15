@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Organise workspace settings into tabs with explicit CKM and Git connection controls.
+
+- Allow primary-language template builds with explicit translation warnings and recoverable chat diagnostics.
+
 - Replace the PHP application runtime with ASP.NET Core while retaining the assistant MCP contract.
 
 - Correct legacy template constraints and add reproducible generated-OPT conformance checks.

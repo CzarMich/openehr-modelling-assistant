@@ -4,6 +4,10 @@ Open the deployment's main URL to use a single workspace with **Chat**, **Models
 
 The interface uses an openEHR blue, white and slate palette with system sans-serif typography, responsive layouts, visible keyboard focus, labelled forms and status messages. Tabs support arrow keys, Home and End, skipping unavailable tabs; the skip link goes directly to the workspace. Mobile navigation keeps the tabs accessible. Motion respects the browser's reduced-motion preference.
 
+## Workspace settings
+
+The settings dialog separates **AI providers**, **Sources & repositories**, **CDR connections** and **Task context** into keyboard-accessible tabs. Switching tabs preserves entered form values without saving them. **+ Add CKM** adds a named source; **Remove CKM** disconnects a custom source. The five-source limit includes managed defaults and never removes existing connections. **+ Add Git repository** opens the GitHub/GitLab connection form. Select a connected repository and folder under **Save artifacts to**, then press **Save repository selection** to activate it. Managed sources remain under administrator control.
+
 ## Built-in user guide
 
 **Help** and **User guide** open the same guide inside the workspace, including before sign-in. Plain-language steps cover getting started, document uploads and extraction limits, personal CKMs and Git repositories, confirmed saves, model review, sharing and common problems. Contextual links beside connections, uploads and sharing open the relevant topic. Topic links such as `/chat/#help-files` can be bookmarked; switching to Help preserves the current conversation and unsent message. Users do not need GitHub to read the guide.

@@ -64,14 +64,14 @@ async function send(page, message) {
 }
 async function addRepository(page) {
     await settings(page);
-    await page.locator("#personal-settings > summary").click();
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Connection type").selectOption("github");
     await page.getByLabel("Connection name", { exact: true }).fill("My models");
     await page.getByLabel("HTTPS URL", { exact: true }).fill("https://github.com/example/personal-models");
     await page.getByRole("button", { name: "Save connection", exact: true }).click();
     await expect(page.getByRole("button", { name: "Remove My models" })).toBeVisible();
     await settings(page);
-    await page.locator("#personal-settings > summary").click();
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
 }
 
 test("Copilot Studio can be connected, checked and selected from the browser with in-app setup help", async ({
@@ -111,7 +111,7 @@ test("Copilot Studio can be connected, checked and selected from the browser wit
     );
     await login(page);
     await settings(page);
-    await page.locator("#provider-settings > summary").click();
+    await page.getByRole("tab", { name: "AI providers", exact: true }).click();
     await page.locator("#chat-provider").selectOption("copilot");
     await page.locator("#copilot-tenant").fill("11111111-1111-1111-1111-111111111111");
     await page.locator("#copilot-client").fill("22222222-2222-2222-2222-222222222222");
@@ -160,6 +160,7 @@ test("repository selection must finish saving before the assistant can receive a
         await route.continue();
     });
     await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Save artifacts to").selectOption({ label: "My models · main" });
     await settings(page, false);
     await page.getByRole("textbox", { name: "Message the modelling assistant" }).fill("inspect repository");
@@ -184,6 +185,7 @@ test("a new chat saves its repository with creation before uploading or sending"
     await login(page);
     await addRepository(page);
     await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Save artifacts to").selectOption({ label: "My models · main" });
     const repository = await page.getByLabel("Save artifacts to").inputValue();
     const created = page.waitForRequest(
@@ -214,6 +216,7 @@ test("a repository changed in another tab preserves the unsent instructions and 
     await login(page);
     await addRepository(page);
     await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Save artifacts to").selectOption({ label: "My models · main" });
     await page.getByRole("button", { name: "Save repository selection", exact: true }).click();
     await expect(page.locator("#save-destination-status")).toContainText("Active:");
@@ -244,7 +247,7 @@ test("a repository changed in another tab preserves the unsent instructions and 
 test("personal CKMs and repository destinations persist, while enterprise duplicates are ignored", async ({ page }) => {
     await login(page);
     await settings(page);
-    await page.locator("#personal-settings > summary").click();
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Connection name", { exact: true }).fill("Already provided");
     await page.getByLabel("HTTPS URL", { exact: true }).fill("https://ckm.example.org/ckm/rest/");
     await page.getByRole("button", { name: "Save connection", exact: true }).click();
@@ -257,8 +260,9 @@ test("personal CKMs and repository destinations persist, while enterprise duplic
     await page.getByRole("button", { name: "Save connection", exact: true }).click();
     await expect(page.getByRole("button", { name: "Remove Personal models" })).toBeVisible();
     await settings(page);
-    await page.locator("#personal-settings > summary").click();
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Save artifacts to").selectOption({ label: "Personal models · drafts" });
     await page.getByRole("button", { name: "Save repository selection", exact: true }).click();
     await expect(page.locator("#save-destination-status")).toContainText("Active:");
@@ -297,7 +301,7 @@ test("CKM discovery errors stay inside source settings and can be retried", asyn
     await expect(page.getByRole("alert")).toBeHidden();
     const settingsConnections = page.waitForResponse("**/api/connections");
     await settings(page);
-    await page.locator("#personal-settings > summary").click();
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await settingsConnections;
     await expect(page.locator("#enterprise-ckm-status")).toBeVisible();
     unavailable = false;
@@ -310,13 +314,14 @@ test("an existing repository can gain a token without losing its selected identi
     await login(page);
     await addRepository(page);
     await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Save artifacts to").selectOption({ label: "My models · main" });
     await page.getByRole("button", { name: "Save repository selection", exact: true }).click();
     await expect(page.locator("#save-destination-status")).toContainText("Active:");
     const repository = await page.getByLabel("Save artifacts to").inputValue();
     await expect(page.locator("#repository-token-status")).toContainText("Read-only");
     await settings(page);
-    await page.locator("#personal-settings > summary").click();
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByRole("button", { name: "Update access for My models", exact: true }).click();
     await page.getByLabel("Personal access token (optional for public reads)").fill("synthetic-browser-token");
     await page.getByRole("button", { name: "Save connection", exact: true }).click();
@@ -657,7 +662,7 @@ test("provider choice is retained per conversation and connection controls expla
     await expect(page.locator("#chat-provider")).toBeDisabled();
     await expect(page.locator("#chat-provider")).toHaveValue("claude");
     await settings(page);
-    await page.locator("#provider-settings > summary").click();
+    await page.getByRole("tab", { name: "AI providers", exact: true }).click();
     await expect(page.locator("#claude-connection")).toContainText("billed separately from a Claude subscription");
     await settings(page, false);
     await page.locator("#new-chat").click();
@@ -696,7 +701,7 @@ test("disconnected users connect a personal Claude key before chatting", async (
     await page.locator("#message").fill("List sources");
     await expect(page.locator("#send")).toBeDisabled();
     await settings(page);
-    await page.locator("#provider-settings > summary").click();
+    await page.getByRole("tab", { name: "AI providers", exact: true }).click();
     await page.locator("#claude-key").fill("sk-ant-browser-fixture");
     await page.locator("#connect-claude").click();
     await expect(page.locator("#claude-key")).toHaveValue("");
@@ -812,6 +817,7 @@ test("single-click decisions pause the assistant and persist the selected answer
     await expect(card).toBeVisible();
     expect(await page.locator("#thread").evaluate((node) => node.clientHeight)).toBeGreaterThan(180);
     await page.getByRole("button", { name: "Chat settings", exact: true }).click();
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await expect(page.getByLabel("Save artifacts to")).toBeVisible();
     await page.getByRole("button", { name: "Close settings", exact: true }).click();
     await expect(page.getByLabel("Save artifacts to")).toBeHidden();
@@ -1098,8 +1104,10 @@ test("project repository folders and saved destinations survive new chats and re
     await login(page);
     await addRepository(page);
     await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Save artifacts to").selectOption({ label: "My models · main" });
     await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Repository folder", { exact: true }).fill("AKI");
     await page.getByRole("button", { name: "Save repository selection", exact: true }).click();
     await expect(page.locator("#save-destination-status")).toContainText("AKI/");
@@ -1122,6 +1130,7 @@ test("project repository folders and saved destinations survive new chats and re
     await expect(dialog).toBeHidden();
     await expect(page.getByLabel("Repository folder", { exact: true })).toHaveValue("Renal-care");
     await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Repository folder", { exact: true }).fill("Renal/Reviewed");
     await expect(page.getByRole("button", { name: "Send message", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Save repository selection", exact: true }).click();
@@ -1129,6 +1138,7 @@ test("project repository folders and saved destinations survive new chats and re
     await page.locator("#new-chat").click();
     await expect(page.getByLabel("Repository folder", { exact: true })).toHaveValue("Renal/Reviewed");
     await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Repository folder", { exact: true }).fill("Temporary");
     await page.getByRole("button", { name: "Use project folder", exact: true }).click();
     await expect(page.getByLabel("Repository folder", { exact: true })).toHaveValue("Renal/Reviewed");
@@ -1166,8 +1176,12 @@ test("settings gear opens an accessible overlay and leaves the composer unobstru
         await gear.click();
         const overlay = page.getByRole("dialog", { name: "Workspace settings", exact: true });
         await expect(overlay).toBeVisible();
-        await expect(overlay.getByLabel("Save artifacts to")).toBeVisible();
+        await page.getByRole("tab", { name: "AI providers", exact: true }).click();
+        await expect(overlay.getByLabel("Save artifacts to")).toBeHidden();
         await expect(overlay.locator("#provider-settings > summary")).toBeVisible();
+        await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
+        await expect(overlay.getByLabel("Save artifacts to")).toBeVisible();
+        await expect(overlay.locator("#provider-settings > summary")).toBeHidden();
         await expect(overlay.locator("#personal-settings > summary")).toBeVisible();
         expect(await overlay.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
         await page.keyboard.press("Escape");
@@ -1182,7 +1196,9 @@ test("moving a chat previews artefact paths, requires confirmation and adopts th
 }) => {
     await login(page);
     await addRepository(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Save artifacts to").selectOption({ label: "My models · main" });
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Repository folder", { exact: true }).fill("Old");
     await page.getByRole("button", { name: "Save repository selection", exact: true }).click();
     await expect(page.locator("#save-destination-status")).toContainText("Old/");
@@ -1241,6 +1257,7 @@ test("saved artefacts expose current paths and exact-version links after reload 
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await login(page);
     await addRepository(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Save artifacts to").selectOption({ label: "My models · main" });
     await page.getByRole("button", { name: "Save repository selection", exact: true }).click();
     const repository = await page.getByLabel("Save artifacts to").inputValue();
@@ -1512,11 +1529,12 @@ test("repository settings show a specific write refusal and preserve selection w
     await addRepository(page);
     blocked = true;
     await settings(page);
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await page.getByLabel("Save artifacts to").selectOption({ label: "My models · main" });
     await page.getByRole("button", { name: "Save repository selection", exact: true }).click();
     const selected = await page.getByLabel("Save artifacts to").inputValue();
     await settings(page);
-    await page.locator("#personal-settings > summary").click();
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
     await expect(page.locator("#connection-list")).toContainText("Contents: Read and write");
     await page.getByRole("button", { name: "Update access for My models", exact: true }).click();
     await page.getByRole("button", { name: "Save connection", exact: true }).click();
@@ -1606,7 +1624,10 @@ test("stopped response offers a working continue control", async ({ page }) => {
 
 test("independent review selection reaches the task API and resets after the accepted message", async ({ page }) => {
     await login(page);
+    await settings(page);
+    await page.getByRole("tab", { name: "Task context", exact: true }).click();
     await page.getByLabel("Context for next message").selectOption("independent");
+    await settings(page, false);
     const request = page.waitForRequest(
         (request) => request.method() === "POST" && request.url().endsWith("/messages"),
     );
@@ -1797,4 +1818,50 @@ test("account overlay keeps the workspace clear and offers owner setup without l
     await expect(page.locator("#sign-in")).toBeFocused();
     await expect(page.locator("#bootstrap-password")).toHaveValue("");
     await expect(page.locator("#panel-help")).toBeVisible();
+});
+
+test("settings tabs support keyboard navigation and multiple CKMs can be added, removed and capped at five", async ({
+    page,
+}) => {
+    await login(page);
+    await settings(page);
+    const providers = page.getByRole("tab", { name: "AI providers", exact: true });
+    await providers.click();
+    await providers.focus();
+    await page.keyboard.press("ArrowRight");
+    const sources = page.getByRole("tab", { name: "Sources & repositories", exact: true });
+    await expect(sources).toBeFocused();
+    await expect(sources).toHaveAttribute("aria-selected", "true");
+    expect(await sources.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe(
+        await providers.evaluate((node) => getComputedStyle(node).backgroundColor),
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const name of ["AI providers", "Sources & repositories", "CDR connections", "Task context"])
+        await expect(page.getByRole("tab", { name, exact: true })).toBeInViewport();
+
+    await expect(page.locator("#ckm-source-count")).toContainText("1 of 5");
+    for (let i = 1; i <= 4; i++) {
+        await page.getByRole("button", { name: "+ Add CKM", exact: true }).click();
+        await expect(page.getByLabel("Connection type")).toHaveValue("ckm");
+        await page.getByLabel("Connection name", { exact: true }).fill("Extra CKM " + i);
+        await page.getByLabel("HTTPS URL", { exact: true }).fill(`https://ckm-${i}.example/ckm/rest`);
+        await page.getByRole("button", { name: "Save connection", exact: true }).click();
+        await expect(page.getByRole("button", { name: "Remove CKM Extra CKM " + i, exact: true })).toBeVisible();
+    }
+    await expect(page.locator("#ckm-source-count")).toContainText("5 of 5");
+    await expect(page.getByRole("button", { name: "+ Add CKM", exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "Remove CKM Extra CKM 2", exact: true }).click();
+    await expect(page.locator("#ckm-source-count")).toContainText("4 of 5");
+    await expect(page.getByRole("button", { name: "+ Add CKM", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Remove CKM Extra CKM 1", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "+ Add Git repository", exact: true }).click();
+    await expect(page.getByLabel("Connection type")).toHaveValue("github");
+    await page.getByLabel("Connection name", { exact: true }).fill("Unsaved Git draft");
+    await sources.focus();
+    await page.keyboard.press("End");
+    await expect(page.getByRole("tab", { name: "Task context", exact: true })).toBeFocused();
+    await page.getByRole("tab", { name: "Sources & repositories", exact: true }).click();
+    await expect(page.getByLabel("Connection name", { exact: true })).toHaveValue("Unsaved Git draft");
+    const { default: AxeBuilder } = await import("@axe-core/playwright");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

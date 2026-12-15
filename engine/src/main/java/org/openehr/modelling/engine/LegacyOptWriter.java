@@ -34,7 +34,7 @@ final class LegacyOptWriter {
     }
 
     Element root(LegacyArchetype source, String elementName) {
-        LegacyLanguageValidation.check(List.of(source), Set.of(language));
+        LegacyLanguageValidation.require(List.of(source), language);
         currentSource = source;
         references = new LegacyReferences(source);
         if (source.syntax().specialization_section() != null && !source.inherited())

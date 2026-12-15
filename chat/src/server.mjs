@@ -11,7 +11,7 @@ import { Providers } from "./providers.mjs";
 import { ReviewClient } from "./reviews.mjs";
 import { CdrClient, CDR_OPERATIONS } from "./cdr.mjs";
 import { readModels } from "./models.mjs";
-import { PersonalConnections } from "./personal-connections.mjs";
+import { PersonalConnections, CKM_SOURCE_LIMIT } from "./personal-connections.mjs";
 import { Checkpoints } from "./checkpoints.mjs";
 import { TemplatePackages } from "./template-packages.mjs";
 import { RepositoryModels } from "./repository-models.mjs";
@@ -607,6 +607,7 @@ export function createApplication(
                                 ? connections.list(GLOBAL_IDENTITY).map((item) => ({ ...item, scope: "global" }))
                                 : [],
                         enterpriseUnavailable,
+                        ckmSourceLimit: CKM_SOURCE_LIMIT,
                     });
                 } finally {
                     await mcp.close?.();

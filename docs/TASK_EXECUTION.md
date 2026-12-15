@@ -4,7 +4,7 @@ AI sessions are disposable. Repository artefacts, project instructions, decision
 
 ## Using bounded context
 
-In project settings, enter concise **Project instructions**, including requirement/decision-document paths and target standards. These instructions apply to new tasks in that project. In **Context for next message**, choose:
+In project settings, enter concise **Project instructions**, including requirement/decision-document paths and target standards. These instructions apply to new tasks in that project. In **Workspace settings → Task context → Context for next message**, choose:
 
 - **Continue this task**: retain a bounded set of complete recent turns when the task remains coherent.
 - **Start a fresh task**: rebuild context from current project state and relevant structured handoffs, without replaying the prior conversation.
@@ -21,6 +21,8 @@ The existing `model_traceability_*` graph is the enterprise requirements/decisio
 `ContextBuilder` prioritises current task/configuration and repository identity, then relevant artefact/source metadata, then recovery references and matching task handoffs. Complete user/assistant groups are retained within the history budget; strings and instructions are never silently cut. Material that does not fit remains tool-retrievable. An oversized critical input is rejected explicitly.
 
 `workspace_tools` searches a bounded tool catalogue or describes one schema. `workspace_call` dispatches that exact tool through the existing permissions, argument checks, confirmation and revision guards. Small isolated tool sets remain direct. All providers get the same selection mechanism. Exact duplicate MCP JSON text is removed; distinct warnings remain. Large outputs receive `workspace_result_read` references and lossless pages. Read all pages before using complete bytes; save templates by retained `draftId` whenever possible. References last for one execution and are inaccessible from another execution.
+
+A large result's first page also includes bounded validation diagnostics: primary-language status, exact source/code/language groups, missing fields and omitted-group counts. Full reports remain losslessly retrievable. Private checkpoint summaries expose the same diagnostics after restart, and follow-up tasks prioritise those summaries before ordinary attachment metadata. The assistant reads retained evidence before asking the user to supply a diagnostic already available in the workspace. A successful tool invocation remains distinct from failed native compilation or open translation findings. These summaries contain no model source bytes and do not grant approval or bypass independent-review isolation.
 
 Browser content-based validation, inspection and compilation tools also accept `draftId` instead of retranscribed `content`. The server supplies exact retained bytes and, where applicable, the pinned template dependencies when omitted. Conflicting supplied content is rejected. This keeps large artefact validation within the model's context budget without weakening deterministic checks; public MCP schemas remain unchanged.
 
