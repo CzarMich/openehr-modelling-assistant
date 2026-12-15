@@ -37,13 +37,17 @@ its separate `dev-openehr-fhir-modeller` hostname.
 
 ## Host setup and persistence
 
-The dedicated Dev runner has labels `self-hosted, Linux, X64, openehr-modelling-dev`. Only successfully validated current main reaches it. Its managed state is `/opt/hygeoniq/projects/openehr-modelling-assistant`; production uses `/opt/openehr-modelling-assistant`. Each host requires `config/deploy-environment` containing `development` or `production`, plus its existing protected `runtime.env`, browser `chat.env` and optional service/Git/storage keys. The workflow reuses `MODELLING_VPS_SSH_KEY` and pinned `MODELLING_VPS_KNOWN_HOSTS` for production. GHCR uses the short-lived workflow token in an isolated Docker configuration that is removed after delivery.
+The dedicated Dev runner has labels self-hosted, Linux, X64, openehr-modelling-dev. Only successfully validated current main reaches it. Its managed Compose state is /opt/hygeoniq/projects/openehr-modelling-assistant, with the existing openehr-modelling-dev project and volumes.
 
-Existing Compose project names and volumes are preserved: `openehr-modelling-dev` and `openehr-modelling-assistant`. Runtime environment, issuer, user accounts, repositories and PostgreSQL authority are not recreated. Existing SQLite-to-PostgreSQL cutover markers are respected. Read-only Git credentials and optional native-engine/CDR keys keep their original paths. Before updates, the script records running image IDs and Compose paths; on health or MCP-smoke failure it restores those images without rebuilding or deleting volumes.
+Production is the existing **openehr-modeller Kubernetes namespace on hygeoniq-prod**, reached through the VPS TLS gateway on port 19043. The VPS Compose stack under /opt/openehr-modelling-assistant is not the public production target. Do not switch its public proxy to that separate stack or copy its account/database state over production.
 
-Source archives, validated manifests, exact current revision and protocol-smoke evidence are retained under the managed state directory. GitHub uploads separate Dev and production evidence for 90 days. Run `scripts/watch-ci.sh <full revision>` after every push and resolve failures, including downstream delivery. The workflow can also be dispatched on main for recovery; its gate still requires a successful exact main validation.
+After Dev succeeds, the workflow compares its recorded image cohort with hosted build evidence, mirrors the four deployed component digests into the private openehr-modelling-assistant Harbor project without rebuilding, and updates platform-infrastructure/kubernetes/production/apps/openehr-modeller.yaml. The separate reviews image remains a published distribution component; production review APIs are in the application host. Argo CD reconciles this existing namespace. PostgreSQL, accounts, identity issuers, connector secrets, all five PVCs and UID/GID 82 are preserved. The application uses its packaged ASP.NET Core entrypoint and HTTP health probes; Caddy uses a non-secret versioned ConfigMap and HTTP upstream.
 
-Git credential mounts are selected by file existence, so private keys owned by the application user remain mounted even when the host runner cannot read their contents. A partially configured key/known_hosts pair stops deployment before changing containers. Key ownership and SSH permissions are preserved.
+Dedicated HARBOR_USERNAME/HARBOR_PASSWORD publish only this application's project. A separate pull-only robot is stored as modeller-release-pull; retain harbor-pull for unchanged dependencies and rollback. Rotate both robots before their 90-day expiry. PROD_CLUSTER_SSH_KEY and pinned PROD_CLUSTER_KNOWN_HOSTS provide verification from the Dev host; the dedicated SSH key is restricted to that source address. Credentials never enter Git or delivery evidence. The runner's existing infrastructure Git identity updates GitOps. Short-lived GHCR authorization and temporary SSH/registry files are removed after delivery.
+
+Production verification requires desired and running manifest digests, ready pods, no PHP executable/entrypoint, the exact public JavaScript SHA-256 from the selected revision, public readiness and authenticated read-only MCP/compiler checks. A successful unrelated Compose deployment cannot satisfy this gate or qualify a release. Retained evidence includes original GHCR images, mirrored Kubernetes images, allowed OCI platform digests, infrastructure revision and protocol/public verification results. Before the first runtime migration, take private consistent backups of PostgreSQL and persistent stores. Roll back through GitOps with the retained PVCs and credentials; never delete volumes.
+
+Run scripts/watch-ci.sh with the full revision after every push and resolve failures, including downstream delivery. The workflow can also be dispatched on main for recovery; its gate still requires successful exact main validation.
 
 ## Automatic releases
 
@@ -54,6 +58,8 @@ The release requires matching `VERSION`, main ancestry, an actual successful pro
 This automation concerns distributable application container and deployment packages. Clinical model exports and governed review/publication are independent user workflows.
 
 ## Verification
+
+The Kubernetes delivery checks exercise preserved storage and identity, immutable promotion and running OCI manifests.
 
 `python3 scripts/test-image-delivery.py` checks source mismatches, missing components, mutable/untrusted registry references, invalid deployment selectors and rendered Compose settings/volume names. CI runs these boundaries alongside the C# migration, browser and delivery checks; broader conformance remains separately qualified. Full delivery is complete only after both protected environments pass health and authenticated MCP smoke tests.
 

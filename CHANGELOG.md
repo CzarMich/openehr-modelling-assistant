@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Deploy the C# assistant to the existing public production namespace and verify its running images and public assets.
+
 - Use a shared artifact repository by default while preserving personal repository choices.
 
 - Organise workspace settings into tabs with explicit CKM and Git connection controls.

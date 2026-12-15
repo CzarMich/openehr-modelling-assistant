@@ -108,7 +108,7 @@ jobs:
   production:
     needs: [gate, images, development]
     if: needs.development.outputs.delivered == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, openehr-modelling-dev]
     timeout-minutes: 60
     permissions:
       contents: read
@@ -118,70 +118,57 @@ jobs:
       name: production
       url: https://openehr-modelling.sandbox.hygeoniq.com/chat/
     steps:
-      - name: Recheck current main before production
-        id: current
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REVISION: ${{ needs.gate.outputs.revision }}
-        run: |
-          if [[ $(gh api repos/CzarMich/openehr-modelling-assistant/commits/main --jq .sha) == "$REVISION" ]]; then
-            echo 'current=true' >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/checkout@v4
-        if: steps.current.outputs.current == 'true'
         with:
           ref: ${{ needs.gate.outputs.revision }}
           persist-credentials: false
       - uses: actions/download-artifact@v4
-        if: steps.current.outputs.current == 'true'
         with:
           pattern: delivery-image-*-${{ needs.gate.outputs.revision }}
-          path: ${{ runner.temp }}/delivery-images
+          path: ${{ runner.temp }}/promotion/images
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: development-delivery-${{ needs.gate.outputs.revision }}
+          path: ${{ runner.temp }}/promotion/dev-evidence
       - name: Promote the Dev-verified package digests
-        id: deploy
-        if: steps.current.outputs.current == 'true'
         env:
-          DEPLOY_KEY: ${{ secrets.MODELLING_VPS_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.MODELLING_VPS_KNOWN_HOSTS }}
+          GHCR_TOKEN: ${{ github.token }}
+          GHCR_USER: ${{ github.actor }}
+          HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+          HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+        run: bash scripts/promote-assistant-gitops.sh '${{ needs.gate.outputs.revision }}'
+      - name: Verify the production namespace and public revision
+        env:
+          SSH_KEY: ${{ secrets.PROD_CLUSTER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_CLUSTER_KNOWN_HOSTS }}
           REVISION: ${{ needs.gate.outputs.revision }}
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REGISTRY_USER: ${{ github.actor }}
         run: |
           set -euo pipefail
           umask 077
-          test -n "$DEPLOY_KEY" && test -n "$KNOWN_HOSTS"
-          install -d -m 700 "$RUNNER_TEMP/modelling-ssh"
-          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/modelling-ssh/key"
-          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/modelling-ssh/known_hosts"
-          ssh_options=(-i "$RUNNER_TEMP/modelling-ssh/key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/modelling-ssh/known_hosts" -o ConnectTimeout=20)
-          python3 scripts/delivery-images.py "$RUNNER_TEMP/delivery-images" "$REVISION" "$RUNNER_TEMP/deployment"
-          git archive --format=tar.gz --output="$RUNNER_TEMP/release.tar.gz" "$REVISION"
-          scp "${ssh_options[@]}" "$RUNNER_TEMP/release.tar.gz" "amcdr@82.165.59.171:/opt/openehr-modelling-assistant/incoming/$REVISION.tar.gz"
-          scp "${ssh_options[@]}" "$RUNNER_TEMP/deployment/images.json" "amcdr@82.165.59.171:/opt/openehr-modelling-assistant/incoming/$REVISION.json"
-          ssh "${ssh_options[@]}" amcdr@82.165.59.171 "install -d -m 700 /opt/openehr-modelling-assistant/incoming/$REVISION"
-          printf '%s' "$REGISTRY_TOKEN" | ssh "${ssh_options[@]}" amcdr@82.165.59.171 "umask 077; cat > /opt/openehr-modelling-assistant/incoming/$REVISION/registry-token"
-          scp "${ssh_options[@]}" scripts/deploy-images.sh "amcdr@82.165.59.171:/opt/openehr-modelling-assistant/incoming/$REVISION/deploy.sh"
-          ssh "${ssh_options[@]}" amcdr@82.165.59.171 "bash -s -- '$REVISION' '$REGISTRY_USER'" <<'REMOTE'
-          set -euo pipefail
-          revision=$1
-          registry_user=$2
-          incoming=/opt/openehr-modelling-assistant/incoming/$revision
-          export DOCKER_CONFIG
-          DOCKER_CONFIG=$(mktemp -d)
-          trap 'rm -rf "$DOCKER_CONFIG"; rm -f "$incoming/registry-token"' EXIT
-          docker login --username "$registry_user" --password-stdin ghcr.io < "$incoming/registry-token" >/dev/null
-          bash "$incoming/deploy.sh" production "$revision"
-          grep -Fxq "$revision" /opt/openehr-modelling-assistant/current-revision
-          REMOTE
-          scp "${ssh_options[@]}" "amcdr@82.165.59.171:/opt/openehr-modelling-assistant/deployment/evidence/$REVISION-images.json" "$RUNNER_TEMP/production-images.json"
-          scp "${ssh_options[@]}" "amcdr@82.165.59.171:/opt/openehr-modelling-assistant/deployment/evidence/$REVISION.json" "$RUNNER_TEMP/production-smoke.json"
-          echo 'delivered=true' >> "$GITHUB_OUTPUT"
+          ssh_dir="$RUNNER_TEMP/assistant-prod-ssh"
+          install -d -m 700 "$ssh_dir"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/"*
+          ssh-keygen -F 192.168.178.30 -f "$ssh_dir/known_hosts" >/dev/null
+          ssh_args=(-i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=20)
+          remote="/home/hyq/modeller-verification/assistant-$REVISION"
+          sha256sum public/chat/app.js | cut -d' ' -f1 > "$RUNNER_TEMP/promotion/expected-app-js.sha256"
+          ssh "${ssh_args[@]}" hyq@192.168.178.30 "mkdir -p '$remote'"
+          tar -cf - scripts/verify-assistant-kubernetes.py scripts/mcp-smoke.py -C "$RUNNER_TEMP/promotion" production-kubernetes-images.json production-runtime-digests.json expected-app-js.sha256 | ssh "${ssh_args[@]}" hyq@192.168.178.30 "tar -xf - -C '$remote'"
+          ssh "${ssh_args[@]}" hyq@192.168.178.30 "python3 '$remote/scripts/verify-assistant-kubernetes.py' '$remote/production-kubernetes-images.json'" | tee "$RUNNER_TEMP/promotion/production-verification.log"
+          scp "${ssh_args[@]}" "hyq@192.168.178.30:$remote/mcp-smoke.json" "$RUNNER_TEMP/promotion/production-smoke.json"
       - uses: actions/upload-artifact@v4
-        if: steps.deploy.outputs.delivered == 'true'
+        if: always()
         with:
           name: production-delivery-${{ needs.gate.outputs.revision }}
           path: |
-            ${{ runner.temp }}/production-images.json
-            ${{ runner.temp }}/production-smoke.json
+            ${{ runner.temp }}/promotion/production-images.json
+            ${{ runner.temp }}/promotion/production-kubernetes-images.json
+            ${{ runner.temp }}/promotion/production-runtime-digests.json
+            ${{ runner.temp }}/promotion/production-smoke.json
+            ${{ runner.temp }}/promotion/production-verification.log
+            ${{ runner.temp }}/promotion/infrastructure-revision
           retention-days: 90
