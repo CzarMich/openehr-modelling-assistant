@@ -8,12 +8,12 @@
     --ui-accent-soft: #fff1e3;
     --ui-canvas: #f2f2eb;
     --ui-surface: #fff;
-    --ui-ink: #24392f;
-    --ui-muted: #53685b;
+    --ui-ink: #172b22;
+    --ui-muted: #354b3f;
     --ui-border: #c9d3ca;
     --ui-control-border: #8fa596;
-    --ink: #24392f;
-    --muted: #53685b;
+    --ink: #172b22;
+    --muted: #354b3f;
     --green: #23614e;
     --line: #dce4d9;
     --surface: #fafbf7;
@@ -418,11 +418,11 @@ textarea:focus-visible {
     position: absolute;
     right: 15px;
     bottom: 11px;
-    color: #53685b;
+    color: #354b3f;
 }
 .welcome-note {
     font-size: 11px;
-    color: #53685b;
+    color: #354b3f;
     display: flex;
     gap: 9px;
     align-items: center;
@@ -462,7 +462,7 @@ textarea:focus-visible {
     border: 1px solid #cddbea;
     border-radius: 14px;
     background: #ffffff;
-    box-shadow: 0 4px 18px #24392f05;
+    box-shadow: 0 4px 18px #172b2205;
     padding: 17px 18px 10px;
 }
 .composer:focus-within {
@@ -483,7 +483,7 @@ textarea {
     outline: none !important;
 }
 textarea::placeholder {
-    color: #53685b;
+    color: #354b3f;
 }
 .composer-actions {
     display: flex;
@@ -494,7 +494,7 @@ textarea::placeholder {
 .composer-actions > span {
     margin-right: auto;
     font-size: 10px;
-    color: #53685b;
+    color: #354b3f;
 }
 .send-button {
     width: 33px;
@@ -516,7 +516,7 @@ textarea::placeholder {
 }
 .disclaimer {
     font-size: 10px;
-    color: #53685b;
+    color: #354b3f;
     text-align: center;
     margin: 12px 0 0;
 }
@@ -591,7 +591,7 @@ textarea::placeholder {
     background: #eff4ed;
     padding: 4px 8px;
     border-radius: 5px;
-    color: #53685b;
+    color: #354b3f;
 }
 .tool-chip[data-status="failed"] {
     color: #996138;
@@ -791,7 +791,7 @@ textarea::placeholder {
         transform: translateX(-100%);
         z-index: 5;
         width: 270px;
-        box-shadow: 10px 0 30px #24392f20;
+        box-shadow: 10px 0 30px #172b2220;
         transition: transform 0.2s;
     }
     .sidebar.open {
@@ -923,7 +923,7 @@ textarea::placeholder {
     color: var(--ink);
 }
 #chat-settings-dialog::backdrop {
-    background: #24392f88;
+    background: #172b2288;
 }
 .settings-heading {
     display: flex;
@@ -1247,7 +1247,7 @@ textarea::placeholder {
     color: var(--ink);
 }
 .attachment-preview::backdrop {
-    background: #24392f99;
+    background: #172b2299;
 }
 .preview-heading {
     display: flex;
@@ -1277,7 +1277,7 @@ textarea::placeholder {
     color: var(--ink);
 }
 #share-dialog::backdrop {
-    background: #24392f88;
+    background: #172b2288;
 }
 #share-dialog input {
     display: block;
@@ -1311,7 +1311,7 @@ textarea::placeholder {
     background: #f7f9f3;
     border: 0;
     border-radius: 20px;
-    box-shadow: 0 24px 80px #24392f33;
+    box-shadow: 0 24px 80px #172b2233;
 }
 .settings-heading {
     position: sticky;
@@ -1565,4 +1565,20 @@ textarea::placeholder {
 }
 .topbar {
     border-top: 3px solid var(--ui-accent-solid);
+}
+
+/* Readable secondary copy and placeholders in either palette. */
+:root {
+    --readable-secondary: #354b3f;
+}
+html[data-theme="dark"] {
+    --readable-secondary: #d0dfd3;
+}
+.field-hint,
+.revision-note,
+.empty-state,
+input::placeholder,
+textarea::placeholder {
+    color: var(--readable-secondary);
+    opacity: 1;
 }

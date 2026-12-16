@@ -1912,273 +1912,6 @@ test("a configured workspace artifact default is visible and a personal reposito
     await expect(page.locator("#save-destination-status")).toContainText("Active:");
 });
 
-const nativeViewerFixture = () =>
-    JSON.parse(readFileSync(new URL("./fixtures/model-viewer/native.json", import.meta.url), "utf8"));
-test("native model studio opens an exact OPT as connected blocks with a downloadable report", async ({ page }) => {
-    await login(page);
-    await page.getByRole("tab", { name: "Models", exact: true }).click();
-    const fixture = nativeViewerFixture();
-    await page.locator("#viewer-upload").setInputFiles({
-        name: "synthetic.opt",
-        mimeType: "application/xml",
-        buffer: Buffer.from(fixture.compilation.output.content),
-    });
-    await expect(page.locator("#viewer-status")).toContainText(/Structural checks passed|Checked/);
-    await expect(page.locator('.model-block[data-type="COMPOSITION"]')).toBeVisible();
-    await expect(page.locator('.model-block[data-type="SECTION"]')).toBeVisible();
-    await page.getByRole("button", { name: "Expand", exact: true }).click();
-    await expect(page.locator('.model-block[data-type="ELEMENT"]').first()).toBeVisible();
-    await page.locator('.model-block[data-type="ELEMENT"] .block-select').first().click();
-    await expect(page.locator("#viewer-inspector")).toContainText("Model path");
-    await page.getByRole("button", { name: "Zoom in", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Reset zoom" })).toHaveText("110%");
-    await page.locator("#viewer-search").fill("CLUSTER");
-    await expect(page.locator('.model-block[data-type="CLUSTER"]')).toBeVisible();
-    await page.locator("#viewer-search").fill("");
-    const rootBlock = page.locator('.block-select[data-node-index="0"]');
-    await rootBlock.focus();
-    await page.keyboard.press("ArrowLeft");
-    await expect(rootBlock).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await expect(rootBlock).toBeFocused();
-    const { default: AxeBuilder } = await import("@axe-core/playwright");
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
-    await page.screenshot({ path: "test-results/native-model-studio-map.png", fullPage: true });
-    await page.getByRole("tab", { name: "Overview", exact: true }).click();
-    await expect(page.locator("#viewer-overview")).toContainText("Clinical blocks");
-    await expect(page.locator("#viewer-overview")).toContainText("Not established by this viewer");
-    const downloaded = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Export report", exact: true }).click();
-    const report = await downloaded;
-    expect(report.suggestedFilename()).toBe("model-inspection-report.html");
-    const stream = await report.createReadStream(),
-        chunks = [];
-    for await (const chunk of stream) chunks.push(chunk);
-    const html = Buffer.concat(chunks).toString();
-    expect(html).toContain(fixture.inspection.content_sha256);
-    expect(html).toContain("Model inspection report");
-    await page.screenshot({ path: "test-results/native-model-studio-overview.png", fullPage: true });
-    await page.getByRole("tab", { name: "Source", exact: true }).click();
-    await expect(page.locator("#model-source")).toHaveText(fixture.compilation.output.content);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
-test("native model studio compiles an OET with exact local archetypes and exports the real Web Template", async ({
-    page,
-}) => {
-    await login(page);
-    await page.getByRole("tab", { name: "Models", exact: true }).click();
-    const fixture = nativeViewerFixture();
-    const files = [{ name: "synthetic.oet", mimeType: "application/xml", buffer: Buffer.from(fixture.source) }];
-    for (const name of ["composition", "section", "evaluation", "cluster"])
-        files.push({
-            name: name + ".adl",
-            mimeType: "text/plain",
-            buffer: readFileSync(new URL("../../engine/src/test/resources/legacy/" + name + ".adl", import.meta.url)),
-        });
-    await page.locator("#viewer-upload").setInputFiles(files);
-    await expect(page.locator("#viewer-status")).toContainText(/Structural checks passed|Checked/);
-    await expect(page.locator("#viewer-source-compiled")).toBeEnabled();
-    await expect(page.locator("#viewer-download-web")).toBeEnabled();
-    const downloaded = page.waitForEvent("download");
-    await page.locator("#viewer-download-web").click();
-    const report = await downloaded,
-        stream = await report.createReadStream(),
-        chunks = [];
-    for await (const chunk of stream) chunks.push(chunk);
-    expect(Buffer.concat(chunks).toString()).toBe(fixture.compilation.web_template.content);
-    for (const [id, suffix] of [
-        ["viewer-package", ".zip"],
-        ["viewer-xlsx", ".xlsx"],
-        ["viewer-csv", ".csv"],
-    ]) {
-        const waiting = page.waitForEvent("download");
-        await page.locator("#" + id).click();
-        const exported = await waiting;
-        expect(exported.suggestedFilename()).toMatch(new RegExp(suffix.replace(".", "\\.") + "$"));
-        const data = [],
-            stream = await exported.createReadStream();
-        for await (const chunk of stream) data.push(chunk);
-        const bytes = Buffer.concat(data);
-        if (suffix === ".csv") expect(bytes.toString()).toContain("Effectively required");
-        else expect(bytes.subarray(0, 4).toString("hex")).toBe("504b0304");
-    }
-    await page.getByRole("tab", { name: "Source", exact: true }).click();
-    await page.getByRole("button", { name: "Compiled OPT", exact: true }).click();
-    await expect(page.locator("#model-source")).toHaveText(fixture.compilation.output.content);
-});
-test("native studio keeps missing-dependency reasons visible and does not fabricate a model map", async ({ page }) => {
-    await login(page);
-    await page.getByRole("tab", { name: "Models", exact: true }).click();
-    await page.locator("#viewer-upload").setInputFiles({
-        name: "missing.oet",
-        mimeType: "application/xml",
-        buffer: Buffer.from(nativeViewerFixture().source),
-    });
-    await expect(page.locator("#viewer-notice")).toContainText("Missing archetype source:");
-    await expect(page.locator("#viewer-map .model-block")).toHaveCount(0);
-    await expect(page.locator("#model-source")).toHaveText(nativeViewerFixture().source);
-    await expect(page.locator("#viewer-export")).toBeDisabled();
-});
-test("native studio remains usable at a mobile viewport", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await login(page);
-    await page.getByRole("tab", { name: "Models", exact: true }).click();
-    const fixture = nativeViewerFixture();
-    await page.locator("#viewer-upload").setInputFiles({
-        name: "synthetic.opt",
-        mimeType: "application/xml",
-        buffer: Buffer.from(fixture.compilation.output.content),
-    });
-    await expect(page.locator('.model-block[data-type="COMPOSITION"]')).toBeVisible();
-    await page.getByRole("button", { name: "Expand", exact: true }).click();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: "test-results/native-model-studio-mobile.png", fullPage: true });
-});
-
-test("native studio preserves a UTF-8 BOM and rejects undecodable source bytes without normalization", async ({
-    page,
-}) => {
-    await login(page);
-    await page.getByRole("tab", { name: "Models", exact: true }).click();
-    const original = "\ufeff" + nativeViewerFixture().source;
-    await page
-        .locator("#viewer-upload")
-        .setInputFiles({ name: "bom.oet", mimeType: "application/xml", buffer: Buffer.from(original) });
-    await expect(page.locator("#viewer-notice")).toContainText("Missing archetype source:");
-    expect(await page.locator("#model-source").textContent()).toBe(original);
-    const waiting = page.waitForEvent("download");
-    await page.locator("#viewer-download-source").click();
-    const downloaded = await waiting,
-        stream = await downloaded.createReadStream(),
-        chunks = [];
-    for await (const chunk of stream) chunks.push(chunk);
-    expect(Buffer.concat(chunks).equals(Buffer.from(original))).toBe(true);
-    await page
-        .locator("#viewer-upload")
-        .setInputFiles({ name: "invalid.adl", mimeType: "text/plain", buffer: Buffer.from([0xff, 0xfe, 0x00]) });
-    await expect(page.locator("#viewer-notice")).toContainText("not valid UTF-8");
-    expect(await page.locator("#model-source").textContent()).toBe(original);
-});
-
-test("template form shows field-level missing values and privately tests the exact synthetic composition", async ({
-    page,
-}) => {
-    await login(page);
-    await page.getByRole("tab", { name: "Models", exact: true }).click();
-    const fixture = nativeViewerFixture();
-    await page.locator("#viewer-upload").setInputFiles({
-        name: "synthetic.opt",
-        mimeType: "application/xml",
-        buffer: Buffer.from(fixture.compilation.output.content),
-    });
-    await page.getByRole("tab", { name: "Form preview", exact: true }).click();
-    await expect(page.getByRole("heading", { name: fixture.compilation.identifier, exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Test form", exact: true }).click();
-    await expect(page.locator(".studio-form-errors")).toContainText("synthetic test values");
-    await page.getByLabel("I am using synthetic test values", { exact: true }).check();
-    await page.getByRole("button", { name: "Test form", exact: true }).click();
-    await expect(page.locator(".studio-form-errors")).toContainText("Enter Text element");
-    await page.getByLabel("Text element *", { exact: true }).fill("Synthetic value");
-    await page.locator(".studio-form-technical > summary").click();
-    await page.getByLabel("Territory (ISO 3166-1 code) *", { exact: true }).fill("UG");
-    await page.getByLabel("composer · name", { exact: true }).fill("Synthetic studio tester");
-    await page.getByLabel("category · code", { exact: true }).fill("431");
-    await page.getByLabel("category · value", { exact: true }).fill("persistent");
-    await page.getByLabel("category · terminology *", { exact: true }).fill("openehr");
-    await page.getByRole("button", { name: "Test form", exact: true }).click();
-    await expect(page.locator(".studio-form-status")).toContainText("Structural form checks passed");
-    await expect(page.locator(".studio-form-status")).toContainText("external terminology");
-    const downloaded = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download test evidence", exact: true }).click();
-    const file = await downloaded,
-        stream = await file.createReadStream(),
-        parts = [];
-    for await (const part of stream) parts.push(part);
-    const evidence = JSON.parse(Buffer.concat(parts).toString());
-    expect(evidence.report.template_sha256).toBe(fixture.compilation.output.sha256);
-    expect(evidence.report.values_persisted).toBe(false);
-    expect(evidence.report.sent_to_cdr).toBe(false);
-    expect(evidence.report.clinical_approval).toBe(false);
-    expect(evidence.report.composition.content).toContain("Synthetic value");
-    const { default: AxeBuilder } = await import("@axe-core/playwright");
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page.screenshot({ path: "test-results/native-studio-form.png", fullPage: true });
-    await page.setViewportSize({ width: 390, height: 844 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: "test-results/native-studio-form-mobile.png", fullPage: true });
-});
-
-test("source editor rebuilds an exact OET draft without regenerating its existing UID", async ({ page }) => {
-    await login(page);
-    await page.getByRole("tab", { name: "Models", exact: true }).click();
-    const fixture = nativeViewerFixture(),
-        files = [{ name: "synthetic.oet", mimeType: "application/xml", buffer: Buffer.from(fixture.source) }];
-    for (const name of ["composition", "section", "evaluation", "cluster"])
-        files.push({
-            name: name + ".adl",
-            mimeType: "text/plain",
-            buffer: readFileSync(new URL("../../engine/src/test/resources/legacy/" + name + ".adl", import.meta.url)),
-        });
-    await page.locator("#viewer-upload").setInputFiles(files);
-    await expect(page.locator("#viewer-status")).toContainText(/Structural checks passed|Checked/);
-    await page.getByRole("tab", { name: "Edit source", exact: true }).click();
-    await page.locator("#studio-source-editor").fill(fixture.edited.source);
-    await page.getByRole("button", { name: "Validate and preview changes", exact: true }).click();
-    await expect(page.locator("#viewer-fingerprint")).toContainText(fixture.edited.compilation.content_sha256);
-    await page.getByRole("tab", { name: "Source", exact: true }).click();
-    await expect(page.locator("#model-source")).toHaveText(fixture.edited.source);
-    expect(fixture.edited.source.match(/<id>([^<]+)/)[1]).toBe(fixture.source.match(/<id>([^<]+)/)[1]);
-});
-test("studio creates a native C# archetype draft with its real UID and source checksum", async ({ page }) => {
-    await login(page);
-    await page.getByRole("tab", { name: "Models", exact: true }).click();
-    await page.getByRole("button", { name: "Create model", exact: true }).click();
-    await page.getByText("Create an archetype draft", { exact: true }).click();
-    await page.getByLabel("Archetype name", { exact: true }).fill("Synthetic draft CLUSTER");
-    await page.getByLabel("Concept identifier", { exact: true }).fill("studio_cluster");
-    await page.getByLabel("Original author", { exact: true }).fill("Synthetic studio author");
-    await page
-        .getByLabel("Concept description", { exact: true })
-        .fill("Synthetic authoring shell; no clinical meaning or approval.");
-    await page.getByRole("button", { name: "Create archetype draft", exact: true }).click();
-    const studio = JSON.parse(readFileSync(new URL("./fixtures/model-viewer/studio.json", import.meta.url), "utf8"));
-    const expected = studio.generated_archetypes.CLUSTER;
-    await expect(page.locator("#viewer-fingerprint")).toContainText(expected.sha256);
-    await expect(page.locator("#viewer-notice")).toContainText("Unconstrained draft shell");
-    await page.getByRole("tab", { name: "Source", exact: true }).click();
-    await expect(page.locator("#model-source")).toContainText(expected.uid);
-    await page.getByRole("tab", { name: "Edit source", exact: true }).click();
-    const { default: AxeBuilder } = await import("@axe-core/playwright");
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page.screenshot({ path: "test-results/native-studio-editor.png", fullPage: true });
-});
-test("reviewer binding edits preserve original terms and translations and regenerate the native source", async ({
-    page,
-}) => {
-    await login(page);
-    await page.getByRole("tab", { name: "Models", exact: true }).click();
-    const fixture = nativeViewerFixture();
-    await page
-        .locator("#viewer-upload")
-        .setInputFiles({ name: "cluster.adl", mimeType: "text/plain", buffer: Buffer.from(fixture.archetype.source) });
-    await expect(page.locator("#viewer-status")).toContainText(/Structural checks passed|Checked/);
-    await page.getByRole("tab", { name: "Edit source", exact: true }).click();
-    await page.getByText("Review concept terminology bindings", { exact: true }).click();
-    await page.getByLabel("External code", { exact: true }).fill("REVIEWED");
-    await page.getByLabel("Code system version", { exact: true }).fill("2026");
-    await page.getByRole("button", { name: "Check code", exact: true }).click();
-    await expect(page.locator(".studio-binding-status")).toContainText("verification is incomplete");
-    await expect(page.locator(".studio-binding-status")).toContainText("TERMINOLOGY_NOT_CONFIGURED");
-    await page.getByRole("button", { name: "Preview binding changes", exact: true }).click();
-    await page.getByRole("tab", { name: "Source", exact: true }).click();
-    await expect(page.locator("#model-source")).toContainText("fixture(2026)::REVIEWED");
-    await expect(page.locator("#model-source")).toContainText("Synthetische Gruppe");
-    await expect(page.locator("#model-source")).toContainText("Synthetic cluster");
-});
-
 test("configured organisation sign-in takes precedence over stale local flags", async ({ page }) => {
     await page.route("**/chat/api/session", (route) =>
         route.fulfill({
@@ -2324,49 +2057,34 @@ test("artifact pages filter the full list and stay compact on desktop and mobile
     await page.screenshot({ path: "test-results/artifact-pagination-mobile.png", fullPage: true });
 });
 
-for (const samePerson of [true, false]) {
-    test(
-        "session renewal " +
-            (samePerson
-                ? "restores the same person's private model work"
-                : "clears private model work for another person"),
-        async ({ page }) => {
-            let principal = "synthetic-original-person";
-            await page.route("**/chat/api/session", async (route) => {
-                const response = await route.fetch();
-                const data = await response.json();
-                if (data.authenticated) data.user.id = principal;
-                await route.fulfill({ response, json: data });
-            });
-            await login(page);
-            await page.getByRole("tab", { name: "Models", exact: true }).click();
-            const fixture = nativeViewerFixture();
-            await page.locator("#viewer-upload").setInputFiles({
-                name: "synthetic.opt",
-                mimeType: "application/xml",
-                buffer: Buffer.from(fixture.compilation.output.content),
-            });
-            await page.getByRole("tab", { name: "Form preview", exact: true }).click();
-            await page.getByLabel("Text element *", { exact: true }).fill("Private synthetic entry kept in memory");
-            await page.context().clearCookies();
-            await page.evaluate(() => document.dispatchEvent(new Event("workspace:session-expired")));
-            await expect(page.getByRole("dialog", { name: "Organisation sign-in", exact: true })).toBeVisible();
-            await expect(page.locator("#model-detail")).toBeHidden();
-            if (!samePerson) principal = "synthetic-different-person";
-            const popupPromise = page.waitForEvent("popup");
-            await page.locator("#oidc-login").click();
-            const popup = await popupPromise;
-            await expect(page.locator("#account-dialog")).toBeHidden({ timeout: 15000 });
-            if (samePerson) {
-                await expect(page.getByLabel("Text element *", { exact: true })).toHaveValue(
-                    "Private synthetic entry kept in memory",
-                );
-                await expect(page.locator("#model-detail")).toBeVisible();
-            } else {
-                await expect(page.getByLabel("Text element *", { exact: true })).toHaveCount(0);
-                await expect(page.locator("#viewer-file")).toContainText("No local files loaded");
-            }
-            await popup.close();
-        },
+test("model repository shows exact source without the withdrawn studio", async ({ page }) => {
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Your models", exact: true })).toBeVisible();
+    await expect(page.locator("#viewer-upload,#viewer-create-model,#native-model-viewer")).toHaveCount(0);
+    expect(await page.locator('script[src*="model-viewer.js"]').count()).toBe(0);
+    await page.locator("#model-list button").first().click();
+    await expect(page.locator("#model-detail")).toBeVisible();
+    await expect(page.locator("#model-source")).not.toBeEmpty();
+    const source = await page.locator("#model-source").innerText();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download source", exact: true }).click();
+    const bytes = await (await import("node:fs/promises")).readFile(await (await download).path(), "utf8");
+    expect(bytes).toBe(source);
+    await page.evaluate(() => document.dispatchEvent(new Event("workspace:session-expired")));
+    await expect(page.locator("#model-detail")).toBeHidden();
+    await expect(page.locator("#model-source")).toBeEmpty();
+});
+test("secondary text uses a readable foreground in both themes", async ({ page }) => {
+    await page.goto("/chat/");
+    const color = await page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue("--muted").trim(),
     );
-}
+    expect(color).toBe("#354b3f");
+    await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+    const hint = await page
+        .locator(".revision-note")
+        .first()
+        .evaluate((n) => getComputedStyle(n).color);
+    expect(hint).toBe("rgb(208, 223, 211)");
+});

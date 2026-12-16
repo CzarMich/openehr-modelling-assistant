@@ -1006,3 +1006,15 @@ body:not([data-section="chat"]) #toggle-sidebar {
         max-height: 240px;
     }
 }
+
+/* The model repository uses the compact source viewer instead of the studio. */
+#model-source,
+#model-metadata {
+    max-height: 50vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.65;
+}
