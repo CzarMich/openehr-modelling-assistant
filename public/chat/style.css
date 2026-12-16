@@ -227,7 +227,7 @@ textarea:focus-visible {
     background: #eef4ec;
     color: var(--ink);
 }
-.chat-project-form input,
+.chat-project-form input:not([type="checkbox"]),
 .chat-project-form select {
     min-width: 0;
     width: 100%;

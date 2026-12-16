@@ -1007,6 +1007,11 @@ test("chat projects group new and existing conversations and removal preserves t
     dialog = page.getByRole("dialog", { name: "Move conversation" });
     await dialog.getByLabel("Chat project").selectOption({ label: "Kidney care" });
     await expect(dialog.getByLabel("Also move saved repository files into the project folder")).not.toBeChecked();
+    expect(
+        await dialog
+            .getByLabel("Also move saved repository files into the project folder")
+            .evaluate((e) => e.getBoundingClientRect().width),
+    ).toBeLessThan(32);
     await dialog.getByRole("button", { name: "Move chat", exact: true }).click();
     await expect(group.locator(".conversation-row")).toHaveCount(2);
     await group.getByRole("button", { name: "Settings for Kidney care", exact: true }).click();
