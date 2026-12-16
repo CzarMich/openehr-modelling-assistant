@@ -61,7 +61,7 @@ summary {
 }
 .brand-symbol {
     border-radius: 9px;
-    background: var(--blue);
+    background: var(--ui-accent-solid, var(--blue));
 }
 .brand-subtitle {
     color: var(--muted);
