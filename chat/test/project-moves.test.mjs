@@ -412,3 +412,12 @@ test("chat-only organisation preserves recovery scope and file references despit
     assert.deepEqual(moved.attachments, before.attachments);
     assert.equal(f.writes.length, 0);
 });
+
+test("chat-only moves recheck that the destination project still exists", async (t) => {
+    const f = fixture(t);
+    const plan = await f.moves.preview("alice", f.chat, f.project.id, [], false);
+    f.store.deleteProject("alice", f.project.id);
+    await assert.rejects(f.moves.apply("alice", f.chat, plan.id), { status: 404 });
+    assert.equal(f.writes.length, 0);
+    assert.equal(f.store.get("alice", f.chat.id).project ?? null, null);
+});

@@ -233,9 +233,12 @@ export class ProjectMoves {
             plan.fingerprint !== fingerprint(chat)
         )
             throw problem("This move preview has expired or the chat changed. Preview the move again.", 409);
-        if (plan.project && plan.moveArtifacts !== false) {
+        if (plan.project) {
             const project = this.store.project(identity, plan.project);
-            if (project.repository !== plan.repository || project.folder !== plan.folder)
+            if (
+                plan.moveArtifacts !== false &&
+                (project.repository !== plan.repository || project.folder !== plan.folder)
+            )
                 throw problem("The project destination changed. Preview the move again.", 409);
         }
         if (plan.moves.length) {
