@@ -12,9 +12,17 @@
 :8343 {
     @static path /chat/*.css /chat/*.js
     encode @static zstd gzip
-    @ordinary not path /chat/api/conversations/*/attachments /chat/api/cdr/* /api/v1/cdr/* /chat/api/aql-draft /chat/api/fhir/* /chat/api/integration/* /chat/integration/mcp
+    @ordinary not path /chat/api/studio/* /api/v1/studio/* /chat/api/model-viewer /chat/api/model-export /chat/api/conversations/*/attachments /chat/api/cdr/* /api/v1/cdr/* /chat/api/aql-draft /chat/api/fhir/* /chat/api/integration/* /chat/integration/mcp
     request_body @ordinary {
         max_size {$MAX_REQUEST_BYTES:2097152}
+    }
+    @studio_body path /chat/api/studio/* /api/v1/studio/*
+    request_body @studio_body {
+        max_size 6291456
+    }
+    @model_body path /chat/api/model-viewer /chat/api/model-export
+    request_body @model_body {
+        max_size 8388608
     }
     @uploads path /chat/api/conversations/*/attachments
     request_body @uploads {
@@ -24,7 +32,7 @@
     request_body @cdr {
         max_size 16777216
     }
-    @model_requests path /chat/api/cdr/* /chat/api/aql-repository/* /chat/api/aql-draft
+    @model_requests path /chat/api/studio/* /chat/api/model-viewer /chat/api/model-export /chat/api/cdr/* /chat/api/aql-repository/* /chat/api/aql-draft
     handle @model_requests {
         reverse_proxy {$MODELLING_CHAT_UPSTREAM:chat:8350} {
             transport http {
@@ -46,7 +54,7 @@
     handle / {
         reverse_proxy {$MODELLING_CHAT_UPSTREAM:chat:8350}
     }
-    @mcp path /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp /mcp /health /health/status /ready /api/v1/reviews /api/v1/reviews/* /api/v1/projects /api/v1/projects/* /api/v1/artifacts /api/v1/artifact-history /api/v1/cdr/*
+    @mcp path /api/v1/studio/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp /mcp /health /health/status /ready /api/v1/reviews /api/v1/reviews/* /api/v1/projects /api/v1/projects/* /api/v1/artifacts /api/v1/artifact-history /api/v1/cdr/*
     handle @mcp {
         reverse_proxy {$MODELLING_APP_UPSTREAM:app:9000} {
             flush_interval -1

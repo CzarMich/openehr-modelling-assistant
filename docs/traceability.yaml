@@ -784,7 +784,8 @@
         "dotnet/Modeller.Application/StudioAuthoring.cs",
         "dotnet/Modeller.Mcp/ApplicationStudio.cs",
         "public/chat/model-form.js",
-        "public/chat/model-editor.js"
+        "public/chat/model-editor.js",
+        ".docker/Caddyfile"
       ],
       "tests": [
         "chat/test/model-viewer.test.mjs",
@@ -792,7 +793,8 @@
         "chat/test/browser.spec.mjs",
         "engine/src/test/java/org/openehr/modelling/engine/ModelHierarchyTest.java",
         "dotnet/tests/studio-contracts.py",
-        "engine/src/test/java/org/openehr/modelling/engine/FormValidationTest.java"
+        "engine/src/test/java/org/openehr/modelling/engine/FormValidationTest.java",
+        "scripts/test-studio-ingress.py"
       ],
       "adr": [
         "0020"

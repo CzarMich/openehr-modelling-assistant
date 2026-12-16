@@ -92,6 +92,13 @@ jobs:
           python3 scripts/test-image-delivery.py
           python3 scripts/test-kubernetes-delivery.py
 
+  studio-gateway:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the packaged private studio gateway
+        run: python3 scripts/test-studio-ingress.py --image caddy:2-alpine@sha256:6aeddd44c3078b0f9a35206472a11420648a79c184603ef95957d0a20044cb2b
+
   oet-compiler:
     runs-on: ubuntu-24.04
     steps:
