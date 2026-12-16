@@ -1,0 +1,443 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AuthoringInventory, authoringIntent } from "../src/authoring-inventory.mjs";
+import { TaskLedger, TaskOrchestrator } from "../src/task-execution.mjs";
+import { BuildRecovery } from "../src/tool-failures.mjs";
+import { Store } from "../src/store.mjs";
+import { Attachments } from "../src/attachments.mjs";
+import { extractDocx, DOCX_EXTRACTION_VERSION } from "../src/docx-structure.mjs";
+import JSZip from "jszip";
+import { execFileSync } from "node:child_process";
+import { WorkspaceTools } from "../src/workspace-tools.mjs";
+import { executionContext } from "../src/tool-context.mjs";
+const sha = (s) => createHash("sha256").update(s).digest("hex");
+const messages = [
+    {
+        role: "user",
+        content: "Now Proceed withe the rest of the artefacts. none stop. do not stop till all are on the repository",
+    },
+];
+const result = (data) => ({ structuredContent: data });
+function fixture(t) {
+    const dataDir = mkdtempSync(join(tmpdir(), "authoring-inventory-"));
+    t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+    const config = { dataDir, providerEncryptionKey: "ab".repeat(32), model: "fixture", retentionDays: 30 };
+    const store = new Store(join(dataDir, "conversations"));
+    const conversation = store.create("alice", "codex");
+    conversation.repository = "repo";
+    conversation.folder = "bank";
+    conversation.attachments = [{ id: "source", sha256: sha("source") }];
+    const ledger = () => new TaskLedger(config, "alice", conversation.id);
+    const open = () => {
+        const inv = new AuthoringInventory(ledger(), conversation);
+        inv.begin(messages);
+        return inv;
+    };
+    return { config, store, conversation, open, dataDir };
+}
+const families = ["assessment", "treatment", "physical-health", "safety", "shared-decisions"];
+function define(inv) {
+    inv.call({
+        action: "define",
+        sources: [{ attachment: "source", sha256: sha("source") }],
+        items: families.map((id) => ({
+            id,
+            name: id,
+            path: "bank/templates/oet/" + id + ".oet",
+            requirements: [{ id: "concept", text: "Synthetic source requirement for " + id, locator: "P0001" }],
+        })),
+    });
+}
+function finish(inv, id) {
+    inv.call({ action: "select", id });
+    inv.assertBuild("template_build_oet", { name: id });
+    const content = "<template>" + id + "</template>",
+        hash = sha(content);
+    inv.observe(
+        "template_build_oet",
+        { name: id },
+        result({
+            content,
+            draftId: id,
+            native_compile_check: {
+                valid: true,
+                status: "PASS",
+                findings: [{ code: "SECONDARY_TRANSLATION_GAP" }],
+                inspection: { paths: [{ path: "/content[" + id + "]" }] },
+            },
+        }),
+    );
+    // Failed older content must not poison the selected validated draft.
+    inv.observe("template_validate", { content: "<older-invalid/>" }, result({ valid: false }));
+    assert.throws(
+        () => inv.assertSave({ repository: "repo", path: "bank/templates/oet/" + id + ".oet", content }),
+        /Map every/,
+    );
+    assert.throws(
+        () => inv.call({ action: "cover", coverage: [{ requirement: "concept", paths: ["/invented"] }] }),
+        /inspection/,
+    );
+    inv.call({
+        action: "cover",
+        coverage: [{ requirement: "concept", paths: ["/content[" + id + "]"] }],
+        terminology: { status: "not-required", reason: "Synthetic uncoded fixture" },
+    });
+    inv.assertSave({ repository: "repo", path: "bank/templates/oet/" + id + ".oet", content });
+    inv.observe("workspace_task_handoff", {}, result({ saved: true }));
+    assert.equal(inv.status().items.find((i) => i.id === id).saved, undefined);
+    inv.observe(
+        "personal_repository_save",
+        { repository: "repo", path: "bank/templates/oet/" + id + ".oet" },
+        result({ saved: true, sha256: hash, commit: "rev-" + id }),
+    );
+    inv.observe(
+        "personal_repository_get",
+        { repository: "repo", path: "bank/templates/oet/" + id + ".oet" },
+        result({ sha256: hash, ref: "wrong-revision" }),
+    );
+    assert.equal(inv.status().items.find((i) => i.id === id).complete, false);
+    inv.observe(
+        "personal_repository_get",
+        { repository: "repo", path: "bank/templates/oet/" + id + ".oet" },
+        result({ sha256: hash, ref: "rev-" + id }),
+    );
+}
+test("recorded bulk delivery wording is recognised, diagnostics do not resume authoring", () => {
+    assert.deepEqual(Object.fromEntries(["author", "deliver", "bulk"].map((k) => [k, authoringIntent(messages)[k]])), {
+        author: true,
+        deliver: true,
+        bulk: true,
+    });
+    assert.equal(authoringIntent([...messages, { role: "user", content: "Why did this fail?" }]).author, false);
+    assert.equal(authoringIntent([{ role: "user", content: "Build all templates without saving" }]).deliver, false);
+});
+test("five families remain unfinished after one build; durable evidence requires every exact save and readback", (t) => {
+    const f = fixture(t);
+    let inv = f.open();
+    define(inv);
+    finish(inv, families[0]);
+    assert.equal(inv.status().complete, false);
+    assert.equal(inv.status().completed, 1);
+    inv = f.open();
+    assert.equal(inv.status().completed, 1);
+    assert.throws(() => inv.call({ action: "select", id: families[0] }), /already verified/);
+    for (const id of families.slice(1)) finish(inv, id);
+    assert.equal(inv.status().complete, true);
+    assert.equal(inv.status().completed, 5);
+    assert.equal(inv.status().clinicalApproval, false);
+    assert.equal(inv.status().items[0].openFindingCount, 1);
+    assert.deepEqual(inv.issues(), []);
+    // Actual encrypted storage, not a process-local success flag.
+    assert.equal(f.open().status().complete, true);
+});
+test("bulk provider recovery continues beyond one family and does not replay verified saves", async (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    let pass = 0,
+        unfinished;
+    const recovery = new BuildRecovery({
+        messages,
+        callTool: async () => result({}),
+        workflowIssues: () => inv.issues(),
+        onIncomplete: (v) => {
+            unfinished = v;
+        },
+    });
+    await recovery.run(recovery.wrap(), async () => {
+        finish(inv, families[pass++]);
+        return "one artifact done";
+    });
+    assert.equal(pass, 5);
+    assert.equal(unfinished, undefined);
+    assert.equal(inv.status().complete, true);
+});
+test("unchanged inventory or genuine blocker stops with a specific incomplete result", async (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    let pass = 0,
+        issues;
+    const recovery = new BuildRecovery({
+        messages,
+        callTool: async () => result({}),
+        workflowIssues: () => inv.issues(),
+        onIncomplete: (v) => {
+            issues = v;
+        },
+    });
+    await recovery.run(recovery.wrap(), async () => {
+        pass++;
+        return "unfinished";
+    });
+    assert.equal(pass, 2);
+    assert.equal(issues[0].code, "AUTHORING_ITEMS_REMAIN");
+    inv.call({ action: "select", id: families[0] });
+    inv.call({ action: "block", code: "ACCESS_REQUIRED", reason: "Repository write access is unavailable" });
+    assert.equal(inv.issues()[0].code, "AUTHORING_BLOCKED");
+});
+test("handoff metadata is not a repository save and an unfinished authored task needs attention", (t) => {
+    const f = fixture(t),
+        task = new TaskOrchestrator(f.config, f.store, "alice", f.conversation);
+    task.prepare(
+        messages,
+        {
+            personalRepositorySave: { selectedRepository: "repo", ready: true },
+            attachments: f.conversation.attachments,
+            savedArtifacts: [],
+            recovery: { drafts: [], steps: [] },
+        },
+        {},
+        { identity: "alice" },
+    );
+    task.handoff({ result: "one draft built", unresolvedIssues: ["Other model families remain"] });
+    task.capture("workspace_task_handoff", {}, result({ saved: true }));
+    task.finish("completed");
+    assert.equal(task.task.status, "needs_attention");
+    assert.deepEqual(task.task.handoff.filesChanged, []);
+});
+const docx = async (body, extra = {}) => {
+    const zip = new JSZip();
+    zip.file(
+        "word/document.xml",
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+            body +
+            "</w:body></w:document>",
+    );
+    for (const [name, value] of Object.entries(extra)) zip.file(name, value);
+    return zip.generateAsync({ type: "nodebuffer" });
+};
+const p = (text) => "<w:p><w:r><w:t>" + text + "</w:t></w:r></w:p>";
+test("DOCX extraction preserves document order, merged cells and precise source locators", async () => {
+    const bytes = await docx(
+        p("Before") +
+            '<w:tbl><w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/><w:vMerge w:val="restart"/></w:tcPr>' +
+            p("Treatment") +
+            "</w:tc><w:tc>" +
+            p("Response") +
+            "</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:vMerge/></w:tcPr>" +
+            p("Continued") +
+            "</w:tc></w:tr></w:tbl>" +
+            p("After"),
+    );
+    const out = await extractDocx(bytes);
+    assert.equal(out.structure.tables, 1);
+    assert.equal(out.structure.cells, 3);
+    assert.equal(out.status, "ready");
+    assert.match(out.text, /\[T0001:R0001:C0001 colspan=2 vmerge=restart\]/);
+    assert.match(out.text, /\[T0001:R0001:C0003 colspan=1\]/);
+    assert.match(out.text, /vmerge=continue/);
+    assert.ok(
+        out.text.indexOf("Before") < out.text.indexOf("Treatment") &&
+            out.text.indexOf("Treatment") < out.text.indexOf("After"),
+    );
+    assert.equal(out.textSha256, sha(out.text));
+    assert.equal((await extractDocx(bytes, 50)).status, "partial");
+});
+test("DOCX limitations report actual omitted parts rather than a blanket table warning", async () => {
+    const plain = await extractDocx(await docx(p("Only paragraphs")));
+    assert.equal(plain.structure.tables, 0);
+    assert.equal(plain.status, "ready");
+    const notes = await extractDocx(
+        await docx(p("Body"), {
+            "word/footnotes.xml":
+                '<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnote w:id="1">' +
+                p("Important note") +
+                "</w:footnote></w:footnotes>",
+        }),
+    );
+    assert.equal(notes.status, "ready");
+    assert.match(notes.text, /Important note/);
+    assert.equal(notes.structure.parts.length, 1);
+});
+test("legacy DOCX refresh preserves original bytes and SHA, is scoped and restarts changed text pages", async (t) => {
+    const f = fixture(t);
+    f.conversation.attachments = [];
+    const bytes = await docx(p("First") + p("Second"));
+    const attachments = new Attachments(f.store, async () => ({
+        text: "old flat text",
+        status: "ready",
+        note: "legacy",
+    }));
+    const item = await attachments.add("alice", f.conversation, "fixture.docx", bytes);
+    attachments.extractor = async () => extractDocx(bytes);
+    assert.equal(await attachments.prepare("alice", f.conversation, item.id), true);
+    assert.equal(item.extractionVersion, DOCX_EXTRACTION_VERSION);
+    assert.equal(item.sha256, sha(bytes));
+    assert.deepEqual(attachments.bytes("alice", f.conversation, item.id), bytes);
+    assert.match(attachments.read("alice", f.conversation, { attachment: item.id }).text, /\[P0001\] First/);
+    assert.equal(await attachments.prepare("alice", f.conversation, item.id), false);
+    assert.throws(() => attachments.get({ ...f.conversation, attachments: [] }, item.id), /not found/);
+});
+
+test("inventory is available through lazy tool discovery, and upload refresh resets stale page offsets", async (t) => {
+    const f = fixture(t),
+        execution = new TaskOrchestrator(f.config, f.store, "alice", f.conversation);
+    execution.prepare(
+        messages,
+        {
+            personalRepositorySave: { selectedRepository: "repo", ready: true },
+            attachments: f.conversation.attachments,
+            savedArtifacts: [],
+            recovery: { drafts: [], steps: [] },
+        },
+        {},
+        { identity: "alice" },
+    );
+    const attachments = {
+        prepare: async () => true,
+        read: (_identity, _conversation, args) => ({
+            offset: args.offset,
+            text: "structured source",
+            nextOffset: null,
+        }),
+    };
+    const connections = { config: f.config, list: () => [] };
+    const workspace = new WorkspaceTools(
+        { tools: async () => [], call: async () => result({}) },
+        connections,
+        attachments,
+        "alice",
+        f.conversation,
+        new AbortController().signal,
+        true,
+        null,
+        execution,
+    );
+    const tools = await workspace.tools();
+    const provider = executionContext(f.config, {
+        messages,
+        tools,
+        callTool: (name, args) => workspace.call(name, args),
+    });
+    assert.equal(new Set(tools.map((t) => t.name)).size, tools.length, "Tool names must be unique");
+    assert.ok(tools.find((t) => t.name === "workspace_authoring_plan").inputSchema.properties.action);
+    assert.ok(tools.find((t) => t.name === "workspace_task_history").inputSchema.properties.offset);
+    assert.ok(provider.tools.some((t) => t.name === "workspace_call"));
+    const planned = await provider.callTool("workspace_call", {
+        name: "workspace_authoring_plan",
+        argumentsJson: JSON.stringify({ action: "status" }),
+    });
+    assert.match(JSON.stringify(planned), /defined/);
+    const refreshed = await workspace.call("attachment_read", { attachment: "source", offset: 12000 });
+    assert.equal(refreshed.structuredContent.offset, 0);
+    assert.equal(refreshed.structuredContent.extractionChanged, true);
+});
+test(
+    "five exact templates compile with the hosted-built native engine before inventory completion",
+    { skip: !process.env.NATIVE_AUTHORING_ENGINE, timeout: 180000 },
+    (t) => {
+        const f = fixture(t),
+            inv = f.open();
+        define(inv);
+        const nativeFixture = JSON.parse(
+            readFileSync(new URL("./fixtures/model-viewer/native.json", import.meta.url), "utf8"),
+        );
+        for (const id of families) {
+            inv.call({ action: "select", id });
+            const source = nativeFixture.source.replaceAll("Synthetic Legacy Compiler Test", id);
+            const request = {
+                operation: "compile/template",
+                content: source,
+                dependencies: nativeFixture.dependencies.map((d) => {
+                    const type = d.identifier.split("-")[2].split(".")[0].toLowerCase();
+                    const content = readFileSync(
+                        new URL("../../engine/src/test/resources/legacy/" + type + ".adl", import.meta.url),
+                        "utf8",
+                    );
+                    assert.equal(sha(content), d.sha256);
+                    return { ...d, content };
+                }),
+            };
+            const raw = execFileSync(
+                "docker",
+                [
+                    "run",
+                    "--rm",
+                    "-i",
+                    "--network",
+                    "none",
+                    "--read-only",
+                    "--cap-drop",
+                    "ALL",
+                    "--memory",
+                    "512m",
+                    "--tmpfs",
+                    "/tmp:rw,noexec,nosuid,size=64m",
+                    "--entrypoint",
+                    "java",
+                    process.env.NATIVE_AUTHORING_ENGINE,
+                    "-Xmx128m",
+                    "-cp",
+                    "/app/engine.jar:/app/lib/*",
+                    "org.openehr.modelling.engine.Worker",
+                ],
+                { input: JSON.stringify(request), timeout: 45000, maxBuffer: 12 * 1024 * 1024 },
+            );
+            const response = JSON.parse(raw);
+            assert.equal(response.ok, true, JSON.stringify(response.error));
+            assert.equal(response.data.valid, true, JSON.stringify(response.data.findings));
+            assert.equal(response.data.content_sha256, sha(source));
+            const path = response.data.inspection.paths.find((p) => p.rm_type === "ELEMENT")?.path;
+            assert.ok(path, "Native inspection must provide a real element path");
+            inv.observe(
+                "template_build_oet",
+                { name: id },
+                result({ content: source, draftId: id, native_compile_check: response.data }),
+            );
+            inv.call({
+                action: "cover",
+                coverage: [{ requirement: "concept", paths: [path] }],
+                terminology: {
+                    status: "not-required",
+                    reason: "Synthetic workflow fixture; not clinical qualification",
+                },
+            });
+            inv.assertSave({ repository: "repo", path: "bank/templates/oet/" + id + ".oet", content: source });
+            // Synthetic repository receipts; no GitHub credentials or real user approvals.
+            inv.observe(
+                "personal_repository_save",
+                { repository: "repo", path: "bank/templates/oet/" + id + ".oet" },
+                result({ saved: true, sha256: sha(source), commit: "native-" + id }),
+            );
+            inv.observe(
+                "personal_repository_get",
+                { repository: "repo", path: "bank/templates/oet/" + id + ".oet" },
+                result({ sha256: sha(source), ref: "native-" + id }),
+            );
+        }
+        assert.equal(inv.status().completed, 5);
+        assert.equal(inv.status().complete, true);
+        assert.equal(inv.status().clinicalApproval, false);
+    },
+);
+
+test("draft-only bulk requests do not require or imply repository writes; later delivery still needs receipts", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    inv.begin([{ role: "user", content: "Build all templates without saving" }]);
+    define(inv);
+    inv.call({ action: "select", id: families[0] });
+    inv.observe(
+        "template_build_oet",
+        { name: families[0] },
+        result({ content: "draft", native_compile_check: { valid: true, inspection: { paths: [{ path: "/data" }] } } }),
+    );
+    inv.call({ action: "cover", coverage: [{ requirement: "concept", paths: ["/data"] }] });
+    assert.equal(inv.status().items[0].complete, true);
+    assert.equal(inv.status().items[0].saved, undefined);
+    inv.begin(messages);
+    assert.equal(inv.status().items[0].complete, false);
+});
+test("an inventory cannot report delivery at a changed repository or an absent revision", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    finish(inv, families[0]);
+    f.conversation.repository = "different";
+    assert.equal(inv.issues()[0].code, "AUTHORING_DESTINATION_CHANGED");
+});

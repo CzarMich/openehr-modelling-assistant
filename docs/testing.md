@@ -19,3 +19,18 @@ Keep historical compiler and AMCDR acceptance reports with their exact producing
 Migration-specific gates additionally cover resource autocomplete, the native model CLI, actual PHP-produced snapshot reads/amendments, protected ledger-evidence classification and internal PostgreSQL audit migration. These are bounded synthetic checks; full clinical/CDR conformance remains deferred. Shared model caching is inactive and reported as an open finding, not a test pass.
 
 The native studio gateway is exercised by scripts/test-studio-ingress.py with the pinned Caddy image. It starts the prebuilt gateway with synthetic echo upstreams and verifies application/browser routing, unchanged body hashes, separate studio/model body limits, unrelated-route refusals and a native operation lasting beyond the ordinary 30-second browser timeout. Signed C#/native service acceptance remains in dotnet/tests/studio-contracts.py.
+
+
+## Bulk authoring and DOCX evidence
+
+Run node --test test/authoring-inventory.test.mjs from chat for durable
+five-family workflow and structured DOCX fixtures. Set NATIVE_AUTHORING_ENGINE
+to a previously hosted-built, digest-pinned engine image to run the optional
+isolated native compilation test. It uses no network, user credentials or real
+repository writes. The normal CI suite covers orchestration without requiring
+a local image. Native-engine acceptance on hosted CI remains separate.
+
+Do not describe a technical delivery result as clinical approval or proof that
+all clinical concepts in an uploaded document were identified. Requirement-path
+mapping is a reviewable proposal. Actual terminology, clinical and source-image
+limitations remain open findings.

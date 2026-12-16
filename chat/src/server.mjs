@@ -1330,6 +1330,7 @@ export function createApplication(
                     names = new Set(tools.map((t) => t.name));
                 checkpoint();
                 const result = await provider.run({
+                    workflowIssues: () => execution.authoring.issues(),
                     onIncomplete: (issues) => {
                         execution.task.authoringIssues = issues;
                         execution.persist();

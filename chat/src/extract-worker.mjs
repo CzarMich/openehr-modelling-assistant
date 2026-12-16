@@ -80,8 +80,8 @@ export async function extract(path, name) {
         }
         if (book.SheetNames.length > 30) truncated = true;
     } else if (extension === ".docx") {
-        const { default: mammoth } = await import("mammoth");
-        append((await mammoth.extractRawText({ buffer: bytes })).value);
+        const { extractDocx } = await import("./docx-structure.mjs");
+        return extractDocx(bytes, LIMIT);
     } else {
         let encoding = "utf-8";
         if (bytes[0] === 0xff && bytes[1] === 0xfe) encoding = "utf-16le";

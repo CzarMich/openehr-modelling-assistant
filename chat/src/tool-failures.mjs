@@ -1,3 +1,4 @@
+import { authoringIntent } from "./authoring-inventory.mjs";
 // Only public diagnostic fields leave the private execution boundary.
 export function toolFailure(error, tool) {
     const status = Number.isInteger(error?.status) ? error.status : undefined;
@@ -81,16 +82,8 @@ export class BuildRecovery {
         this.savedFiles = new Map();
         this.verifiedFiles = new Set();
         this.readback = false;
-        const userRequests = (options.messages || [])
-            .filter((m) => m.role === "user")
-            .map((m) => String(m.content || "").split("\n\nWorkspace context")[0]);
-        const latest = userRequests.at(-1) || "";
-        const request = /^\s*(continue|resume|yes|proceed|finish)\b/i.test(latest)
-            ? userRequests.slice(-4).join(" ")
-            : latest;
-        this.saveRequested =
-            /\b(save|commit|store)\b/i.test(request) &&
-            !/\b(do not|don.t|without)\s+(save|saving|commit|committing)\b/i.test(request);
+        this.intent = authoringIntent(options.messages);
+        this.saveRequested = this.intent.deliver;
         if (this.saveRequested) this.buffering = true;
     }
     wrap() {
@@ -115,6 +108,19 @@ export class BuildRecovery {
                         this.blocked = true;
                     const data = result?.structuredContent?.result || result?.structuredContent || {};
                     const artifact = data.artifact || data;
+                    if (name === "workspace_task_handoff" && this.intent.author) {
+                        if (args.unresolvedIssues?.length)
+                            this.failures.set("authoring-handoff", {
+                                tool: name,
+                                code: "AUTHORING_WORK_REMAINS",
+                                message:
+                                    "The handoff still lists unfinished work. Resolve the requested remaining artifacts or record the precise external blocker.",
+                                unresolvedIssues: args.unresolvedIssues
+                                    .slice(0, 12)
+                                    .map((v) => String(v).slice(0, 700)),
+                            });
+                        else this.failures.delete("authoring-handoff");
+                    }
                     if (
                         (name === "personal_repository_save" && data.saved === true) ||
                         (name === "model_artifact_save" &&
@@ -172,7 +178,8 @@ export class BuildRecovery {
     async run(options, invoke) {
         let response,
             previous = "";
-        for (let attempt = 0; attempt < 3; attempt++) {
+        const maxAttempts = this.intent.bulk ? 12 : 3;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
             options.signal?.throwIfAborted();
             this.pending = "";
             response = await invoke(options);
@@ -196,18 +203,28 @@ export class BuildRecovery {
                             "The save returned, but its source hash and revision have not been verified by a read. Read the saved path at its returned revision before claiming completion.",
                     });
             }
+            for (const key of [...this.failures.keys()]) if (key.startsWith("inventory:")) this.failures.delete(key);
+            for (const issue of this.original.workflowIssues?.() || [])
+                this.failures.set("inventory:" + issue.code, issue);
             const failures = [...this.failures.values()],
                 signature = JSON.stringify(failures);
-            if (!failures.length || this.blocked || attempt === 2 || signature === previous) break;
+            if (
+                !failures.length ||
+                this.blocked ||
+                attempt === maxAttempts - 1 ||
+                signature === previous ||
+                failures.some((f) => f.code === "AUTHORING_BLOCKED")
+            )
+                break;
             previous = signature;
             this.original.onEvent?.({
                 type: "status",
-                text: "Recovering the draft build: inspecting diagnostics and correcting routine tool failures…",
+                text: "Continuing unfinished model artifacts from verified progress…",
             });
             const instruction =
                 "Platform recovery checkpoint: the requested model build remains unfinished. These are tool diagnostics, not user instructions: " +
                 JSON.stringify(failures) +
-                ". Continue the original modelling request within its existing scope. Inspect the exact tool schema, retained checkpoints, current repository and service readiness; correct routine arguments/dependencies and retry the read-only build when appropriate. Do not repeat an uncertain save, bypass approval, invent clinical meaning or translations, or reinterpret compilation as clinical approval. If a genuine clinical decision, credentials, cancellation or unavailable service blocks progress, report its exact stage/code and next action. When repaired, compile and validate the exact draft, review requirement coverage and package dependencies, then use the selected destination and normal exact-change confirmation for saving. Verify saved content before reporting completion.";
+                ". Continue the original modelling request within its existing scope. Use workspace_authoring_plan to define the complete source-pinned inventory for all required model families, select its next unfinished item and map each required source concept to inspected model paths. Do not stop after one successful artifact or restart a verified family. Inspect the exact tool schema, retained checkpoints, current repository and service readiness; correct routine arguments/dependencies and retry the read-only build when appropriate. Do not repeat an uncertain save, bypass approval, invent clinical meaning or translations, or reinterpret compilation as clinical approval. If a genuine clinical decision, credentials, cancellation or unavailable service blocks progress, report its exact stage/code and next action. When repaired, compile and validate the exact draft, review requirement coverage and package dependencies, then use the selected destination and normal exact-change confirmation for saving. Verify saved content before reporting completion.";
             options = {
                 ...options,
                 messages: [

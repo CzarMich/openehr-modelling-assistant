@@ -1,0 +1,488 @@
+import { createHash, randomUUID } from "node:crypto";
+import { problem } from "./personal-http.mjs";
+import { artifactPath, requireFolderPath } from "./repository-paths.mjs";
+const hash = (value) =>
+    createHash("sha256")
+        .update(typeof value === "string" ? value : JSON.stringify(value))
+        .digest("hex");
+const text = (value) =>
+    String(value || "")
+        .replace(/\s+/g, " ")
+        .trim();
+const value = (response) => response?.structuredContent?.result || response?.structuredContent || {};
+const slug = /^[a-z][a-z0-9-]{0,63}$/;
+export function authoringIntent(messages = []) {
+    const requests = messages
+        .filter((m) => m.role === "user")
+        .map((m) => String(m.content || "").split("\n\nWorkspace context")[0]);
+    const latest = requests.at(-1) || "",
+        plain = latest.replace(/^\s*now[,\s]+/i, "");
+    const diagnostic =
+        /^\s*(why|what|where|which|explain|show|list|tell me|does|is |are )/i.test(plain) &&
+        !/\b(then|also)\s+(fix|build|create|continue|proceed)/i.test(plain);
+    const continuation = /^\s*(continue|resume|yes|proceed|finish)\b/i.test(plain);
+    const request = continuation ? requests.slice(-4).join(" ") : latest;
+    const author =
+        !diagnostic &&
+        /\b(create|build|generat\w*|proceed|continue|resume|finish|complete|model\w*|repair|fix|reprocess)\b/i.test(
+            plain,
+        );
+    const noSave = /\b(do not|don.t|without)\s+(save|saving|commit|committing|store|storing)\b/i.test(latest);
+    const deliver =
+        !diagnostic &&
+        !noSave &&
+        (/\b(save|commit|store|persist|deliver|upload)\b/i.test(request) ||
+            /\b(on|in|into|to)\s+(?:(?:the|my|our|your)\s+)?(?:repo(?:sitory)?|git\s*hub)\b/i.test(request));
+    const bulk =
+        author &&
+        /\b(all|every|rest|remaining|others?|one at a time|non.?stop|none stop)\b/i.test(request) &&
+        /\b(art[ei]facts?|templates?|models?|famil(?:y|ies)|others?|rest|remaining)\b/i.test(request);
+    const fhirOnly =
+        /\b(fhir|structuredefinitions?|profiles?|valuesets?|implementation guide)\b/i.test(request) &&
+        !/\b(openehr|archetypes?|oet|opt)\b/i.test(request);
+    return {
+        author: author && !fhirOnly,
+        deliver,
+        bulk: bulk && !fhirOnly,
+        noSave,
+        repair: /\b(repair|fix|revise|change|update)\b/i.test(latest),
+        request: latest.slice(0, 2000),
+    };
+}
+export class AuthoringInventory {
+    constructor(ledger, conversation) {
+        this.ledger = ledger;
+        this.conversation = conversation;
+        this.key = conversation.id;
+        this.intent = {};
+    }
+    begin(messages) {
+        this.intent = authoringIntent(messages);
+        const plan = this.get();
+        this.deliveryRequired = this.intent.noSave ? false : this.intent.deliver || !!plan?.deliveryRequired;
+        if (plan && this.intent.author && plan.deliveryRequired !== this.deliveryRequired) {
+            plan.deliveryRequired = this.deliveryRequired;
+            this.put(plan);
+        }
+    }
+    get() {
+        return this.ledger.get(this.key, "authoring-inventory");
+    }
+    put(plan) {
+        plan.revision = randomUUID();
+        this.ledger.put(this.key, plan, "authoring-inventory");
+    }
+    selected(plan = this.get()) {
+        return plan?.items.find((i) => i.id === plan.selected);
+    }
+    isComplete(item) {
+        return !!(
+            item.draft?.sha256 &&
+            item.validation?.sha256 === item.draft.sha256 &&
+            item.validation.valid &&
+            item.requirements.every((r) => item.coverage?.[r.id]?.length) &&
+            (!this.deliveryRequired ||
+                (typeof item.saved?.revision === "string" &&
+                    item.saved.revision.length > 0 &&
+                    item.saved.sha256 === item.draft.sha256 &&
+                    item.readback?.sha256 === item.saved.sha256 &&
+                    item.readback?.revision === item.saved.revision))
+        );
+    }
+    status() {
+        const plan = this.get();
+        if (!plan) return { required: this.intent.bulk, defined: false, complete: false, intent: this.intent };
+        const items = plan.items.map((i) => ({
+            id: i.id,
+            name: i.name,
+            path: i.path,
+            requirements: i.requirements,
+            complete: this.isComplete(i),
+            stage: i.block
+                ? "blocked"
+                : this.isComplete(i)
+                  ? "verified"
+                  : i.saved
+                    ? "readback"
+                    : !i.draft
+                      ? "draft"
+                      : !i.validation?.valid
+                        ? "validation"
+                        : !i.requirements.every((r) => i.coverage?.[r.id]?.length)
+                          ? "coverage"
+                          : "save",
+            draft: i.draft,
+            validation: i.validation,
+            coverage: i.coverage,
+            saved: i.saved,
+            readback: i.readback,
+            block: i.block,
+            terminology: i.terminology,
+            openFindingCount: i.openFindingCount || 0,
+        }));
+        return {
+            required: this.intent.bulk,
+            deliveryRequired: this.deliveryRequired,
+            defined: true,
+            id: plan.id,
+            revision: plan.revision,
+            repository: plan.repository,
+            folder: plan.folder,
+            sources: plan.sources,
+            selected: plan.selected,
+            next: items.find((i) => !i.complete)?.id || null,
+            complete: items.every((i) => i.complete),
+            completed: items.filter((i) => i.complete).length,
+            total: items.length,
+            items,
+            clinicalApproval: false,
+            coverageScope: "Proposed source requirements mapped to real model paths; not clinical approval.",
+        };
+    }
+    issues() {
+        if (!this.intent.author) return [];
+        const status = this.status();
+        if (!status.defined)
+            return this.intent.bulk
+                ? [
+                      {
+                          tool: "authoring-inventory",
+                          code: "AUTHORING_INVENTORY_REQUIRED",
+                          message:
+                              "The user requested the remaining/all artifacts. Define the complete required inventory from the source with workspace_authoring_plan before treating one draft as completion.",
+                      },
+                  ]
+                : [];
+        if (status.repository !== this.conversation.repository || status.folder !== (this.conversation.folder || ""))
+            return [
+                {
+                    tool: "authoring-inventory",
+                    code: "AUTHORING_DESTINATION_CHANGED",
+                    message:
+                        "The repository/folder changed. Restore the source inventory destination or start a separate scoped conversation; existing receipts do not prove delivery to the new destination.",
+                },
+            ];
+        if (status.complete) return [];
+        const pending = status.items.filter((i) => !i.complete);
+        return [
+            {
+                tool: "authoring-inventory",
+                code: pending.some((i) => i.block) ? "AUTHORING_BLOCKED" : "AUTHORING_ITEMS_REMAIN",
+                message:
+                    "Required model families remain unfinished. Select the next incomplete item; a summary or one successful build is not completion.",
+                completed: status.completed,
+                total: status.total,
+                next: status.next,
+                pending: pending.map((i) => ({
+                    id: i.id,
+                    stage: i.stage,
+                    draftId: i.draft?.id,
+                    sha256: i.draft?.sha256,
+                    block: i.block,
+                })),
+                progress: hash(
+                    pending.map((i) => [
+                        i.id,
+                        i.stage,
+                        i.draft?.sha256,
+                        i.validation?.valid,
+                        i.coverage,
+                        i.saved,
+                        i.readback,
+                    ]),
+                ),
+            },
+        ];
+    }
+    call(args) {
+        if (args.action === "status") return this.status();
+        if (!this.intent.author)
+            throw problem("This request is inspection only. It does not activate artifact authoring.");
+        let plan = this.get();
+        if (["define", "extend"].includes(args.action)) {
+            if (args.action === "define" && plan)
+                throw problem(
+                    "The inventory already exists. Read its status; extend it instead of discarding unfinished families.",
+                );
+            if (!Array.isArray(args.items) || !args.items.length || args.items.length > 24)
+                throw problem("Define 1–24 required model artifacts.");
+            const sources =
+                args.sources ||
+                plan?.sources ||
+                (!this.conversation.attachments?.length ? [{ requestSha256: hash(this.intent.request) }] : null);
+            if (
+                !Array.isArray(sources) ||
+                !sources.length ||
+                sources.length > 10 ||
+                sources.some((s) =>
+                    s.requestSha256
+                        ? s.requestSha256 !== hash(this.intent.request) &&
+                          !plan?.sources?.some((old) => old.requestSha256 === s.requestSha256)
+                        : !this.conversation.attachments?.some((a) => a.id === s.attachment && a.sha256 === s.sha256),
+                )
+            )
+                throw problem("Pin each source to this conversation's exact attachment ID and SHA-256.");
+            const items = args.items.map((i) => {
+                if (
+                    !slug.test(i.id) ||
+                    typeof i.name !== "string" ||
+                    !text(i.name) ||
+                    i.name.length > 180 ||
+                    typeof i.path !== "string" ||
+                    i.path.length > 240 ||
+                    i.path.includes("..") ||
+                    !/\.(oet|adlt|adl|adls|adlf)$/i.test(i.path)
+                )
+                    throw problem("Each artifact needs a stable ID, modelling name and safe exact source path.");
+                requireFolderPath(i.path, this.conversation.folder || "");
+                const organised = artifactPath(i.path, this.conversation.folder || "");
+                if (organised !== i.path)
+                    throw problem("Use the organised artifact path before defining this item: " + organised);
+                if (
+                    !Array.isArray(i.requirements) ||
+                    !i.requirements.length ||
+                    i.requirements.length > 40 ||
+                    i.requirements.some(
+                        (r) =>
+                            !slug.test(r.id) ||
+                            typeof r.text !== "string" ||
+                            !text(r.text) ||
+                            r.text.length > 700 ||
+                            typeof r.locator !== "string" ||
+                            !text(r.locator) ||
+                            r.locator.length > 160,
+                    ) ||
+                    new Set(i.requirements.map((r) => r.id)).size !== i.requirements.length
+                )
+                    throw problem(
+                        "List each required source concept with a unique ID, description and source locator.",
+                    );
+                return {
+                    id: i.id,
+                    name: i.name,
+                    path: i.path,
+                    requirements: i.requirements,
+                    coverage: {},
+                    terminology: { status: "not-run" },
+                };
+            });
+            const all = [...(plan?.items || []), ...items];
+            if (
+                all.length > 24 ||
+                new Set(all.map((i) => i.id)).size !== all.length ||
+                new Set(all.map((i) => i.path)).size !== all.length
+            )
+                throw problem("Artifact IDs and paths must be distinct across the complete inventory.");
+            if (plan && JSON.stringify(sources) !== JSON.stringify(plan.sources))
+                throw problem("Source revisions changed. Review them before extending this inventory.");
+            plan = {
+                ...(plan || {
+                    id: randomUUID(),
+                    repository: this.conversation.repository,
+                    folder: this.conversation.folder || "",
+                    sources,
+                    deliveryRequired: this.deliveryRequired,
+                    createdAt: new Date().toISOString(),
+                }),
+                items: all,
+            };
+            this.put(plan);
+            return this.status();
+        }
+        if (!plan) throw problem("Define the source-pinned inventory first.");
+        if (plan.repository !== this.conversation.repository || plan.folder !== (this.conversation.folder || ""))
+            throw problem(
+                "The selected repository/folder changed. Restore this inventory's destination or review a new scoped inventory.",
+            );
+        if (args.action === "select") {
+            const item = plan.items.find((i) => i.id === args.id);
+            if (!item) throw problem("Select an existing inventory item.");
+            if (this.isComplete(item) && !(args.revise === true && this.intent.repair))
+                throw problem(
+                    "This artifact is already verified. Select the next unfinished family; revision requires an explicit repair request.",
+                );
+            plan.selected = item.id;
+            if (item.block) delete item.block;
+            this.put(plan);
+            return this.status();
+        }
+        const item = this.selected(plan);
+        if (!item) throw problem("Select the inventory item being modelled.");
+        if (args.action === "bind") {
+            const draft = this.checkpoints?.getDraft(args.draftId);
+            if (!draft) throw problem("Choose a retained exact draft.");
+            if (item.draft?.sha256 !== draft.sha256) {
+                item.draft = { id: draft.id, sha256: draft.sha256 };
+                delete item.validation;
+                item.coverage = {};
+                delete item.saved;
+                delete item.readback;
+                item.paths = [];
+            }
+        } else if (args.action === "cover") {
+            if (!item.draft || !item.validation?.valid || item.validation.sha256 !== item.draft.sha256)
+                throw problem("Build or validate this exact draft before mapping its source requirements.");
+            if (!Array.isArray(args.coverage) || args.coverage.length > 40)
+                throw problem("Provide source requirement IDs and actual model paths.");
+            const paths = new Set(item.paths || []);
+            for (const mapping of args.coverage) {
+                if (
+                    !item.requirements.some((r) => r.id === mapping.requirement) ||
+                    !Array.isArray(mapping.paths) ||
+                    !mapping.paths.length ||
+                    mapping.paths.length > 12 ||
+                    mapping.paths.some((p) => !paths.has(p))
+                )
+                    throw problem(
+                        "Each requirement must map to paths returned by inspection of this exact model. Inspect the compiled OPT if needed.",
+                    );
+                item.coverage[mapping.requirement] = mapping.paths;
+            }
+            if (args.terminology) {
+                if (
+                    !["checked", "not-required", "unavailable", "not-run"].includes(args.terminology.status) ||
+                    typeof args.terminology.reason !== "string" ||
+                    args.terminology.reason.length > 700
+                )
+                    throw problem("Record the actual terminology scope and reason.");
+                item.terminology = args.terminology;
+            }
+        } else if (args.action === "block") {
+            if (
+                ![
+                    "CLINICAL_DECISION_REQUIRED",
+                    "ACCESS_REQUIRED",
+                    "SOURCE_INCOMPLETE",
+                    "CAPABILITY_UNAVAILABLE",
+                ].includes(args.code) ||
+                typeof args.reason !== "string" ||
+                !text(args.reason) ||
+                args.reason.length > 700
+            )
+                throw problem("Record a specific genuine blocker and the required action.");
+            item.block = { code: args.code, reason: args.reason };
+        } else throw problem("Unsupported authoring inventory action.");
+        this.put(plan);
+        return this.status();
+    }
+    assertBuild(name, args) {
+        const plan = this.get();
+        if (!this.intent.author) return;
+        if (!plan) {
+            if (this.intent.bulk)
+                throw problem(
+                    "Define the complete source-pinned workspace_authoring_plan before building one family of this bulk request.",
+                );
+            return;
+        }
+        const item = this.selected(plan);
+        if (!item) throw problem("Select the next incomplete workspace_authoring_plan item before building.");
+        if (name === "template_build_oet" && text(args.name || args.title) !== text(item.name))
+            throw problem(
+                "Build the selected model family using its inventory name: " +
+                    item.name +
+                    ". Do not restart the earlier clinical-assessment draft.",
+            );
+    }
+    source(args) {
+        if (typeof args.content === "string") return args.content;
+        if (args.draftId) return this.checkpoints?.getDraft(args.draftId).content;
+        return null;
+    }
+    assertSave(args) {
+        const plan = this.get();
+        if (!plan || !this.intent.author || !/\.(oet|adlt|adl|adls|adlf)$/i.test(args.path || "")) return;
+        const item = this.selected(plan);
+        if (!item || item.path !== args.path || args.repository !== plan.repository)
+            throw problem("Save the selected inventory artifact at its declared path.");
+        const content = this.source(args);
+        if (
+            !content ||
+            hash(content) !== item.draft?.sha256 ||
+            item.validation?.sha256 !== item.draft.sha256 ||
+            !item.validation.valid
+        )
+            throw problem(
+                "The selected current draft must pass validation before saving. An older invalid retained draft cannot substitute for it.",
+            );
+        if (!item.requirements.every((r) => item.coverage?.[r.id]?.length))
+            throw problem(
+                "Map every required source concept to actual model paths before proposing this save. Keep unresolved clinical semantics explicit.",
+            );
+    }
+    observe(name, args, response) {
+        const plan = this.get();
+        if (!plan || !this.intent.author || response?.isError || response?.structuredContent?.success === false) return;
+        const data = value(response),
+            artifact = data.artifact || data,
+            item = this.selected(plan);
+        if (!item) return;
+        let changed = false,
+            report = data.native_compile_check || data.report || data;
+        if (name === "template_build_oet" && typeof data.content === "string") {
+            const sha = hash(data.content);
+            if (item.draft?.sha256 !== sha) {
+                item.coverage = {};
+                delete item.saved;
+                delete item.readback;
+                item.paths = [];
+            }
+            item.draft = { id: data.draftId || null, sha256: sha };
+            item.derivedHashes = [sha];
+            changed = true;
+        }
+        let source;
+        try {
+            source = this.source(args);
+        } catch {}
+        const sourceHash = source ? hash(source) : null;
+        if (
+            item.draft &&
+            (["template_build_oet"].includes(name) ||
+                (["template_compile", "template_validate", "archetype_validate", "model_validate"].includes(name) &&
+                    sourceHash === item.draft.sha256)) &&
+            typeof report.valid === "boolean"
+        ) {
+            item.validation = {
+                sha256: item.draft.sha256,
+                valid: report.valid,
+                scope: report.profile || report.scope || null,
+                status: report.status,
+            };
+            item.openFindingCount = (report.findings || []).length;
+            item.paths = (report.inspection?.paths || []).map((p) => p.path);
+            if (report.output?.content)
+                item.derivedHashes = [...new Set([...(item.derivedHashes || []), hash(report.output.content)])];
+            changed = true;
+        }
+        if (name === "model_inspect" && item.derivedHashes?.includes(sourceHash) && report.valid === true) {
+            item.paths = (report.inspection?.paths || []).map((p) => p.path);
+            changed = true;
+        }
+        if (
+            name === "personal_repository_save" &&
+            data.saved === true &&
+            args.path === item.path &&
+            args.repository === plan.repository &&
+            data.sha256 === item.draft?.sha256
+        ) {
+            item.saved = { repository: args.repository, path: args.path, sha256: data.sha256, revision: data.commit };
+            delete item.readback;
+            changed = true;
+        }
+        if (name === "personal_repository_get" && artifact.exists !== false) {
+            for (const row of plan.items)
+                if (
+                    row.saved &&
+                    args.path === row.path &&
+                    args.repository === row.saved.repository &&
+                    artifact.sha256 === row.saved.sha256 &&
+                    artifact.ref === row.saved.revision
+                ) {
+                    row.readback = { sha256: artifact.sha256, revision: artifact.ref };
+                    changed = true;
+                }
+        }
+        if (changed) this.put(plan);
+    }
+}
