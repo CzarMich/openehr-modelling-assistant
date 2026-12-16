@@ -66,10 +66,13 @@ function status(message) {
     $("model-notice").hidden = !message;
 }
 async function get(path) {
+    const principal = session?.user?.id;
     const response = await fetch("/chat/api/models/" + path, { signal: AbortSignal.timeout(22000) });
     const data = await response.json();
     if (response.status === 401) document.dispatchEvent(new Event("workspace:session-expired"));
     if (!response.ok) throw new Error(data.error || "The repository is unavailable. Please retry.");
+    if (!session?.authenticated || session.user?.id !== principal)
+        throw new Error("The sign-in session changed. Refresh the repository to continue.");
     return data;
 }
 async function run(action) {
@@ -187,13 +190,6 @@ function renderList() {
                           " bytes. Download to inspect in a compatible application."
                         : selected.content;
                 $("model-metadata").textContent = JSON.stringify(selected.metadata, null, 2);
-                document.querySelector(".model-layout").classList.remove("viewer-local");
-                document.querySelector("#model-detail .model-actions").hidden = false;
-                document.dispatchEvent(
-                    new CustomEvent("workspace:model-selected", {
-                        detail: { model: selected, project: $("model-project").value, artifacts },
-                    }),
-                );
                 renderList();
                 $("model-detail").setAttribute("tabindex", "-1");
                 $("model-detail").focus({ preventScroll: true });
@@ -262,6 +258,12 @@ $("query-model").onclick = () => {
     document.dispatchEvent(new CustomEvent("workspace:query-model", { detail: selected }));
 };
 function updateSession(value) {
+    if (!value.authenticated || (projectPrincipal && value.user?.id && projectPrincipal !== value.user.id)) {
+        selected = null;
+        $("model-detail").hidden = true;
+        $("model-source").textContent = "";
+        $("model-metadata").textContent = "";
+    }
     if (value.authenticated && value.user?.id) {
         if (projectPrincipal && projectPrincipal !== value.user.id) {
             projectsLoaded = false;
@@ -278,8 +280,12 @@ function updateSession(value) {
     $("model-project").disabled = !session.authenticated;
     if (session.authenticated && document.body.dataset.section === "models" && !projectsLoaded) run(loadProjects);
 }
-document.addEventListener("workspace:viewer-local", () => {
+document.addEventListener("workspace:session-expired", () => {
+    session = { ...session, authenticated: false };
     selected = null;
+    $("model-detail").hidden = true;
+    $("model-source").textContent = "";
+    $("model-metadata").textContent = "";
 });
 document.addEventListener("workspace:session", (event) => updateSession(event.detail));
 fetch("/chat/api/session")
@@ -287,25 +293,3 @@ fetch("/chat/api/session")
     .then(updateSession)
     .catch(() => status("Sign-in status could not be loaded. Refresh to retry."));
 navigateHash(true);
-
-document.addEventListener("workspace:studio-source-saved", async (event) => {
-    const { artifact, project } = event.detail;
-    await run(async () => {
-        if (!projectsLoaded) await loadProjects();
-        $("model-project").value = project;
-        await loadProject();
-    });
-    let visible = artifacts.filter((item) =>
-        item.path.toLowerCase().includes($("model-filter").value.trim().toLowerCase()),
-    );
-    let index = visible.findIndex((item) => item.path === artifact.path);
-    if (index < 0) {
-        $("model-filter").value = "";
-        index = artifacts.findIndex((item) => item.path === artifact.path);
-    }
-    artifactPage = Math.max(0, Math.floor(index / artifactPageSize));
-    renderList();
-    [...$("model-list").querySelectorAll("button")]
-        .find((button) => button.dataset.modelPath === artifact.path)
-        ?.click();
-});

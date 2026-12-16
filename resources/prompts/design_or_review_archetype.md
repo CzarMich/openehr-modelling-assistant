@@ -54,4 +54,4 @@ Parent Archetype for specialisation (optional):
 Initial terminology responsibilities:
 - Reuse existing source bindings and prepare applicable initial concept bindings and answer value-set constraints during modelling. Record system/code/display/version/provenance and actual terminology verification; distinguish concept meaning from permitted answers.
 - Keep ambiguous or unavailable bindings as explicit findings; never invent clinical codes, versions or successful checks. Reviewer edits remain revision-bound drafts and trigger fresh validation before generated form/OPT/Web Template outputs are reused.
-- Use the native studio form for private synthetic input tests. Form values and composition evidence never enter general MCP or model-provider context.
+- The browser studio is withdrawn. Use available deterministic validation tools and report their exact scope; do not direct users to studio forms.
