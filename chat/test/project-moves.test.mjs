@@ -1,3 +1,4 @@
+import { TaskLedger, executionScope } from "../src/task-execution.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -384,4 +385,30 @@ test("moving a template package keeps shared source archetypes available to othe
     assert.equal(f.state.files["Clinical/AKI/archetypes/model.adl"].sha, "c".repeat(40));
     assert.equal(moved.artifacts.find((item) => item.path.endsWith(".adl")).dependency, true);
     assert.equal(f.state.files["Old/templates/model.oet"], undefined);
+});
+
+test("chat-only organisation preserves recovery scope and file references despite missing repository files", async (t) => {
+    const f = fixture(t);
+    const project = f.store.saveProject("alice", "New private project", null, { repository: null, folder: "" });
+    const before = structuredClone(f.chat);
+    const ledger = new TaskLedger(f.config, "alice", executionScope(before));
+    ledger.put("retained-synthetic-draft", { content: "synthetic retained source", sha256: "a".repeat(64) }, "draft");
+    f.state.files = {};
+    f.snapshot();
+    const plan = await f.moves.preview("alice", f.chat, project.id, [], false);
+    assert.deepEqual(plan.moves, []);
+    const moved = await f.moves.apply("alice", f.chat, plan.id);
+    assert.equal(moved.project, project.id);
+    assert.equal(moved.stateScope, before.id);
+    const recovered = new TaskLedger(f.config, "alice", executionScope(moved));
+    assert.deepEqual(
+        recovered.get("retained-synthetic-draft", "draft"),
+        ledger.get("retained-synthetic-draft", "draft"),
+    );
+    assert.equal(moved.repository, before.repository);
+    assert.equal(moved.folder, before.folder);
+    assert.deepEqual(moved.artifacts, before.artifacts);
+    assert.deepEqual(moved.messages, before.messages);
+    assert.deepEqual(moved.attachments, before.attachments);
+    assert.equal(f.writes.length, 0);
 });

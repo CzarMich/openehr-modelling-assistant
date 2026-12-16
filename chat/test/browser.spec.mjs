@@ -1006,6 +1006,7 @@ test("chat projects group new and existing conversations and removal preserves t
     await page.getByRole("button", { name: "Move Existing renal conversation to a project", exact: true }).click();
     dialog = page.getByRole("dialog", { name: "Move conversation" });
     await dialog.getByLabel("Chat project").selectOption({ label: "Kidney care" });
+    await expect(dialog.getByLabel("Also move saved repository files into the project folder")).not.toBeChecked();
     await dialog.getByRole("button", { name: "Move chat", exact: true }).click();
     await expect(group.locator(".conversation-row")).toHaveCount(2);
     await group.getByRole("button", { name: "Settings for Kidney care", exact: true }).click();
@@ -1230,6 +1231,7 @@ test("moving a chat previews artefact paths, requires confirmation and adopts th
     await page.getByRole("button", { name: "Move Move my renal models to a project", exact: true }).click();
     dialog = page.getByRole("dialog", { name: "Move conversation" });
     await dialog.getByLabel("Chat project").selectOption({ label: "AKI" });
+    await dialog.getByLabel("Also move saved repository files into the project folder").check();
     await dialog.getByRole("button", { name: "Move chat", exact: true }).click();
     await expect(dialog.locator("#move-chat-preview")).toContainText("AKI/templates/oet/model.oet");
     expect(commits).toBe(0);
@@ -1237,6 +1239,7 @@ test("moving a chat previews artefact paths, requires confirmation and adopts th
     expect(commits).toBe(0);
     await page.getByRole("button", { name: "Move Move my renal models to a project", exact: true }).click();
     await dialog.getByLabel("Chat project").selectOption({ label: "AKI" });
+    await dialog.getByLabel("Also move saved repository files into the project folder").check();
     await dialog.getByRole("button", { name: "Move chat", exact: true }).click();
     await dialog.getByRole("button", { name: "Move chat and artefacts", exact: true }).click();
     await expect(dialog).toBeHidden();
@@ -2115,4 +2118,33 @@ test("Modivara branding remains readable without opening a studio", async ({ pag
         await page.setViewportSize({ width, height: 900 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
+});
+
+test("chat follows growing messages, pauses for reading and jumps back to latest", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await login(page);
+    await send(page, "Synthetic scroll behaviour test");
+    await expect(page.getByRole("button", { name: "Stop response", exact: true })).toBeHidden();
+    const grow = () =>
+        page.evaluate(() => {
+            const node = document.createElement("article");
+            node.className = "message";
+            node.textContent = "Synthetic streaming content for scroll verification. ".repeat(1200);
+            document.getElementById("thread").append(node);
+        });
+    const gap = () => page.locator("#thread").evaluate((e) => e.scrollHeight - e.scrollTop - e.clientHeight);
+    await grow();
+    await expect.poll(gap).toBeLessThan(100);
+    await page.locator("#thread").evaluate(e => e.replaceChildren(...[...e.children].map(c => c.cloneNode(true))));
+    await expect.poll(gap).toBeLessThan(100);
+    await page.locator("#thread").hover();
+    await page.mouse.wheel(0, -900);
+    await expect(page.getByRole("button", { name: "Jump to latest" })).toBeVisible();
+    const before = await page.locator("#thread").evaluate((e) => e.scrollTop);
+    await grow();
+    await expect.poll(() => page.locator("#thread").evaluate((e) => e.scrollTop)).toBe(before);
+    await page.getByRole("button", { name: "Jump to latest" }).click();
+    await expect.poll(gap).toBeLessThan(100);
+    await grow();
+    await expect.poll(gap).toBeLessThan(100);
 });

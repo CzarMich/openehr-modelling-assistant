@@ -95,7 +95,8 @@ export class ProjectMoves {
             tree = entry.sha;
         }
     }
-    async preview(identity, chat, projectId, paths = []) {
+    async preview(identity, chat, projectId, paths = [], moveArtifacts = true) {
+        if (typeof moveArtifacts !== "boolean") throw problem("Choose whether repository files should move.");
         if (chat.movePlan?.commit) {
             if (chat.movePlan.project !== projectId)
                 throw problem("Finish the pending artefact move before choosing another project.", 409);
@@ -113,7 +114,8 @@ export class ProjectMoves {
         }
         if (!Array.isArray(paths) || paths.length > 50) throw problem("Include at most 50 existing artefact paths.");
         const project = projectId === null ? null : this.store.project(identity, projectId);
-        const target = project || { repository: chat.repository || null, folder: chat.folder || "" };
+        const target =
+            moveArtifacts && project ? project : { repository: chat.repository || null, folder: chat.folder || "" };
         const repository = target.repository ? this.connections.get(identity, target.repository) : null;
         if (repository?.kind === "ckm") throw problem("Choose a repository in project settings.");
         const artifacts = [...(chat.artifacts || [])];
@@ -128,12 +130,12 @@ export class ProjectMoves {
                 (tool) => tool.name === "personal_repository_save" && tool.status === "completed" && !tool.artifact,
             ),
         );
-        if (project && legacy && !chat.legacyArtifactsIncluded && !paths.length)
+        if (moveArtifacts && project && legacy && !chat.legacyArtifactsIncluded && !paths.length)
             throw problem(
                 "This older chat has saved artefacts without recorded paths. Include their repository paths below to move them.",
             );
         const moves = [];
-        if (project) {
+        if (moveArtifacts && project) {
             if (artifacts.length > 200) throw problem("A chat move supports up to 200 saved artefacts.", 413);
             for (const artifact of artifacts) {
                 const source = this.connections.get(identity, artifact.repository);
@@ -209,6 +211,7 @@ export class ProjectMoves {
             expiresAt: Date.now() + 10 * 60000,
             fingerprint: fingerprint(chat),
             project: projectId,
+            moveArtifacts,
             repository: target.repository || null,
             folder: target.folder || "",
             destination: repository ? { kind: repository.kind, url: repository.url, branch: repository.branch } : null,
@@ -230,7 +233,7 @@ export class ProjectMoves {
             plan.fingerprint !== fingerprint(chat)
         )
             throw problem("This move preview has expired or the chat changed. Preview the move again.", 409);
-        if (plan.project) {
+        if (plan.project && plan.moveArtifacts !== false) {
             const project = this.store.project(identity, plan.project);
             if (project.repository !== plan.repository || project.folder !== plan.folder)
                 throw problem("The project destination changed. Preview the move again.", 409);
@@ -313,6 +316,7 @@ export class ProjectMoves {
                 }
             }
         }
+        chat.stateScope ||= chat.project || chat.id;
         chat.project = plan.project;
         chat.repository = plan.repository;
         chat.folder = plan.folder;

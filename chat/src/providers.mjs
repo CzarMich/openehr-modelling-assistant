@@ -1,3 +1,4 @@
+import { contextLimit } from "./context-budget.mjs";
 import { BuildRecovery } from "./tool-failures.mjs";
 import { GLOBAL_IDENTITY } from "./access.mjs";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
@@ -157,8 +158,30 @@ export class Providers {
         this.assertConnected(identity, provider);
         const recovery = options.messages && options.tools && options.callTool ? new BuildRecovery(options) : null;
         if (recovery) options = recovery.wrap();
-        if (options.messages && options.tools) options = executionContext(this.config, options);
-        const run = (invoke) => (recovery ? recovery.run(options, invoke) : invoke(options));
+        const original = options;
+        const run = async (invoke) => {
+            let input = options.messages && options.tools ? executionContext(this.config, options) : options;
+            for (let rotation = 0; ; rotation++) {
+                try {
+                    return await (recovery ? recovery.run(input, invoke) : invoke(input));
+                } catch (error) {
+                    const contextLimited = input.signal?.reason === "CONTEXT_LIMIT" || error?.code === "CONTEXT_LIMIT";
+                    if (!contextLimited || original.signal?.aborted) throw error;
+                    if (!original.onContextResume || rotation >= 3) throw contextLimit();
+                    await input.settleTools?.();
+                    original.signal?.throwIfAborted();
+                    const messages = await original.onContextResume({
+                        rotation: rotation + 1,
+                        cursors: input.contextProgress?.() || [],
+                    });
+                    original.onEvent?.({
+                        type: "status",
+                        text: "Continuing from retained progress in a fresh context…",
+                    });
+                    input = executionContext(this.config, { ...original, messages, contextState: input.contextState });
+                }
+            }
+        };
         identity = this.credentialIdentity(identity, provider);
         const record = this.store.get(identity, provider);
         if (provider === "claude") return run((input) => this.claude(record.credential).run(input));

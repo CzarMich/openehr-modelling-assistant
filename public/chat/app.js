@@ -1,5 +1,60 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
+const chatFollow = (() => {
+    const thread = $("thread"),
+        jump = $("chat-jump-latest");
+    let following = true,
+        frame = null,
+        lastTop = thread.scrollTop;
+    const atBottom = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 100;
+    const update = () => {
+        frame = null;
+        if (following) {
+            jump.hidden = true;
+            thread.scrollTop = thread.scrollHeight;
+            lastTop = thread.scrollTop;
+        } else jump.hidden = atBottom() || thread.hidden;
+    };
+    const schedule = () => {
+        if (frame === null) frame = requestAnimationFrame(update);
+    };
+    thread.addEventListener(
+        "scroll",
+        () => {
+            if (thread.scrollTop < lastTop - 1) following = false;
+            else if (atBottom()) following = true;
+            lastTop = thread.scrollTop;
+            schedule();
+        },
+        { passive: true },
+    );
+    thread.addEventListener("load", schedule, true);
+    const sizes = new ResizeObserver(schedule);
+    const observed = new Set();
+    new MutationObserver(() => {
+        for (const child of observed)
+            if (child.parentNode !== thread) {
+                sizes.unobserve(child);
+                observed.delete(child);
+            }
+        for (const child of thread.children)
+            if (!observed.has(child)) {
+                sizes.observe(child);
+                observed.add(child);
+            }
+        schedule();
+    }).observe(thread, { childList: true, subtree: true, characterData: true });
+    jump.onclick = () => {
+        following = true;
+        update();
+    };
+    return {
+        reset: () => {
+            following = true;
+            schedule();
+        },
+    };
+})();
 let session = null,
     current = null,
     running = false,
@@ -142,6 +197,7 @@ function controls() {
     $("confirm-move-chat").disabled = !ready || busy;
     $("move-chat-project").disabled = busy;
     $("move-chat-paths").disabled = busy;
+    $("move-chat-artifacts").disabled = busy;
     $("refresh-move-preview").disabled = busy;
     $("move-chat-form").setAttribute("aria-busy", String(projectSaving));
     $("move-chat-progress").hidden = !projectSaving;
@@ -387,8 +443,12 @@ async function projectAction(action, errorTarget) {
         await action();
         await list();
     } catch (error) {
-        if (errorTarget) errorTarget.textContent = error.message;
-        else notice(error.message);
+        if (errorTarget) {
+            errorTarget.textContent = error.message;
+            errorTarget.tabIndex = -1;
+            errorTarget.focus({ preventScroll: true });
+            errorTarget.scrollIntoView({ block: "nearest" });
+        } else notice(error.message);
     } finally {
         projectSaving = false;
         controls();
@@ -460,6 +520,10 @@ function clearMovePreview() {
 $("refresh-move-preview").onclick = clearMovePreview;
 $("move-chat-project").onchange = clearMovePreview;
 $("move-chat-paths").oninput = clearMovePreview;
+$("move-chat-artifacts").onchange = () => {
+    clearMovePreview();
+    $("move-older-files").hidden = !$("move-chat-artifacts").checked;
+};
 $("move-chat-form").onsubmit = (event) => {
     event.preventDefault();
     projectAction(async () => {
@@ -469,6 +533,7 @@ $("move-chat-form").onsubmit = (event) => {
                 method: "POST",
                 data: {
                     project: $("move-chat-project").value || null,
+                    moveArtifacts: $("move-chat-artifacts").checked,
                     paths: $("move-chat-paths")
                         .value.split("\n")
                         .map((path) => path.trim())
@@ -530,6 +595,8 @@ function conversationRow(c) {
         movingConversation = c;
         clearMovePreview();
         $("move-chat-paths").value = "";
+        $("move-chat-artifacts").checked = false;
+        $("move-older-files").hidden = true;
         $("move-older-files").open = false;
         $("move-chat-project").replaceChildren(new Option("Unfiled chats", ""));
         for (const project of chatProjects) $("move-chat-project").add(new Option(project.name, project.id));
@@ -782,7 +849,7 @@ async function open(id) {
     $("thread").hidden = false;
     $("thread").replaceChildren();
     for (const m of current.messages) bubble(m);
-    $("thread").scrollTop = $("thread").scrollHeight;
+    chatFollow.reset();
     $("sidebar").classList.remove("open");
     await list();
     if (current.running) {
@@ -980,7 +1047,7 @@ async function send(text) {
     bubble(message);
     renderAttachments();
     const target = bubble({ role: "assistant", content: "" });
-    $("thread").scrollTop = $("thread").scrollHeight;
+    chatFollow.reset();
     running = true;
     chatSettings(false);
     controls();
@@ -1020,11 +1087,8 @@ async function send(text) {
                     if (!line.startsWith("data: ")) continue;
                     const event = JSON.parse(line.slice(6));
                     if (event.type === "delta") {
-                        const thread = $("thread");
-                        const follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 100;
                         target.text += event.text;
                         format(target.content, target.text);
-                        if (follow) thread.scrollTop = thread.scrollHeight;
                     } else if (event.type === "status") $("activity").textContent = event.text;
                     else if (event.type === "choice") {
                         choiceCard(event, target);

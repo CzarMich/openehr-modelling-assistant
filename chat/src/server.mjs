@@ -967,7 +967,10 @@ export function createApplication(
             )
                 throw Object.assign(new Error("Stop the response before changing this conversation."), { status: 409 });
             if (["move-preview", "move"].includes(action) && req.method === "POST") {
-                const input = await body(req, action === "move-preview" ? ["project", "paths"] : ["id"]);
+                const input = await body(
+                    req,
+                    action === "move-preview" ? ["project", "paths", "moveArtifacts"] : ["id"],
+                );
                 conversation = freshConversation();
                 const owner = store.owner(identity) + ":";
                 if ([...active.keys(), ...uploading].some((item) => item.startsWith(owner)))
@@ -982,7 +985,13 @@ export function createApplication(
                         res,
                         200,
                         action === "move-preview"
-                            ? await projectMoves.preview(identity, conversation, input.project, input.paths)
+                            ? await projectMoves.preview(
+                                  identity,
+                                  conversation,
+                                  input.project,
+                                  input.paths,
+                                  input.moveArtifacts,
+                              )
                             : await projectMoves.apply(identity, conversation, input.id),
                     );
                 } finally {
@@ -1342,7 +1351,12 @@ export function createApplication(
                     tools,
                     signal: controller.signal,
                     onUsage: (usage) => execution.usage(usage),
-                    onContextLimit: () => controller.abort("CONTEXT_LIMIT"),
+                    onContextResume: async (progress) =>
+                        execution.resume(
+                            conversation.messages.filter((message) => message !== reply),
+                            { ...workspace.metadata(), repositoryState: await workspace.repositoryState() },
+                            progress,
+                        ),
                     onEvent: (event) => {
                         if (event.type === "delta") content += event.text;
                         emit(event);

@@ -1593,3 +1593,9 @@ textarea::placeholder {
     white-space: normal;
     overflow-wrap: anywhere;
 }
+
+#chat-jump-latest {
+    align-self: center;
+    margin: 4px auto;
+    padding: 8px 16px;
+}
