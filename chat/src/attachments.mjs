@@ -1,6 +1,7 @@
+import { DOCX_EXTRACTION_VERSION } from "./docx-structure.mjs";
 import { fork } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync, readFileSync, unlinkSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, unlinkSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { problem } from "./personal-http.mjs";
@@ -39,6 +40,7 @@ export class Attachments {
     constructor(store, extractor = extractFile) {
         this.store = store;
         this.extractor = extractor;
+        this.preparing = new Map();
     }
     directory(identity, id) {
         return this.store.path(identity, id).slice(0, -5);
@@ -73,6 +75,9 @@ export class Attachments {
                 status: extracted.status,
                 note: extracted.note,
                 characters: extracted.text.length,
+                extractionVersion: extracted.extractionVersion,
+                structure: extracted.structure,
+                textSha256: extracted.textSha256,
                 ...(extracted.image
                     ? {
                           image: {
@@ -121,6 +126,52 @@ export class Attachments {
                 ...item.image,
                 data: this.preview(identity, conversation, item.id).toString("base64"),
             }));
+    }
+    async prepare(identity, conversation, id) {
+        const item = this.get(conversation, id);
+        if (!/\.docx$/i.test(item.name) || item.extractionVersion === DOCX_EXTRACTION_VERSION) return false;
+        const key = this.directory(identity, conversation.id) + "/" + id;
+        if (this.preparing.has(key)) return this.preparing.get(key);
+        const work = (async () => {
+            const bytes = this.bytes(identity, conversation, id);
+            if (createHash("sha256").update(bytes).digest("hex") !== item.sha256)
+                throw problem(
+                    "The original attachment hash changed. Reprocessing stopped; restore the exact original.",
+                    409,
+                );
+            const extracted = await this.extractor(key + ".bin", item.name);
+            if (extracted.extractionVersion !== DOCX_EXTRACTION_VERSION)
+                throw problem("The original DOCX could not be reprocessed. Its previous extraction is preserved.", 422);
+            const temporary = key + "." + randomUUID() + ".tmp";
+            try {
+                writeFileSync(temporary, extracted.text, { mode: 0o600, flag: "wx" });
+                // A deleted attachment must not be resurrected by a concurrent refresh.
+                this.get(conversation, id);
+                renameSync(temporary, key + ".txt");
+                Object.assign(item, {
+                    status: extracted.status,
+                    note: extracted.note,
+                    characters: extracted.text.length,
+                    extractionVersion: extracted.extractionVersion,
+                    structure: extracted.structure,
+                    textSha256: extracted.textSha256,
+                });
+                this.store.save(identity, conversation);
+                return true;
+            } finally {
+                try {
+                    unlinkSync(temporary);
+                } catch (error) {
+                    if (error.code !== "ENOENT") throw error;
+                }
+            }
+        })();
+        this.preparing.set(key, work);
+        try {
+            return await work;
+        } finally {
+            this.preparing.delete(key);
+        }
     }
     read(identity, conversation, args) {
         const item = this.get(conversation, args.attachment),

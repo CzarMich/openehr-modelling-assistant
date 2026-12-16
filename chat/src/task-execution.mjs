@@ -1,3 +1,4 @@
+import { AuthoringInventory } from "./authoring-inventory.mjs";
 import { resultFailure, BUILD_TOOLS, buildKey } from "./tool-failures.mjs";
 import { validationDiagnostics } from "./validation-diagnostics.mjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -177,12 +178,14 @@ export class TaskOrchestrator {
         this.ledger = new TaskLedger(config, identity, executionScope(conversation), {
             persistent: !!(conversation.project || conversation.stateScope),
         });
+        this.authoring = new AuthoringInventory(this.ledger, conversation);
         this.sessions = new SessionManager(config);
         this.builder = new ContextBuilder(config);
         this.builder.budget.input -= estimateTokens(INSTRUCTIONS) + 1600;
     }
     prepare(messages, metadata, input, securityBoundary) {
         const objective = messages.at(-1).content;
+        this.authoring.begin(messages);
         const project = this.conversation.project ? this.store.project(this.identity, this.conversation.project) : null;
         const previous = this.conversation.execution;
         const family = taskFamily(objective, previous?.family, input.taskType);
@@ -289,6 +292,7 @@ export class TaskOrchestrator {
                           standards: project.standards || {},
                       }
                     : null,
+                authoringInventory: mode === "independent" ? null : this.authoring.status(),
                 personalRepositorySave: metadata.personalRepositorySave,
                 saveDestination: metadata.saveDestination,
                 repositoryState: metadata.repositoryState,
@@ -334,6 +338,7 @@ export class TaskOrchestrator {
     }
     capture(name, args, response, checkpointId = null) {
         if (!this.task) return;
+        this.authoring.observe(name, args, response);
         const data = response?.structuredContent?.result || response?.structuredContent || {};
         const validation = validationDiagnostics(response);
         const evidence = safeMetadata({
@@ -353,7 +358,9 @@ export class TaskOrchestrator {
             revision: data.ref || data.revision || data.commit,
             sha256: data.sha256,
             draftId: data.draftId || args.draftId,
-            saved: data.saved === true,
+            saved:
+                ["personal_repository_save", "model_artifact_save", "model_artifact_import"].includes(name) &&
+                data.saved === true,
             changed: data.changed,
             files: data.files?.map(({ path, revision, sha256, change }) => ({ path, revision, sha256, change })),
             ...(validation ? { validation: { ...validation, tool: name } } : {}),
@@ -400,6 +407,16 @@ export class TaskOrchestrator {
     }
     finish(status, { completeTask = false, reason = null } = {}) {
         if (!this.task) return;
+        if (status === "completed" && this.authoring.issues().length) {
+            status = "needs_attention";
+            reason = "The requested artifact inventory still has unfinished work.";
+            this.task.authoringIssues = this.authoring.issues();
+        }
+        if (status === "completed" && this.authoring.intent.author && this.task.handoff?.unresolvedIssues?.length) {
+            status = "needs_attention";
+            reason = "The authoring handoff explicitly reports unresolved work.";
+        }
+        this.task.authoringInventory = this.authoring.status();
         if (status === "completed") {
             const latest = new Map(
                 this.task.evidence.filter((e) => BUILD_TOOLS.has(e.tool)).map((e) => [e.buildKey || e.tool, e]),

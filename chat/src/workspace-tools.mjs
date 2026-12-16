@@ -43,6 +43,7 @@ export class WorkspaceTools {
         this.packages = new TemplatePackages(connections.config, identity, conversation.id, archive);
         this.checkpoints = new Checkpoints(connections.config, identity, conversation.id, archive);
         this.prepared = new WeakMap();
+        if (execution?.authoring) execution.authoring.checkpoints = this.checkpoints;
     }
     async tools() {
         const catalogue = await this.mcp.tools();
@@ -93,6 +94,86 @@ export class WorkspaceTools {
                   },
         );
         const personal = [
+            ...(this.execution?.authoring
+                ? [
+                      tool(
+                          "workspace_authoring_plan",
+                          "Track ALL required model families from the source before bulk authoring. Pin source attachment hashes and requirements with source locators; select the next unfinished artifact. Build/validation/save/readback evidence is captured by the platform, never self-certified. Map requirements only to inspected paths using cover. Keep clinical review and terminology gaps explicit; use block only for a genuine external decision/access/capability blocker. Existing completed items must not be regenerated.",
+                          {
+                              action: {
+                                  type: "string",
+                                  enum: ["define", "extend", "status", "select", "bind", "cover", "block"],
+                              },
+                              sources: {
+                                  type: "array",
+                                  items: {
+                                      type: "object",
+                                      additionalProperties: false,
+                                      properties: { attachment: string, sha256: string },
+                                      required: ["attachment", "sha256"],
+                                  },
+                              },
+                              items: {
+                                  type: "array",
+                                  items: {
+                                      type: "object",
+                                      additionalProperties: false,
+                                      properties: {
+                                          id: string,
+                                          name: string,
+                                          path: string,
+                                          requirements: {
+                                              type: "array",
+                                              items: {
+                                                  type: "object",
+                                                  additionalProperties: false,
+                                                  properties: { id: string, text: string, locator: string },
+                                                  required: ["id", "text", "locator"],
+                                              },
+                                          },
+                                      },
+                                      required: ["id", "name", "path", "requirements"],
+                                  },
+                              },
+                              id: string,
+                              revise: { type: "boolean" },
+                              draftId: string,
+                              coverage: {
+                                  type: "array",
+                                  items: {
+                                      type: "object",
+                                      additionalProperties: false,
+                                      properties: { requirement: string, paths: { type: "array", items: string } },
+                                      required: ["requirement", "paths"],
+                                  },
+                              },
+                              terminology: {
+                                  type: "object",
+                                  additionalProperties: false,
+                                  properties: {
+                                      status: {
+                                          type: "string",
+                                          enum: ["checked", "not-required", "unavailable", "not-run"],
+                                      },
+                                      reason: string,
+                                  },
+                                  required: ["status", "reason"],
+                              },
+                              code: {
+                                  type: "string",
+                                  enum: [
+                                      "CLINICAL_DECISION_REQUIRED",
+                                      "ACCESS_REQUIRED",
+                                      "SOURCE_INCOMPLETE",
+                                      "CAPABILITY_UNAVAILABLE",
+                                  ],
+                              },
+                              reason: string,
+                          },
+                          ["action"],
+                      ),
+                  ]
+                : []),
             CHOICE_TOOL,
             tool(
                 "workspace_checkpoints",
@@ -247,6 +328,7 @@ export class WorkspaceTools {
             (item) =>
                 this.execution?.task?.mode !== "independent" ||
                 ![
+                    "workspace_authoring_plan",
                     "workspace_task_history",
                     "workspace_task_read",
                     "workspace_checkpoints",
@@ -336,6 +418,7 @@ export class WorkspaceTools {
     }
     async prepareWrite(name, args) {
         this.resolveDraft(name, args);
+        if (name === PERSONAL_WRITE) this.execution?.authoring?.assertSave(args);
         this.checkWrite(name, args);
         if (name !== PERSONAL_WRITE || !isTemplate(args.path)) return null;
         if (this.prepared.has(args)) return this.prepared.get(args);
@@ -366,6 +449,8 @@ export class WorkspaceTools {
         this.checkpoints.draft(args.content, args.path);
     }
     async call(name, args) {
+        if (["template_build_oet", "template_compile"].includes(name))
+            this.execution?.authoring?.assertBuild(name, args);
         let recoveredProvenance;
         if (this.draftTools?.has(name) && args?.draftId) {
             const draft = this.checkpoints.getDraft(args.draftId);
@@ -514,6 +599,7 @@ export class WorkspaceTools {
         if (
             this.execution?.task?.mode === "independent" &&
             [
+                "workspace_authoring_plan",
                 "workspace_task_history",
                 "workspace_task_read",
                 "workspace_checkpoints",
@@ -521,7 +607,8 @@ export class WorkspaceTools {
             ].includes(name)
         )
             throw problem("Generator history is unavailable in independent review.", 403);
-        if (name === "workspace_draft_save") {
+        if (name === "workspace_authoring_plan") result = this.execution.authoring.call(args);
+        else if (name === "workspace_draft_save") {
             if (typeof args.name !== "string" || !args.name.trim() || args.name.length > 240)
                 throw problem("Give the draft a short filename.");
             const draftId = this.checkpoints.draft(args.content, args.name, name);
@@ -552,8 +639,11 @@ export class WorkspaceTools {
                 selectedRepository: this.conversation.repository || null,
                 saveStatus: this.saveStatus(),
             };
-        else if (name === "attachment_read") result = this.attachments.read(this.identity, this.conversation, args);
-        else if (name.startsWith("personal_ckm_"))
+        else if (name === "attachment_read") {
+            const changed = await this.attachments.prepare(this.identity, this.conversation, args.attachment);
+            result = this.attachments.read(this.identity, this.conversation, changed ? { ...args, offset: 0 } : args);
+            if (changed) result = { ...result, extractionChanged: true, restartOffset: 0 };
+        } else if (name.startsWith("personal_ckm_"))
             result = await this.connections.ckm(this.identity, args, this.signal);
         else if (name === "personal_repository_list")
             result = await this.connections.listRepository(this.identity, args, this.signal);

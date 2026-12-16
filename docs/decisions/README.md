@@ -68,3 +68,5 @@ referenced from [requirements.md](../requirements.md),
 - [ADR-0027 — One browser sign-in authority](0027-one-browser-sign-in-authority.md)
 
 - [ADR-0028: Bounded authoring recovery and confirmed completion](0028-bounded-authoring-recovery.md)
+
+- [ADR-0029: Artifact inventory and evidence-based completion](0029-artifact-inventory-completion.md)
