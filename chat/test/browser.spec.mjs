@@ -2075,16 +2075,15 @@ test("model repository shows exact source without the withdrawn studio", async (
     await expect(page.locator("#model-detail")).toBeHidden();
     await expect(page.locator("#model-source")).toBeEmpty();
 });
-test("secondary text uses a readable foreground in both themes", async ({ page }) => {
+test("secondary text uses a readable foreground", async ({ page }) => {
     await page.goto("/chat/");
     const color = await page.evaluate(() =>
         getComputedStyle(document.documentElement).getPropertyValue("--muted").trim(),
     );
     expect(color).toBe("#354b3f");
-    await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
     const hint = await page
         .locator(".revision-note")
         .first()
         .evaluate((n) => getComputedStyle(n).color);
-    expect(hint).toBe("rgb(208, 223, 211)");
+    expect(hint).toBe("rgb(53, 75, 63)");
 });

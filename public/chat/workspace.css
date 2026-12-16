@@ -2,8 +2,8 @@
     --blue: #23614e;
     --blue-deep: #174734;
     --blue-soft: #edf4ee;
-    --ink: #24392f;
-    --muted: #53685b;
+    --ink: #172b22;
+    --muted: #354b3f;
     --line: #dce4d9;
     --surface: #fafbf7;
     --green: var(--blue);
@@ -178,7 +178,7 @@ body:not([data-section="chat"]) .sidebar-label {
 }
 .suggestion {
     border-color: var(--line);
-    box-shadow: 0 2px 4px #24392f04;
+    box-shadow: 0 2px 4px #172b2204;
     border-radius: var(--radius);
 }
 .suggestion strong {
@@ -206,7 +206,7 @@ body:not([data-section="chat"]) .sidebar-label {
 .composer {
     border-color: #c9d7e5;
     background: white;
-    box-shadow: 0 4px 18px #24392f08;
+    box-shadow: 0 4px 18px #172b2208;
 }
 .disclaimer {
     font-size: 11px;
