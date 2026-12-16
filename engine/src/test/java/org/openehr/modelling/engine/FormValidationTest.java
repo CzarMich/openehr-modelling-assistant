@@ -76,6 +76,13 @@ class FormValidationTest {
             for(var companion:value.companions().entrySet())inputs.put(path+companion.getKey(),companion.getValue());
             var good=NativeEngineTest.run("validate/form",Json.MAPPER.writeValueAsString(inputs),exact);
             assertEquals(true,good.get("valid"),value.constraint()+" "+good);
+            if(value.constraint().startsWith("DV_CODED_TEXT")) {
+                String canonical=(String)((Map<?,?>)good.get("composition")).get("content");
+                String wrong=canonical.replace("\"code_string\":\"EXAMPLE\"","\"code_string\":\"WRONG\"");
+                assertNotEquals(canonical,wrong);
+                var canonicalReport=CompositionValidation.validate(new Request("validate/composition",wrong,exact),new LinkedHashMap<>());
+                assertEquals(false,canonicalReport.get("valid"),"Canonical validation must retain the same closed code constraint");
+            }
             inputs.put(path+value.suffix(),value.bad());
             var bad=NativeEngineTest.run("validate/form",Json.MAPPER.writeValueAsString(inputs),exact);
             assertEquals(false,bad.get("valid"),value.constraint()+" must reject "+value.bad());

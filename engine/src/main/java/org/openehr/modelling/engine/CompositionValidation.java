@@ -15,6 +15,28 @@ import org.openehr.schemas.v1.TemplateDocument;
 
 /** Private runtime validation of canonical RM compositions against a hash-pinned OPT 1.4. */
 final class CompositionValidation {
+    private static void closedCodes(Composition composition,LegacyOptProfile.Result inspected,List<Map<String,String>> findings) {
+        var groups=new LinkedHashMap<String,List<Map<?,?>>>();
+        for(var node:inspected.paths()) if("C_CODE_PHRASE".equals(node.get("constraint_kind"))&&node.get("value_constraints") instanceof Map<?,?> constraint)
+            groups.computeIfAbsent((String)node.get("path"),key->new ArrayList<>()).add(constraint);
+        for(var group:groups.entrySet()) for(var object:composition.itemsAtPath(group.getKey())) {
+            if(!(object instanceof com.nedap.archie.rm.datatypes.CodePhrase phrase))continue;
+            boolean allowed=false;
+            var expected=new ArrayList<String>();
+            for(var constraint:group.getValue()) {
+                var codes=constraint.get("code_list") instanceof List<?> list?list:List.of();
+                String system="";
+                if(constraint.get("terminology_id") instanceof List<?> systems&&!systems.isEmpty()&&systems.getFirst() instanceof Map<?,?> identifier
+                    &&identifier.get("value") instanceof List<?> values&&!values.isEmpty())system=values.getFirst().toString();
+                String actual=phrase.getTerminologyId()==null?"":phrase.getTerminologyId().getValue();
+                if((system.isEmpty()||system.equals(actual))&&(codes.isEmpty()||codes.contains(phrase.getCodeString())))allowed=true;
+                expected.add(system+"::"+(codes.isEmpty()?"any code":codes.toString()));
+            }
+            if(!allowed&&findings.size()<100)findings.add(Map.of("code","COMPOSITION_CODE_NOT_ALLOWED","path",group.getKey(),
+                "message","The code or terminology is outside the exact template constraint. Expected "+String.join(" or ",expected)+".",
+                "remediation","Choose a permitted code from the template's terminology and version."));
+        }
+    }
     static Map<String, Object> validate(Request request, Map<String, Object> result) {
         if (request.dependencies().size() != 1) throw new EngineException("ENGINE_EXACT_OPT_REQUIRED");
         var dependency = request.dependencies().getFirst();
@@ -25,6 +47,7 @@ final class CompositionValidation {
                     TemplateDocument.type, new XmlOptions().setLoadExternalDTD(false).setLoadDTDGrammar(false));
             if (!document.validate()) throw new EngineException("ENGINE_OPT_SCHEMA_INVALID");
             var template = OPTParser.parse(document.getTemplate());
+            LegacyWebTemplate.preserveCodeConstraints(template,dependency.content());
             if (!template.getTemplateId().equals(dependency.identifier())) throw new EngineException("ENGINE_TEMPLATE_ID_MISMATCH");
             // Apply the existing bounded, duplicate-rejecting JSON parser before RM deserialization.
             var parser = Json.MAPPER.createParser(request.content());
@@ -43,6 +66,7 @@ final class CompositionValidation {
                 var messages = validator.validate(composition).stream()
                         .filter(message -> message.getType() != RMObjectValidationMessageType.ARCHETYPE_NOT_FOUND).toList();
                 for (var message : messages) findings.add(Map.of("code", "COMPOSITION_RM_CONSTRAINT", "path", message.getPath(), "message", message.getMessage()));
+                closedCodes(composition,inspected,findings);
                 var violations = new ArrayList<ConstraintViolation>();
                 if (messages.isEmpty()) new ValidationWalker(null, true).walk(composition, violations, template.getTree(), template.getTemplateId());
                 for (var violation : violations) {
