@@ -3,7 +3,10 @@ const $ = (id) => document.getElementById(id);
 const tabs = [...document.querySelectorAll("[data-tab]")];
 let session,
     projectsLoaded = false,
+    projectPrincipal = null,
     artifacts = [],
+    artifactPage = 0,
+    artifactPageSize = 10,
     selected,
     loading = false;
 const headings = {
@@ -106,6 +109,7 @@ async function loadProjects() {
     }
 }
 async function loadProject() {
+    artifactPage = 0;
     selected = null;
     $("model-detail").hidden = true;
     const project = $("model-project").value;
@@ -124,6 +128,25 @@ function renderList() {
     const items = artifacts.filter((item) => item.path.toLowerCase().includes(query));
     $("model-list").replaceChildren();
     $("model-count").textContent = String(items.length);
+    const pages = Math.max(1, Math.ceil(items.length / artifactPageSize));
+    artifactPage = Math.max(0, Math.min(artifactPage, pages - 1));
+    const offset = artifactPage * artifactPageSize;
+    $("model-page-status").textContent = items.length
+        ? offset +
+          1 +
+          "–" +
+          Math.min(offset + artifactPageSize, items.length) +
+          " of " +
+          items.length +
+          " · Page " +
+          (artifactPage + 1) +
+          " of " +
+          pages
+        : "No artifacts";
+    $("model-page-previous").disabled = artifactPage === 0;
+    $("model-page-next").disabled = artifactPage + 1 >= pages;
+    $("model-page-size").disabled = items.length === 0;
+
     if (!items.length) {
         const empty = document.createElement("p");
         empty.className = "empty-state";
@@ -132,7 +155,7 @@ function renderList() {
             : "This project has no artifacts yet. Use chat to discover models and prepare a draft.";
         $("model-list").append(empty);
     }
-    for (const item of items) {
+    for (const item of items.slice(offset, offset + artifactPageSize)) {
         const button = document.createElement("button");
         button.dataset.modelPath = item.path;
         button.className = "artifact-item";
@@ -180,7 +203,27 @@ function renderList() {
 }
 $("refresh-models").onclick = () => run(loadProjects);
 $("model-project").onchange = () => run(loadProject);
-$("model-filter").oninput = renderList;
+$("model-filter").oninput = () => {
+    artifactPage = 0;
+    renderList();
+};
+$("model-page-previous").onclick = () => {
+    artifactPage--;
+    renderList();
+    $("model-list").scrollTop = 0;
+};
+$("model-page-next").onclick = () => {
+    artifactPage++;
+    renderList();
+    $("model-list").scrollTop = 0;
+};
+$("model-page-size").onchange = () => {
+    const size = Number($("model-page-size").value);
+    artifactPageSize = [10, 25, 50].includes(size) ? size : 10;
+    artifactPage = 0;
+    renderList();
+    $("model-list").scrollTop = 0;
+};
 $("discuss-model").onclick = () => {
     if (!selected) return;
     activate("chat");
@@ -219,6 +262,17 @@ $("query-model").onclick = () => {
     document.dispatchEvent(new CustomEvent("workspace:query-model", { detail: selected }));
 };
 function updateSession(value) {
+    if (value.authenticated && value.user?.id) {
+        if (projectPrincipal && projectPrincipal !== value.user.id) {
+            projectsLoaded = false;
+            artifacts = [];
+            selected = null;
+            artifactPage = 0;
+            $("model-project").replaceChildren(new Option("Select a project", ""));
+            renderList();
+        }
+        projectPrincipal = value.user.id;
+    }
     session = value;
     $("refresh-models").disabled = !session.authenticated;
     $("model-project").disabled = !session.authenticated;
@@ -241,6 +295,16 @@ document.addEventListener("workspace:studio-source-saved", async (event) => {
         $("model-project").value = project;
         await loadProject();
     });
+    let visible = artifacts.filter((item) =>
+        item.path.toLowerCase().includes($("model-filter").value.trim().toLowerCase()),
+    );
+    let index = visible.findIndex((item) => item.path === artifact.path);
+    if (index < 0) {
+        $("model-filter").value = "";
+        index = artifacts.findIndex((item) => item.path === artifact.path);
+    }
+    artifactPage = Math.max(0, Math.floor(index / artifactPageSize));
+    renderList();
     [...$("model-list").querySelectorAll("button")]
         .find((button) => button.dataset.modelPath === artifact.path)
         ?.click();

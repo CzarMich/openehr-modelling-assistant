@@ -58,3 +58,9 @@ Backend tests independently unpack ZIPs with Python zipfile, verify every file h
 The native Web Template adapter restores closed external code lists from the exact OPT when the SDK omits them. Both projections identify this adapter; the source OPT remains unchanged. Synthetic form validation rejects codes outside those lists and reports permitted values. Unknown paths include suggested input paths from the selected template.
 
 The gateway forwards signed private studio operations to the C# service, permits studio bodies up to 6 MiB and model inspection/export bodies up to 8 MiB, and uses the native-operation timeout for browser studio calls. Packaged gateway contracts verify actual forwarding, unchanged bytes and rejection above those limits; unrelated routes keep their existing limits.
+
+## Compact workspace and artifact pages
+
+The studio keeps model, overview, form, findings, editing and source views in separate tabs. Artifact lists show 10 rows per page by default, with 25/50 alternatives, Previous/Next controls and visible item/page ranges. Filtering covers the complete loaded project list and returns to page one. Changing pages preserves the selected detail; a saved source opens on its actual page. Desktop and mobile lists use bounded internal scrolling with the pager outside the scroll region.
+
+The presentation uses forest green for actions, warm orange for landmarks and neutral surfaces. RM type colours retain their semantic distinctions. Existing light/dark controls, keyboard focus and mobile navigation remain available in the workbench that supports them.

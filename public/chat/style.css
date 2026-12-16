@@ -1,11 +1,23 @@
 :root {
     color-scheme: light;
-    --ink: #17324d;
-    --muted: #52677d;
-    --green: #005eb8;
-    --line: #dbe4ed;
-    --surface: #f6f8fb;
-    --soft: #edf3f9;
+    --ui-primary: #23614e;
+    --ui-primary-hover: #174734;
+    --ui-primary-soft: #edf4ee;
+    --ui-accent: #a64b18;
+    --ui-accent-solid: #a64b18;
+    --ui-accent-soft: #fff1e3;
+    --ui-canvas: #f2f2eb;
+    --ui-surface: #fff;
+    --ui-ink: #24392f;
+    --ui-muted: #53685b;
+    --ui-border: #c9d3ca;
+    --ui-control-border: #8fa596;
+    --ink: #24392f;
+    --muted: #53685b;
+    --green: #23614e;
+    --line: #dce4d9;
+    --surface: #fafbf7;
+    --soft: #eff4ed;
     --serif: "Segoe UI", Inter, system-ui, sans-serif;
 }
 * {
@@ -48,7 +60,7 @@ a {
 button:focus-visible,
 a:focus-visible,
 textarea:focus-visible {
-    outline: 3px solid #0072ce;
+    outline: 3px solid #23614e;
     outline-offset: 4px;
 }
 [hidden] {
@@ -161,7 +173,7 @@ textarea:focus-visible {
 }
 .new-project {
     margin-top: 8px;
-    background: #eef5fc;
+    background: #eef4ec;
     border-color: var(--line);
     color: var(--ink);
 }
@@ -183,7 +195,7 @@ textarea:focus-visible {
 .project-actions button {
     border: 0;
     border-radius: 4px;
-    background: #eef5fc;
+    background: #eef4ec;
     color: var(--ink);
     padding: 5px 7px;
     font-size: 12px;
@@ -212,7 +224,7 @@ textarea:focus-visible {
     padding: 8px 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: #eef5fc;
+    background: #eef4ec;
     color: var(--ink);
 }
 .chat-project-form input,
@@ -225,7 +237,7 @@ textarea:focus-visible {
     padding: 8px 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: #eef5fc;
+    background: #eef4ec;
     color: var(--ink);
 }
 .chat-project-context {
@@ -257,7 +269,7 @@ textarea:focus-visible {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #005eb8;
+    background: #23614e;
     flex-shrink: 0;
 }
 .main {
@@ -269,7 +281,7 @@ textarea:focus-visible {
 }
 .topbar {
     height: 78px;
-    border-bottom: 1px solid #dbe4ed;
+    border-bottom: 1px solid #dce4d9;
     padding: 0 40px;
     display: flex;
     align-items: center;
@@ -351,7 +363,7 @@ textarea:focus-visible {
 }
 .welcome h1 em {
     font-weight: 400;
-    color: #005eb8;
+    color: #23614e;
 }
 .intro {
     max-width: 525px;
@@ -370,7 +382,7 @@ textarea:focus-visible {
     position: relative;
     text-align: left;
     padding: 21px 18px 35px;
-    border: 1px solid #dbe4ed;
+    border: 1px solid #dce4d9;
     border-radius: 11px;
     background: #ffffff;
     color: var(--ink);
@@ -380,7 +392,7 @@ textarea:focus-visible {
 }
 .suggestion:not(:disabled):hover {
     transform: translateY(-3px);
-    border-color: #005eb8;
+    border-color: #23614e;
 }
 .suggestion strong,
 .suggestion > span {
@@ -390,7 +402,7 @@ textarea:focus-visible {
     font-size: 24px;
     line-height: 1;
     margin-bottom: 20px;
-    color: #005eb8;
+    color: #23614e;
 }
 .suggestion strong {
     font-size: 13px;
@@ -406,11 +418,11 @@ textarea:focus-visible {
     position: absolute;
     right: 15px;
     bottom: 11px;
-    color: #52677d;
+    color: #53685b;
 }
 .welcome-note {
     font-size: 11px;
-    color: #52677d;
+    color: #53685b;
     display: flex;
     gap: 9px;
     align-items: center;
@@ -450,12 +462,12 @@ textarea:focus-visible {
     border: 1px solid #cddbea;
     border-radius: 14px;
     background: #ffffff;
-    box-shadow: 0 4px 18px #17324d05;
+    box-shadow: 0 4px 18px #24392f05;
     padding: 17px 18px 10px;
 }
 .composer:focus-within {
-    border-color: #005eb8;
-    box-shadow: 0 0 0 2px #005eb812;
+    border-color: #23614e;
+    box-shadow: 0 0 0 2px #23614e12;
 }
 textarea {
     display: block;
@@ -471,7 +483,7 @@ textarea {
     outline: none !important;
 }
 textarea::placeholder {
-    color: #52677d;
+    color: #53685b;
 }
 .composer-actions {
     display: flex;
@@ -482,7 +494,7 @@ textarea::placeholder {
 .composer-actions > span {
     margin-right: auto;
     font-size: 10px;
-    color: #52677d;
+    color: #53685b;
 }
 .send-button {
     width: 33px;
@@ -504,7 +516,7 @@ textarea::placeholder {
 }
 .disclaimer {
     font-size: 10px;
-    color: #52677d;
+    color: #53685b;
     text-align: center;
     margin: 12px 0 0;
 }
@@ -555,7 +567,7 @@ textarea::placeholder {
     margin: 0 0 12px;
 }
 .message-content pre {
-    background: #edf3f9;
+    background: #eff4ed;
     padding: 16px;
     border: 1px solid var(--line);
     border-radius: 8px;
@@ -576,10 +588,10 @@ textarea::placeholder {
 .tool-chip {
     font-size: 10px;
     border: 1px solid var(--line);
-    background: #edf3f9;
+    background: #eff4ed;
     padding: 4px 8px;
     border-radius: 5px;
-    color: #52677d;
+    color: #53685b;
 }
 .tool-chip[data-status="failed"] {
     color: #996138;
@@ -642,7 +654,7 @@ textarea::placeholder {
 .choice-card button,
 .choice-options label {
     padding: 10px 12px;
-    border: 1px solid #b8cada;
+    border: 1px solid #bdcdbc;
     border-radius: 8px;
     background: #f2f7fc;
     color: var(--ink);
@@ -779,7 +791,7 @@ textarea::placeholder {
         transform: translateX(-100%);
         z-index: 5;
         width: 270px;
-        box-shadow: 10px 0 30px #17324d20;
+        box-shadow: 10px 0 30px #24392f20;
         transition: transform 0.2s;
     }
     .sidebar.open {
@@ -868,7 +880,7 @@ textarea::placeholder {
 }
 
 .message-content :not(pre) > code {
-    background: #edf3f9;
+    background: #eff4ed;
     padding: 2px 4px;
     border-radius: 3px;
     font-size: 0.9em;
@@ -911,7 +923,7 @@ textarea::placeholder {
     color: var(--ink);
 }
 #chat-settings-dialog::backdrop {
-    background: #17324d88;
+    background: #24392f88;
 }
 .settings-heading {
     display: flex;
@@ -1106,7 +1118,7 @@ textarea::placeholder {
     justify-content: center;
     flex: 0 0 42px;
     height: 42px;
-    border: 1px solid #b8cada;
+    border: 1px solid #bdcdbc;
     border-radius: 50%;
     color: var(--blue);
     background: #f2f7fc;
@@ -1235,7 +1247,7 @@ textarea::placeholder {
     color: var(--ink);
 }
 .attachment-preview::backdrop {
-    background: #17324d99;
+    background: #24392f99;
 }
 .preview-heading {
     display: flex;
@@ -1265,7 +1277,7 @@ textarea::placeholder {
     color: var(--ink);
 }
 #share-dialog::backdrop {
-    background: #17324d88;
+    background: #24392f88;
 }
 #share-dialog input {
     display: block;
@@ -1296,17 +1308,17 @@ textarea::placeholder {
 #chat-settings-dialog {
     width: min(780px, calc(100vw - 32px));
     padding: 0 24px 24px;
-    background: #f7f9fc;
+    background: #f7f9f3;
     border: 0;
     border-radius: 20px;
-    box-shadow: 0 24px 80px #17324d33;
+    box-shadow: 0 24px 80px #24392f33;
 }
 .settings-heading {
     position: sticky;
     top: 0;
     z-index: 2;
     padding: 20px 0 16px;
-    background: #f7f9fc;
+    background: #f7f9f3;
     border-bottom: 1px solid var(--line);
 }
 .settings-heading h2 {
@@ -1381,19 +1393,19 @@ textarea::placeholder {
     border: 1px solid #b7c9db;
     border-radius: 8px;
     background: white;
-    color: #005eb8;
+    color: #23614e;
     font: inherit;
     font-weight: 600;
 }
 #chat-settings-dialog button:hover:not(:disabled) {
     background: #edf5ff;
-    border-color: #005eb8;
+    border-color: #23614e;
 }
 #chat-settings-dialog [type="submit"],
 #chat-settings-dialog #save-repository-selection {
-    background: #005eb8;
+    background: #23614e;
     color: white;
-    border-color: #005eb8;
+    border-color: #23614e;
 }
 #chat-settings-dialog .provider-connection > [role="status"] {
     justify-self: end;
@@ -1438,9 +1450,9 @@ textarea::placeholder {
     justify-content: center;
     min-height: 42px;
     padding: 10px 16px;
-    border: 1px solid #005eb8;
+    border: 1px solid #23614e;
     border-radius: 10px;
-    color: #005eb8;
+    color: #23614e;
     background: #eaf3ff;
     font: inherit;
     font-weight: 600;
@@ -1543,4 +1555,14 @@ textarea::placeholder {
         min-width: 0;
         white-space: normal;
     }
+}
+
+.brand-symbol {
+    background: var(--ui-accent-solid);
+}
+.workspace-tabs button[aria-selected="true"] {
+    border-color: var(--ui-accent-solid);
+}
+.topbar {
+    border-top: 3px solid var(--ui-accent-solid);
 }

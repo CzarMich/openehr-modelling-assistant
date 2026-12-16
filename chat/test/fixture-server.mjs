@@ -10,6 +10,7 @@ import { PersonalConnections } from "../src/personal-connections.mjs";
 const config = {
     ...loadConfig(),
     enabled: true,
+    issuer: "https://identity.fixture.invalid/realms/modeller",
     origin: "http://127.0.0.1:8359",
     port: 8359,
     allowWrites: true,
@@ -213,7 +214,7 @@ auth.login = async (req, res) => {
     auth.sessions.set("browser-test", {
         identity: `fixture-user-${++loginSequence}`,
         name: "Test Modeller",
-        csrf: "test-csrf",
+        csrf: "test-csrf-" + loginSequence,
         expires: Date.now() + 3600000,
     });
     res.setHeader("Set-Cookie", auth.cookie("ModellingSession", "browser-test", 3600));

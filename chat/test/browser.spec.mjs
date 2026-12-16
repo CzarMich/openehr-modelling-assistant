@@ -43,7 +43,6 @@ test.afterEach(async () => {
 async function login(page) {
     await page.goto("/chat/");
     await page.getByRole("link", { name: "Sign in", exact: true }).click();
-    await page.locator("#oidc-login").click();
     await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
 }
 async function settings(page, open = true) {
@@ -652,7 +651,6 @@ test("provider choice is retained per conversation and connection controls expla
 }) => {
     await page.goto("/chat/");
     await page.getByRole("link", { name: "Sign in", exact: true }).click();
-    await page.locator("#oidc-login").click();
     await settings(page);
     await page.locator("#chat-provider").selectOption("claude");
     await settings(page, false);
@@ -695,7 +693,6 @@ test("disconnected users connect a personal Claude key before chatting", async (
     });
     await page.goto("/chat/");
     await page.getByRole("link", { name: "Sign in", exact: true }).click();
-    await page.locator("#oidc-login").click();
     await settings(page);
     await page.locator("#chat-provider").selectOption("claude");
     await settings(page, false);
@@ -941,7 +938,6 @@ test("signed-out users have a visible header sign-in on every workspace view and
         await expect(page.getByRole("link", { name: /sign in/i })).toHaveCount(1);
     }
     await signIn.click();
-    await page.locator("#oidc-login").click();
     await expect(signIn).toBeHidden();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(signIn).toBeInViewport();
@@ -1642,11 +1638,12 @@ test("independent review selection reaches the task API and resets after the acc
 test("session renewal follows user activity rather than an idle open tab", async ({ page }) => {
     await page.clock.install();
     await login(page);
+    const expectedCsrf = (await (await page.request.get("/chat/api/session")).json()).csrf;
     let renewals = 0;
     await page.route("**/chat/auth/keepalive", async (route) => {
         renewals++;
         expect(route.request().method()).toBe("POST");
-        expect(route.request().headers()["x-csrf-token"]).toBe("test-csrf");
+        expect(route.request().headers()["x-csrf-token"]).toBe(expectedCsrf);
         await route.fulfill({ json: { expires: Date.now() + 3600000 } });
     });
     await page.locator("#message").fill("Unsent work");
@@ -1789,7 +1786,7 @@ test("account overlay keeps the workspace clear and offers owner setup without l
                 identityEnabled: true,
                 identitySetupRequired: true,
                 signupEnabled: false,
-                oidcEnabled: true,
+                oidcEnabled: false,
                 providers: [],
             },
         }),
@@ -1800,7 +1797,7 @@ test("account overlay keeps the workspace clear and offers owner setup without l
     await expect(page.locator("#owner-bootstrap")).toBeHidden();
     await page.locator("#sign-in").click();
     await expect(page.getByRole("dialog", { name: "Welcome to your workspace", exact: true })).toBeVisible();
-    await expect(page.locator("#oidc-login")).toBeVisible();
+    await expect(page.locator("#oidc-login")).toBeHidden();
     await expect(page.locator("#signup-prompt")).toBeHidden();
     await page.locator("#show-owner-setup").click();
     await expect(page.locator("#owner-bootstrap")).toBeVisible();
@@ -2181,3 +2178,195 @@ test("reviewer binding edits preserve original terms and translations and regene
     await expect(page.locator("#model-source")).toContainText("Synthetische Gruppe");
     await expect(page.locator("#model-source")).toContainText("Synthetic cluster");
 });
+
+test("configured organisation sign-in takes precedence over stale local flags", async ({ page }) => {
+    await page.route("**/chat/api/session", (route) =>
+        route.fulfill({
+            json: {
+                enabled: true,
+                authenticated: false,
+                identityEnabled: true,
+                identitySetupRequired: true,
+                signupEnabled: true,
+                oidcEnabled: true,
+                providers: [],
+            },
+        }),
+    );
+    await page.route("**/chat/auth/login", (route) =>
+        route.fulfill({
+            contentType: "text/html",
+            body: "<title>Organisation identity provider</title><h1>Organisation sign-in</h1>",
+        }),
+    );
+    await page.goto("/chat/");
+    await expect(page.locator("#local-login")).toBeHidden();
+    await expect(page.locator("#show-owner-setup")).toBeHidden();
+    await expect(page.locator("#signup-prompt")).toBeHidden();
+    await page.locator("#sign-in").click();
+    await expect(page).toHaveURL(/\/chat\/auth\/login$/);
+    await expect(page.getByRole("heading", { name: "Organisation sign-in" })).toBeVisible();
+});
+test("standalone sign-in does not offer an unconfigured organisation provider", async ({ page }) => {
+    await page.route("**/chat/api/session", (route) =>
+        route.fulfill({
+            json: {
+                enabled: true,
+                authenticated: false,
+                identityEnabled: true,
+                identitySetupRequired: false,
+                signupEnabled: false,
+                oidcEnabled: false,
+                providers: [],
+            },
+        }),
+    );
+    await page.goto("/chat/");
+    await page.locator("#sign-in").click();
+    await expect(page.locator("#local-login")).toBeVisible();
+    await expect(page.locator("#oidc-login")).toBeHidden();
+    const { default: AxeBuilder } = await import("@axe-core/playwright");
+    expect(
+        (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations,
+    ).toEqual([]);
+});
+test("expired organisation session renews in its provider tab and retains unsent work", async ({ page }) => {
+    await login(page);
+    await page.locator("#message").fill("Preserve these unsent modelling instructions");
+    await page.context().clearCookies();
+    await page.locator("#send").click();
+    await expect(page.getByRole("dialog", { name: "Organisation sign-in", exact: true })).toBeVisible();
+    await expect(page.locator("#local-login")).toBeHidden();
+    await expect(page.locator("#show-owner-setup")).toBeHidden();
+    const popupPromise = page.waitForEvent("popup");
+    await page.locator("#oidc-login").click();
+    const popup = await popupPromise;
+    await expect(page.locator("#account-dialog")).toBeHidden({ timeout: 15000 });
+    await expect(page.locator("#sign-out")).toBeVisible();
+    await expect(page.locator("#message")).toHaveValue("Preserve these unsent modelling instructions");
+    await expect(page.locator("#message")).toBeEnabled();
+    await popup.close();
+});
+test("expired standalone session returns to its local form without an SSO choice", async ({ page }) => {
+    let expired = false;
+    await page.route("**/chat/api/session", (route) =>
+        route.fulfill({
+            json: {
+                enabled: true,
+                authenticated: !expired,
+                user: expired ? null : { name: "Synthetic local user" },
+                identityEnabled: true,
+                identitySetupRequired: false,
+                signupEnabled: false,
+                oidcEnabled: false,
+                providers: [],
+            },
+        }),
+    );
+    await page.goto("/chat/");
+    expired = true;
+    await page.evaluate(() => document.dispatchEvent(new Event("workspace:session-expired")));
+    await expect(page.locator("#local-login")).toBeVisible();
+    await expect(page.locator("#oidc-login")).toBeHidden();
+});
+
+test("a fresh human sign-in is offered when protected access expires before the browser session", async ({ page }) => {
+    await login(page);
+    await page.locator("#message").fill("Keep this draft during fresh sign-in");
+    await page.evaluate(() => document.dispatchEvent(new Event("workspace:session-expired")));
+    await expect(page.getByRole("dialog", { name: "Organisation sign-in", exact: true })).toBeVisible();
+    await expect(page.locator("#local-login")).toBeHidden();
+    const popupPromise = page.waitForEvent("popup");
+    await page.locator("#oidc-login").click();
+    const popup = await popupPromise;
+    await expect(page.locator("#account-dialog")).toBeHidden({ timeout: 15000 });
+    await expect(page.locator("#message")).toHaveValue("Keep this draft during fresh sign-in");
+    await popup.close();
+});
+
+test("artifact pages filter the full list and stay compact on desktop and mobile", async ({ page }) => {
+    await login(page);
+    const artifacts = Array.from({ length: 53 }, (_, index) => ({
+        path: "templates/model_" + String(index + 1).padStart(3, "0") + ".opt",
+        revision: "a".repeat(64),
+        sha256: "b".repeat(64),
+        status: "DRAFT",
+    }));
+    await page.route("**/chat/api/models/project?*", (route) =>
+        route.fulfill({ json: { project: { id: "default" }, artifacts } }),
+    );
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    await expect(page.locator("#model-list button")).toHaveCount(10);
+    await expect(page.locator("#model-page-status")).toContainText("1–10 of 53");
+    await expect(page.locator("#model-page-previous")).toBeDisabled();
+    await page.locator("#model-page-next").click();
+    await expect(page.locator("#model-list button").first()).toContainText("model_011.opt");
+    await expect(page.locator("#model-page-status")).toContainText("Page 2 of 6");
+    await page.locator("#model-filter").fill("model_053");
+    await expect(page.locator("#model-list button")).toHaveCount(1);
+    await expect(page.locator("#model-page-status")).toContainText("1–1 of 1");
+    await expect(page.locator("#model-page-next")).toBeDisabled();
+    await page.locator("#model-filter").fill("");
+    await page.locator("#model-page-size").selectOption("25");
+    await expect(page.locator("#model-list button")).toHaveCount(25);
+    await page.locator("#model-page-next").click();
+    await page.locator("#model-page-next").click();
+    await expect(page.locator("#model-list button")).toHaveCount(3);
+    await expect(page.locator("#model-page-status")).toContainText("51–53 of 53");
+    await expect(page.locator("#model-page-next")).toBeDisabled();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator("#model-page-size").selectOption("10");
+    await expect(page.locator("#model-list button")).toHaveCount(10);
+    expect(
+        await page.locator("#model-list").evaluate((node) => node.getBoundingClientRect().height),
+    ).toBeLessThanOrEqual(241);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: "test-results/artifact-pagination-mobile.png", fullPage: true });
+});
+
+for (const samePerson of [true, false]) {
+    test(
+        "session renewal " +
+            (samePerson
+                ? "restores the same person's private model work"
+                : "clears private model work for another person"),
+        async ({ page }) => {
+            let principal = "synthetic-original-person";
+            await page.route("**/chat/api/session", async (route) => {
+                const response = await route.fetch();
+                const data = await response.json();
+                if (data.authenticated) data.user.id = principal;
+                await route.fulfill({ response, json: data });
+            });
+            await login(page);
+            await page.getByRole("tab", { name: "Models", exact: true }).click();
+            const fixture = nativeViewerFixture();
+            await page.locator("#viewer-upload").setInputFiles({
+                name: "synthetic.opt",
+                mimeType: "application/xml",
+                buffer: Buffer.from(fixture.compilation.output.content),
+            });
+            await page.getByRole("tab", { name: "Form preview", exact: true }).click();
+            await page.getByLabel("Text element *", { exact: true }).fill("Private synthetic entry kept in memory");
+            await page.context().clearCookies();
+            await page.evaluate(() => document.dispatchEvent(new Event("workspace:session-expired")));
+            await expect(page.getByRole("dialog", { name: "Organisation sign-in", exact: true })).toBeVisible();
+            await expect(page.locator("#model-detail")).toBeHidden();
+            if (!samePerson) principal = "synthetic-different-person";
+            const popupPromise = page.waitForEvent("popup");
+            await page.locator("#oidc-login").click();
+            const popup = await popupPromise;
+            await expect(page.locator("#account-dialog")).toBeHidden({ timeout: 15000 });
+            if (samePerson) {
+                await expect(page.getByLabel("Text element *", { exact: true })).toHaveValue(
+                    "Private synthetic entry kept in memory",
+                );
+                await expect(page.locator("#model-detail")).toBeVisible();
+            } else {
+                await expect(page.getByLabel("Text element *", { exact: true })).toHaveCount(0);
+                await expect(page.locator("#viewer-file")).toContainText("No local files loaded");
+            }
+            await popup.close();
+        },
+    );
+}

@@ -75,6 +75,8 @@ export function loadConfig(env = process.env) {
     const oidcConfigured = Boolean(config.issuer || config.clientId || config.clientSecret);
     if (oidcConfigured && (!config.issuer.startsWith("https://") || !config.clientId || !config.clientSecret))
         throw new Error("Configure all OIDC client settings");
+    // A configured organisation provider is authoritative; retain local account files without offering a second login.
+    if (oidcConfigured) config.identityEnabled = false;
     if ((enabled || config.reviewEnabled || config.cdrEnabled) && !config.identityEnabled && !oidcConfigured)
         throw new Error("Chat or model review requires OIDC or explicitly enabled local identity");
     if (config.identityEnabled) {

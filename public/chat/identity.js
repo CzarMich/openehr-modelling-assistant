@@ -7,7 +7,11 @@ const roles = [
     ["modelling-approver", "Approver"],
     ["modelling-publisher", "Publisher"],
 ];
-let session = null;
+let session = null,
+    reauthentication = false,
+    reauthenticationCsrf = null,
+    signInPoll = null,
+    signInDeadline = 0;
 const query = new URLSearchParams(location.hash.slice(1));
 function notice(message, admin = false) {
     const target = $(admin ? "identity-admin-notice" : "identity-auth-notice");
@@ -339,30 +343,92 @@ $("account-dialog").addEventListener("cancel", (event) => {
     closeAccountDialog();
 });
 document.addEventListener("workspace:open-account", () => {
-    $("oidc-login").href =
-        document.body.dataset.section === "governance" ? "/chat/auth/login?review=1" : "/chat/auth/login";
-    if (session?.mfaSetupRequired) setupMfa(session);
+    if (!session) return;
+    delete document.body.dataset.accountRequested;
+    if (session.oidcEnabled) return organisationSignIn();
+    if (session.mfaSetupRequired) setupMfa(session);
     openAccountDialog();
+});
+function organisationHref() {
+    return document.body.dataset.section === "governance" ? "/chat/auth/login?review=1" : "/chat/auth/login";
+}
+function stopSignInPoll() {
+    clearInterval(signInPoll);
+    signInPoll = null;
+}
+function showOrganisationPrompt() {
+    showOnly("organisation-sign-in");
+    $("account-dialog-title").textContent = "Organisation sign-in";
+    $("account-entry-options").hidden = false;
+    $("signup-prompt").hidden = true;
+    $("show-owner-setup").hidden = true;
+    $("oidc-login").hidden = false;
+    $("oidc-login").href = organisationHref();
+}
+function organisationSignIn() {
+    if (!session?.oidcEnabled) return;
+    if (!reauthentication) {
+        location.assign(organisationHref());
+        return;
+    }
+    showOrganisationPrompt();
+    openAccountDialog();
+    // A separate sign-in tab preserves unsaved chat, source edits and private form values.
+    // No opener or credentials are passed between windows; the original page refreshes its own session.
+    window.open(organisationHref(), "_blank", "noopener");
+    notice("Complete organisation sign-in in the new tab, then return here. Your unsaved work stays in this window.");
+    stopSignInPoll();
+    signInDeadline = Date.now() + 300000;
+    signInPoll = setInterval(() => {
+        if (Date.now() > signInDeadline) {
+            stopSignInPoll();
+            notice(
+                "Sign-in has not completed. Continue to organisation sign-in to try again; your unsaved work stays here.",
+            );
+        } else document.dispatchEvent(new Event("workspace:refresh-session"));
+    }, 2000);
+}
+$("oidc-login").onclick = (event) => {
+    event.preventDefault();
+    organisationSignIn();
+};
+document.addEventListener("workspace:session-expired", () => {
+    if (!reauthentication) reauthenticationCsrf = session?.csrf;
+    reauthentication = true;
 });
 function update(value) {
     const previous = session;
     session = value;
+    if (document.body.dataset.accountRequested === "true")
+        queueMicrotask(() => document.dispatchEvent(new Event("workspace:open-account")));
     const admin =
         value.authenticated && value.identityEnabled && value.user?.roles?.includes("modelling-administrator");
     $("tab-accounts").hidden = !admin;
-    $("oidc-login").hidden = value.identityEnabled && !value.oidcEnabled;
+    $("oidc-login").hidden = !value.oidcEnabled;
     $("oidc-login").href =
         document.body.dataset.section === "governance" ? "/chat/auth/login?review=1" : "/chat/auth/login";
-    $("show-owner-setup").hidden = !value.identitySetupRequired;
-    if (value.mfaSetupRequired) {
+    $("show-owner-setup").hidden = value.oidcEnabled || !value.identitySetupRequired;
+    if (value.mfaSetupRequired && !value.oidcEnabled) {
         // Do not interrupt a form being filled or reopen a dismissed window on each refresh.
         if (!previous?.mfaSetupRequired || previous.otpAuthUrl !== value.otpAuthUrl) setupMfa(value);
         return;
     }
-    if (value.authenticated) {
+    if (value.authenticated && (!reauthentication || value.csrf !== reauthenticationCsrf)) {
+        reauthentication = false;
+        reauthenticationCsrf = null;
+        stopSignInPoll();
         clearMfaSetup();
         if ($("recovery-codes").hidden) $("account-dialog").close();
         if (admin && document.body.dataset.section === "accounts") loadAdmin();
+        return;
+    }
+    if (previous?.authenticated && !value.authenticated && !reauthentication) {
+        reauthentication = true;
+        reauthenticationCsrf = previous.csrf;
+    }
+    if (value.oidcEnabled) {
+        showOrganisationPrompt();
+        if (reauthentication) openAccountDialog();
         return;
     }
     const sameSignIn =
@@ -378,6 +444,7 @@ function update(value) {
     } else {
         showOnly(value.identitySetupRequired ? "owner-home" : "local-login");
         $("local-login").hidden = !value.identityEnabled || !!value.identitySetupRequired;
+        if (reauthentication) openAccountDialog();
     }
 }
 $("local-login").addEventListener("submit", async (event) => {
@@ -389,7 +456,12 @@ $("local-login").addEventListener("submit", async (event) => {
             password: $("local-password").value,
             ...(code ? (/^\d{6}$/.test(code) ? { otp: code } : { recoveryCode: code }) : {}),
         });
-        location.reload();
+        if (reauthentication) {
+            $("local-password").value = "";
+            $("local-code").value = "";
+            notice("");
+            document.dispatchEvent(new Event("workspace:refresh-session"));
+        } else location.reload();
     } catch (error) {
         notice(error.message);
     }
