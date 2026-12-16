@@ -1174,6 +1174,7 @@
                         </p>
                     </div>
                     <div class="model-toolbar">
+                        <button id="viewer-create-model" type="button" class="secondary-button">Create model</button>
                         <button id="viewer-open-files" type="button" class="primary-button">Open model files</button>
                         <input
                             id="viewer-upload"
@@ -1281,12 +1282,32 @@
                                     <button
                                         type="button"
                                         role="tab"
+                                        id="viewer-tab-form"
+                                        data-view="form"
+                                        aria-controls="viewer-form-panel"
+                                        aria-selected="false"
+                                    >
+                                        Form preview
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="tab"
                                         id="viewer-tab-findings"
                                         data-view="findings"
                                         aria-controls="viewer-findings-panel"
                                         aria-selected="false"
                                     >
                                         Findings <span id="viewer-finding-count">0</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        id="viewer-tab-edit"
+                                        data-view="edit"
+                                        aria-controls="viewer-edit-panel"
+                                        aria-selected="false"
+                                    >
+                                        Edit source
                                     </button>
                                     <button
                                         type="button"
@@ -1364,12 +1385,28 @@
                                     <div id="viewer-overview" class="viewer-overview"></div>
                                 </section>
                                 <section
+                                    id="viewer-form-panel"
+                                    role="tabpanel"
+                                    aria-labelledby="viewer-tab-form"
+                                    hidden
+                                >
+                                    <div id="viewer-form" class="studio-form"></div>
+                                </section>
+                                <section
                                     id="viewer-findings-panel"
                                     role="tabpanel"
                                     aria-labelledby="viewer-tab-findings"
                                     hidden
                                 >
                                     <div id="viewer-findings" class="viewer-findings"></div>
+                                </section>
+                                <section
+                                    id="viewer-edit-panel"
+                                    role="tabpanel"
+                                    aria-labelledby="viewer-tab-edit"
+                                    hidden
+                                >
+                                    <div id="viewer-editor" class="studio-editor"></div>
                                 </section>
                                 <section
                                     id="viewer-source-panel"

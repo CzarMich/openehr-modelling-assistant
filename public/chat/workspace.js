@@ -134,6 +134,7 @@ function renderList() {
     }
     for (const item of items) {
         const button = document.createElement("button");
+        button.dataset.modelPath = item.path;
         button.className = "artifact-item";
         button.setAttribute("aria-pressed", String(selected?.path === item.path));
         const name = document.createElement("strong"),
@@ -232,3 +233,15 @@ fetch("/chat/api/session")
     .then(updateSession)
     .catch(() => status("Sign-in status could not be loaded. Refresh to retry."));
 navigateHash(true);
+
+document.addEventListener("workspace:studio-source-saved", async (event) => {
+    const { artifact, project } = event.detail;
+    await run(async () => {
+        if (!projectsLoaded) await loadProjects();
+        $("model-project").value = project;
+        await loadProject();
+    });
+    [...$("model-list").querySelectorAll("button")]
+        .find((button) => button.dataset.modelPath === artifact.path)
+        ?.click();
+});

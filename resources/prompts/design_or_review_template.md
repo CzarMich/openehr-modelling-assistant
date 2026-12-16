@@ -52,3 +52,8 @@ Included Archetypes (list of IDs or concepts, optional):
 
 Existing Template (OET, OPT, or URI, optional):
 {{existing_template}}
+
+Initial terminology responsibilities:
+- Reuse existing source bindings and prepare applicable initial concept bindings and answer value-set constraints during modelling. Record system/code/display/version/provenance and actual terminology verification; distinguish concept meaning from permitted answers.
+- Keep ambiguous or unavailable bindings as explicit findings; never invent clinical codes, versions or successful checks. Reviewer edits remain revision-bound drafts and trigger fresh validation before generated form/OPT/Web Template outputs are reused.
+- Use the native studio form for private synthetic input tests. Form values and composition evidence never enter general MCP or model-provider context.

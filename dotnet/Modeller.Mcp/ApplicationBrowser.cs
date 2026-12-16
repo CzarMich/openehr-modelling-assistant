@@ -9,7 +9,8 @@ public static class ApplicationBrowser
     public static void MapApplication(this WebApplication app,ModellingApplication application){
         app.MapMethods("/api/v1/{**route}",["GET","POST","PUT","DELETE"],async(HttpContext context)=>{
             try{
-                var path=context.Request.Path.Value??"";var cancellation=context.RequestAborted;var review=path.StartsWith("/api/v1/reviews",StringComparison.Ordinal);var cdr=path.StartsWith("/api/v1/cdr/",StringComparison.Ordinal);var actor=review||cdr?await BrowserAssertion.Verify(context,cdr?"cdr":"review",cancellation):ApplicationAuthentication.Current(context);var input=await BrowserAssertion.Input(context,cancellation);
+                var path=context.Request.Path.Value??"";var cancellation=context.RequestAborted;var review=path.StartsWith("/api/v1/reviews",StringComparison.Ordinal);var cdr=path.StartsWith("/api/v1/cdr/",StringComparison.Ordinal);var studio=path.StartsWith("/api/v1/studio/",StringComparison.Ordinal);var actor=review||cdr||studio?await BrowserAssertion.Verify(context,cdr?"cdr":studio?"studio":"review",cancellation):ApplicationAuthentication.Current(context);var input=await BrowserAssertion.Input(context,cancellation);
+                if(studio)return await ApplicationStudio.Execute(context,application,actor,input,cancellation);
                 if(review)return await Reviews(context,application,actor,input,cancellation);
                 if(cdr)return await Cdr(context,actor,input,cancellation);
                 return Models(context,application,actor,input);

@@ -2065,3 +2065,119 @@ test("native studio preserves a UTF-8 BOM and rejects undecodable source bytes w
     await expect(page.locator("#viewer-notice")).toContainText("not valid UTF-8");
     expect(await page.locator("#model-source").textContent()).toBe(original);
 });
+
+test("template form shows field-level missing values and privately tests the exact synthetic composition", async ({
+    page,
+}) => {
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    const fixture = nativeViewerFixture();
+    await page.locator("#viewer-upload").setInputFiles({
+        name: "synthetic.opt",
+        mimeType: "application/xml",
+        buffer: Buffer.from(fixture.compilation.output.content),
+    });
+    await page.getByRole("tab", { name: "Form preview", exact: true }).click();
+    await expect(page.getByRole("heading", { name: fixture.compilation.identifier, exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Test form", exact: true }).click();
+    await expect(page.locator(".studio-form-errors")).toContainText("synthetic test values");
+    await page.getByLabel("I am using synthetic test values", { exact: true }).check();
+    await page.getByRole("button", { name: "Test form", exact: true }).click();
+    await expect(page.locator(".studio-form-errors")).toContainText("Enter Text element");
+    await page.getByLabel("Text element *", { exact: true }).fill("Synthetic value");
+    await page.locator(".studio-form-technical > summary").click();
+    await page.getByLabel("Territory (ISO 3166-1 code) *", { exact: true }).fill("UG");
+    await page.getByLabel("composer · name", { exact: true }).fill("Synthetic studio tester");
+    await page.getByLabel("category · code", { exact: true }).fill("431");
+    await page.getByLabel("category · value", { exact: true }).fill("persistent");
+    await page.getByLabel("category · terminology *", { exact: true }).fill("openehr");
+    await page.getByRole("button", { name: "Test form", exact: true }).click();
+    await expect(page.locator(".studio-form-status")).toContainText("Structural form checks passed");
+    await expect(page.locator(".studio-form-status")).toContainText("external terminology");
+    const downloaded = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download test evidence", exact: true }).click();
+    const file = await downloaded,
+        stream = await file.createReadStream(),
+        parts = [];
+    for await (const part of stream) parts.push(part);
+    const evidence = JSON.parse(Buffer.concat(parts).toString());
+    expect(evidence.report.template_sha256).toBe(fixture.compilation.output.sha256);
+    expect(evidence.report.values_persisted).toBe(false);
+    expect(evidence.report.sent_to_cdr).toBe(false);
+    expect(evidence.report.clinical_approval).toBe(false);
+    expect(evidence.report.composition.content).toContain("Synthetic value");
+    const { default: AxeBuilder } = await import("@axe-core/playwright");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({ path: "test-results/native-studio-form.png", fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: "test-results/native-studio-form-mobile.png", fullPage: true });
+});
+
+test("source editor rebuilds an exact OET draft without regenerating its existing UID", async ({ page }) => {
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    const fixture = nativeViewerFixture(),
+        files = [{ name: "synthetic.oet", mimeType: "application/xml", buffer: Buffer.from(fixture.source) }];
+    for (const name of ["composition", "section", "evaluation", "cluster"])
+        files.push({
+            name: name + ".adl",
+            mimeType: "text/plain",
+            buffer: readFileSync(new URL("../../engine/src/test/resources/legacy/" + name + ".adl", import.meta.url)),
+        });
+    await page.locator("#viewer-upload").setInputFiles(files);
+    await expect(page.locator("#viewer-status")).toContainText(/Structural checks passed|Checked/);
+    await page.getByRole("tab", { name: "Edit source", exact: true }).click();
+    await page.locator("#studio-source-editor").fill(fixture.edited.source);
+    await page.getByRole("button", { name: "Validate and preview changes", exact: true }).click();
+    await expect(page.locator("#viewer-fingerprint")).toContainText(fixture.edited.compilation.content_sha256);
+    await page.getByRole("tab", { name: "Source", exact: true }).click();
+    await expect(page.locator("#model-source")).toHaveText(fixture.edited.source);
+    expect(fixture.edited.source.match(/<id>([^<]+)/)[1]).toBe(fixture.source.match(/<id>([^<]+)/)[1]);
+});
+test("studio creates a native C# archetype draft with its real UID and source checksum", async ({ page }) => {
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    await page.getByRole("button", { name: "Create model", exact: true }).click();
+    await page.getByText("Create an archetype draft", { exact: true }).click();
+    await page.getByLabel("Archetype name", { exact: true }).fill("Synthetic draft CLUSTER");
+    await page.getByLabel("Concept identifier", { exact: true }).fill("studio_cluster");
+    await page.getByLabel("Original author", { exact: true }).fill("Synthetic studio author");
+    await page
+        .getByLabel("Concept description", { exact: true })
+        .fill("Synthetic authoring shell; no clinical meaning or approval.");
+    await page.getByRole("button", { name: "Create archetype draft", exact: true }).click();
+    const studio = JSON.parse(readFileSync(new URL("./fixtures/model-viewer/studio.json", import.meta.url), "utf8"));
+    const expected = studio.generated_archetypes.CLUSTER;
+    await expect(page.locator("#viewer-fingerprint")).toContainText(expected.sha256);
+    await expect(page.locator("#viewer-notice")).toContainText("Unconstrained draft shell");
+    await page.getByRole("tab", { name: "Source", exact: true }).click();
+    await expect(page.locator("#model-source")).toContainText(expected.uid);
+    await page.getByRole("tab", { name: "Edit source", exact: true }).click();
+    const { default: AxeBuilder } = await import("@axe-core/playwright");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({ path: "test-results/native-studio-editor.png", fullPage: true });
+});
+test("reviewer binding edits preserve original terms and translations and regenerate the native source", async ({
+    page,
+}) => {
+    await login(page);
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    const fixture = nativeViewerFixture();
+    await page
+        .locator("#viewer-upload")
+        .setInputFiles({ name: "cluster.adl", mimeType: "text/plain", buffer: Buffer.from(fixture.archetype.source) });
+    await expect(page.locator("#viewer-status")).toContainText(/Structural checks passed|Checked/);
+    await page.getByRole("tab", { name: "Edit source", exact: true }).click();
+    await page.getByText("Review concept terminology bindings", { exact: true }).click();
+    await page.getByLabel("External code", { exact: true }).fill("REVIEWED");
+    await page.getByLabel("Code system version", { exact: true }).fill("2026");
+    await page.getByRole("button", { name: "Check code", exact: true }).click();
+    await expect(page.locator(".studio-binding-status")).toContainText("verification is incomplete");
+    await expect(page.locator(".studio-binding-status")).toContainText("TERMINOLOGY_NOT_CONFIGURED");
+    await page.getByRole("button", { name: "Preview binding changes", exact: true }).click();
+    await page.getByRole("tab", { name: "Source", exact: true }).click();
+    await expect(page.locator("#model-source")).toContainText("fixture(2026)::REVIEWED");
+    await expect(page.locator("#model-source")).toContainText("Synthetische Gruppe");
+    await expect(page.locator("#model-source")).toContainText("Synthetic cluster");
+});

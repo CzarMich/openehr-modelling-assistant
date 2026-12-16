@@ -27,6 +27,7 @@ final class NativeEngine {
         List<Map<String, Object>> findings = new ArrayList<>();
         result.put("findings", findings);
         if (request.operation().equals("validate/aql")) return aql(request, result, findings);
+        if (request.operation().equals("validate/form")) return FormValidation.validate(request, result);
         if (LegacyEngine.xml(request.content())) return LegacyEngine.execute(request, result);
         if (LegacyEngine.adl(request.content())) return LegacyEngine.archetype(request, result);
         result.put("profile", request.operation().endsWith("/opt") ? "OPT2_FLAT_AOM_BMM" : "ADL2_AOM2_BMM");

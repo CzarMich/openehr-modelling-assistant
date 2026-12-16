@@ -1,6 +1,8 @@
 FROM maven:3.9.11-eclipse-temurin-21@sha256:6fdc855a6ed81d288ca7ca37ac6ff5e9308b612485c0801d70b25a858c83d237 AS build
 WORKDIR /build/engine
 COPY engine/pom.xml ./
+# Preserve dependency resolution across source-only changes on hosted builders.
+RUN mvn -B -ntp dependency:go-offline
 COPY engine/src ./src
 COPY resources/schemas/oet /build/resources/schemas/oet
 COPY LICENSE THIRD_PARTY_NOTICES.md /build/

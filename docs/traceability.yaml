@@ -780,18 +780,24 @@
         "chat/src/model-exports.mjs",
         "public/chat/model-viewer.js",
         "public/chat/model-map.mjs",
-        "engine/src/main/java/org/openehr/modelling/engine/LegacyOptProfile.java"
+        "engine/src/main/java/org/openehr/modelling/engine/LegacyOptProfile.java",
+        "dotnet/Modeller.Application/StudioAuthoring.cs",
+        "dotnet/Modeller.Mcp/ApplicationStudio.cs",
+        "public/chat/model-form.js",
+        "public/chat/model-editor.js"
       ],
       "tests": [
         "chat/test/model-viewer.test.mjs",
         "chat/test/model-exports.test.mjs",
         "chat/test/browser.spec.mjs",
-        "engine/src/test/java/org/openehr/modelling/engine/ModelHierarchyTest.java"
+        "engine/src/test/java/org/openehr/modelling/engine/ModelHierarchyTest.java",
+        "dotnet/tests/studio-contracts.py",
+        "engine/src/test/java/org/openehr/modelling/engine/FormValidationTest.java"
       ],
       "adr": [
         "0020"
       ],
-      "verification": "Native synthetic worker output, adapter and browser checks; no clinical approval. Authoring extension remains in progress. See docs/MODELLING_STUDIO.md."
+      "verification": "Actual signed Node/C# browser transport and native worker, isolated revision-fenced source writes, nine RM draft types and synthetic form constraints; source and runtime profiles remain explicitly scoped. See docs/MODELLING_STUDIO.md."
     }
   ]
 }

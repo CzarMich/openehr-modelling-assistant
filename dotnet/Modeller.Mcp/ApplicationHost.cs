@@ -33,7 +33,7 @@ public static class ApplicationHost
         });
         app.UseAuthentication();
         app.Use(async(context,next)=>{
-            var path=context.Request.Path.Value??"";var publicPath=path is "/health" or "/ready" or "/health/status"||path.StartsWith("/.well-known/",StringComparison.Ordinal);var human=path.StartsWith("/api/v1/reviews",StringComparison.Ordinal)||path.StartsWith("/api/v1/cdr/",StringComparison.Ordinal);
+            var path=context.Request.Path.Value??"";var publicPath=path is "/health" or "/ready" or "/health/status"||path.StartsWith("/.well-known/",StringComparison.Ordinal);var human=path.StartsWith("/api/v1/reviews",StringComparison.Ordinal)||path.StartsWith("/api/v1/cdr/",StringComparison.Ordinal)||path.StartsWith("/api/v1/studio/",StringComparison.Ordinal);
             if(!publicPath&&!human){var actor=ApplicationAuthentication.Authenticate(context);if(actor is null){context.Response.StatusCode=401;if(ApplicationAuthentication.Env("AUTH_MODE")=="oidc")context.Response.Headers.WWWAuthenticate="Bearer resource_metadata=\""+Metadata(context)+"\"";return;}context.Items["ModellingIdentity"]=actor;var session=context.Request.Headers["Mcp-Session-Id"];var fingerprint=actor.Tenant+":"+actor.Id;if(session.Count>1||session.ToString().Length>256){context.Response.StatusCode=400;return;}if(session.Count==1&&sessions.TryGetValue(session.ToString(),out var binding)&&(binding.Actor!=fingerprint||binding.Expires<DateTimeOffset.UtcNow)){context.Response.StatusCode=403;return;}
                 if(path=="/mcp"){
                     foreach(var old in sessions.Where(s=>s.Value.Expires<DateTimeOffset.UtcNow).Take(100).ToArray())sessions.TryRemove(old.Key,out _);

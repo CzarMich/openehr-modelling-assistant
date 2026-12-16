@@ -50,3 +50,8 @@ Existing Archetype (ADL or URI, optional):
 
 Parent Archetype for specialisation (optional):
 {{parent_archetype}}
+
+Initial terminology responsibilities:
+- Reuse existing source bindings and prepare applicable initial concept bindings and answer value-set constraints during modelling. Record system/code/display/version/provenance and actual terminology verification; distinguish concept meaning from permitted answers.
+- Keep ambiguous or unavailable bindings as explicit findings; never invent clinical codes, versions or successful checks. Reviewer edits remain revision-bound drafts and trigger fresh validation before generated form/OPT/Web Template outputs are reused.
+- Use the native studio form for private synthetic input tests. Form values and composition evidence never enter general MCP or model-provider context.

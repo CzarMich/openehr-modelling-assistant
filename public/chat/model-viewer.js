@@ -1,3 +1,5 @@
+import { mountModelEditor } from "./model-editor.js";
+import { mountModelForm } from "./model-form.js";
 import { RM_TYPES, clinicalTypes, typeInfo, interval, buildModelTree, summarizeModel } from "./model-map.mjs";
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, className) => {
@@ -6,7 +8,7 @@ const el = (tag, text, className) => {
     if (className) node.className = className;
     return node;
 };
-const controls = ["viewer-open-files", "viewer-add-files", "viewer-file"];
+const controls = ["viewer-open-files", "viewer-add-files", "viewer-file", "viewer-create-model"];
 let session = null,
     source = null,
     view = null,
@@ -205,6 +207,7 @@ function exactDependencies(file, pool) {
 }
 function reveal(file, local) {
     source = file;
+    mountModelForm($("viewer-form"));
     view = null;
     graph = null;
     inspectedInput = null;
@@ -231,8 +234,87 @@ function reveal(file, local) {
     $("viewer-download-web").disabled = true;
     for (const id of ["viewer-package", "viewer-xlsx", "viewer-csv"]) $(id).disabled = true;
     selectTab("map");
+    renderEditor();
     status("Inspecting exact source");
     notice("Reading the source and its exact archetype dependencies…");
+}
+function renderEditor() {
+    const files = [...localFiles];
+    for (const dependency of source?.dependencyFiles || [])
+        if (!files.some((file) => file.content === dependency.content)) files.push(dependency);
+    for (const dependency of inspectedInput?.dependencies || [])
+        if (!files.some((file) => declaredId(file.content) === dependency.identifier))
+            files.push({
+                name: dependency.identifier + ".adl",
+                path: dependency.identifier + ".adl",
+                content: dependency.content,
+            });
+    if (source?.content && !files.some((file) => file.content === source.content)) files.push(source);
+    mountModelEditor($("viewer-editor"), {
+        source,
+        view,
+        files,
+        request,
+        download,
+        userName: session?.user?.name || "",
+        projectOptions: [...$("model-project").options].map((option) => ({ value: option.value, text: option.text })),
+        getDependencies: async (content) => {
+            const file = { ...source, content };
+            return exactDependencies(file, files).map((dependency) => {
+                const item = files.find(
+                    (file) => declaredId(file.content) === dependency.identifier && file.content === dependency.content,
+                );
+                const reference = item?.editorBase || item;
+                return {
+                    ...dependency,
+                    ...(reference?.revision
+                        ? {
+                              path: reference.path,
+                              revision: reference.revision,
+                              project: reference.project || $("model-project").value,
+                          }
+                        : {}),
+                };
+            });
+        },
+        onApply: async (proposed) => {
+            const previous = proposed.newSource ? null : source;
+            const name = proposed.filename || previous?.name || "draft.adl";
+            const next = {
+                ...(previous || {}),
+                name,
+                path: previous?.path || name,
+                content: proposed.content,
+                status: "DRAFT",
+                enterprise: false,
+                editorBase:
+                    previous?.editorBase ||
+                    (previous?.revision
+                        ? {
+                              path: previous.path,
+                              revision: previous.revision,
+                              sha256: previous.sha256 || view?.source_sha256,
+                              project: previous.project || $("model-project").value,
+                          }
+                        : null),
+            };
+            delete next.revision;
+            delete next.sha256;
+            delete next.format;
+            const existing = localFiles.findIndex((file) => file.path === next.path || file.name === name);
+            if (proposed.newSource && existing >= 0)
+                throw Error("A loaded source already uses that file name. Choose a distinct identifier.");
+            if (existing >= 0) localFiles.splice(existing, 1, next);
+            else localFiles.push(next);
+            $("viewer-file").replaceChildren(...localFiles.map((file, index) => new Option(file.name, String(index))));
+            $("viewer-file").value = String(localFiles.indexOf(next));
+            await loadLocal(next);
+            if (proposed.notice) notice(proposed.notice);
+        },
+        onSaved: async (saved) => {
+            document.dispatchEvent(new CustomEvent("workspace:studio-source-saved", { detail: saved }));
+        },
+    });
 }
 async function inspect(file, dependencies, signal, id) {
     const format = formatOf(file);
@@ -276,6 +358,8 @@ async function inspect(file, dependencies, signal, id) {
     renderMap();
     renderOverview();
     renderFindings();
+    mountModelForm($("viewer-form"), { view, source, request, download });
+    renderEditor();
     if (graph) renderInspector(graph.root);
     if (!result.validation.valid) selectTab("findings");
 }
@@ -290,6 +374,7 @@ async function loadEnterprise({ model, project, artifacts }) {
     await work(async (signal, id) => {
         if (typeof model.content !== "string") {
             source = view = graph = inspectedInput = null;
+            mountModelForm($("viewer-form"));
             $("viewer-map").replaceChildren();
             $("viewer-inspector").replaceChildren();
             $("viewer-overview").replaceChildren();
@@ -304,7 +389,7 @@ async function loadEnterprise({ model, project, artifacts }) {
             selectTab("source");
             return;
         }
-        const file = { ...model, name: model.path.split("/").at(-1) };
+        const file = { ...model, project, enterprise: true, name: model.path.split("/").at(-1) };
         reveal(file, false);
         const pool = [],
             pending = new Set(requiredIds(file));
@@ -336,10 +421,11 @@ async function loadEnterprise({ model, project, artifacts }) {
                 signal,
             );
             if (id !== epoch) return;
-            pool.push(data);
+            pool.push({ ...data, project, enterprise: true });
             const parent = parentId(data.content);
             if (parent) pending.add(parent);
         }
+        file.dependencyFiles = pool;
         await inspect(file, exactDependencies(file, pool), signal, id);
     });
 }
@@ -894,6 +980,25 @@ $("viewer-upload").onchange = async () => {
     }
 };
 $("viewer-file").onchange = () => loadLocal(localFiles[Number($("viewer-file").value)]);
+$("viewer-create-model").onclick = () => {
+    if (!session?.authenticated) {
+        notice("Sign in to create a model draft.");
+        return;
+    }
+    controller?.abort();
+    ++epoch;
+    source = view = graph = inspectedInput = null;
+    $("model-detail").hidden = false;
+    $("model-title").textContent = "New model draft";
+    $("model-state").textContent = "DRAFT";
+    $("model-revision").textContent = "Create a source locally; choose a save destination when it is ready.";
+    document.querySelector(".model-layout").classList.add("viewer-local");
+    document.querySelector("#model-detail .model-actions").hidden = true;
+    mountModelForm($("viewer-form"));
+    renderEditor();
+    selectTab("edit");
+    setBusy(false);
+};
 document.addEventListener("workspace:model-selected", (event) => loadEnterprise(event.detail));
 document.addEventListener("workspace:session", (event) => {
     const previous = session;
@@ -909,6 +1014,7 @@ document.addEventListener("workspace:session", (event) => {
         $("viewer-inspector").replaceChildren();
         $("viewer-overview").replaceChildren();
         $("viewer-findings").replaceChildren();
+        mountModelForm($("viewer-form"));
         $("model-detail").hidden = true;
         $("viewer-file").replaceChildren(new Option("No local files loaded", ""));
         status("Choose a model");

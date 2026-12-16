@@ -11,6 +11,7 @@ import { Store } from "./store.mjs";
 import { McpClient, WRITE_TOOLS } from "./mcp.mjs";
 import { Providers } from "./providers.mjs";
 import { ReviewClient } from "./reviews.mjs";
+import { StudioClient } from "./studio.mjs";
 import { CdrClient, CDR_OPERATIONS } from "./cdr.mjs";
 import { readModels } from "./models.mjs";
 import { PersonalConnections, CKM_SOURCE_LIMIT } from "./personal-connections.mjs";
@@ -76,6 +77,7 @@ export function createApplication(
         provider = new Providers(config),
         mcpFactory = (signal) => new McpClient(config, signal),
         reviews = new ReviewClient(config),
+        studio = new StudioClient(config),
         cdr = new CdrClient(config),
         connections = new PersonalConnections(config),
         attachments = new Attachments(store),
@@ -146,6 +148,8 @@ export function createApplication(
             )
                 throw Object.assign(new Error("Unknown host"), { status: 421 });
             const assets = {
+                "/chat/model-editor.js": ["model-editor.js", "text/javascript"],
+                "/chat/model-form.js": ["model-form.js", "text/javascript"],
                 "/chat/model-viewer.js": ["model-viewer.js", "text/javascript"],
                 "/chat/model-map.mjs": ["model-map.mjs", "text/javascript"],
                 "/chat/model-viewer.css": ["model-viewer.css", "text/css"],
@@ -554,6 +558,49 @@ export function createApplication(
                     return json(res, 200, await reviews.request(session, "POST", "/api/v1/reviews" + suffix, input));
                 }
                 throw Object.assign(new Error("Not found"), { status: 404 });
+            }
+            const studioFields = {
+                "form-test": ["templateId", "opt", "optSha256", "values", "synthetic"],
+                "code-check": ["system", "code", "valueSet", "version", "codeSystemVersion", "display", "language"],
+                "archetype-draft": [
+                    "name",
+                    "conceptId",
+                    "rmType",
+                    "description",
+                    "author",
+                    "language",
+                    "knownIdentifiers",
+                ],
+                "template-draft": ["name", "composition", "entries", "placements", "archetypes"],
+                "binding-patch": ["content", "format", "dependencies", "sourceSha256", "bindings"],
+                "save-source": [
+                    "project",
+                    "path",
+                    "expectedRevision",
+                    "baseSha256",
+                    "content",
+                    "format",
+                    "dependencies",
+                    "confirmed",
+                    "sourceSha256",
+                ],
+            };
+            const studioOperation = path.startsWith("/chat/api/studio/") ? path.slice("/chat/api/studio/".length) : "";
+            if (Object.hasOwn(studioFields, studioOperation)) {
+                if (req.method !== "POST")
+                    throw Object.assign(new Error("Use POST for studio requests."), { status: 405 });
+                const input = await body(req, studioFields[studioOperation], "Invalid studio request fields.", 6291456);
+                const count = modelReads.get(identity) || 0;
+                if (count >= 2 || [...modelReads.values()].reduce((a, b) => a + b, 0) >= 16)
+                    throw Object.assign(new Error("The studio is busy. Please retry."), { status: 429 });
+                modelReads.set(identity, count + 1);
+                try {
+                    return json(res, 200, await studio.request(session, studioOperation, input));
+                } finally {
+                    const remaining = (modelReads.get(identity) || 1) - 1;
+                    if (remaining) modelReads.set(identity, remaining);
+                    else modelReads.delete(identity);
+                }
             }
             if (path === "/chat/api/model-viewer" || path === "/chat/api/model-export") {
                 if (req.method !== "POST")

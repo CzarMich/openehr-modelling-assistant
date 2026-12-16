@@ -112,15 +112,25 @@ export async function inspectModel(client, input) {
             hash(report.web_template.content) !== report.web_template.sha256)
     )
         throw problem("The Web Template failed its output integrity check.", 503);
+    if (
+        report.form_schema &&
+        (typeof report.form_schema.content !== "string" ||
+            hash(report.form_schema.content) !== report.form_schema.sha256)
+    )
+        throw problem("The form schema failed its output integrity check.", 503);
     return {
         schema: "modeller-model-view/1",
         source_sha256: hash(content),
+        ...(report.form_schema ? { form_schema: report.form_schema } : {}),
         identifier: report.identifier || null,
         rm_release: report.rm_release || null,
         nodes,
         ...(report.web_template ? { web_template: report.web_template } : {}),
         ...(report.web_template_export ? { web_template_export: report.web_template_export } : {}),
         bindings: report.terminology_dependencies || [],
+        ...(report.original_ontology
+            ? { source_ontology: report.original_ontology, primary_language: report.primary_language }
+            : {}),
         validation: Object.fromEntries(
             [
                 "valid",
