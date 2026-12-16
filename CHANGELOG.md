@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Rename the product to Modivara and support a realm rename without changing saved-work ownership.
+
 - Track unfinished model families through validated saves and readback, and preserve DOCX table structure.
 
 - Retain draft-build diagnostics, allow long native operations and recover bounded authoring failures without replaying writes.
