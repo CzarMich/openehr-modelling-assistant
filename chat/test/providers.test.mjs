@@ -394,6 +394,7 @@ test("context continuation retains unread result pages and never replays a compl
             claude: () => ({
                 run: async (input) => {
                     if (++runs === 1) {
+                        assert.match(input.instructions, /top-level contextContinuation budget notice/);
                         page = await input.callTool("read-source", {});
                         assert.equal(page.paged, true);
                         await input.callTool("save-model", {});
