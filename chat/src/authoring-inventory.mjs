@@ -77,6 +77,7 @@ export class AuthoringInventory {
     }
     isComplete(item) {
         return !!(
+            !item.block &&
             item.draft?.sha256 &&
             item.validation?.sha256 === item.draft.sha256 &&
             item.validation.valid &&
