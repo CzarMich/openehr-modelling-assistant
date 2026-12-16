@@ -41,6 +41,7 @@ final class LegacyEngine {
         result.put("dependencies", request.dependencies().stream().map(d -> Map.of("identifier", d.identifier(), "sha256", d.sha256())).toList());
         result.put("inspection", NativeEngine.inspect(flat.model()));
         result.put("original_ontology", flat.ontology());
+        result.put("primary_language", flat.model().getOriginalLanguage().getCodeString());
         result.put("compilation_actions", actions);
         result.put("valid", true); result.put("status", "PASS"); result.put("completed_stage", "legacy_profile");
         result.put("checks", Map.of("adl14_parse", "PASS", "rm_structure_profile", "PASS", "full_aom_semantics", "NOT_EXECUTED", "clinical_review", "NOT_EXECUTED", "declared_language_release_qualification", "NOT_EXECUTED"));
@@ -138,6 +139,15 @@ final class LegacyEngine {
             if (request.operation().equals("compile/template")) result.put("web_template", webTemplate);
         }
         if (request.operation().equals("compile/template")) result.put("output", Map.of("format", "opt14_xml", "content", content, "sha256", NativeEngine.sha256(content)));
+        if (result.containsKey("web_template")) {
+            try { result.put("form_schema", LegacyWebTemplate.formSchema(content)); }
+            catch (RuntimeException error) {
+                findings.add(Map.of("severity","warning","code","FORM_SCHEMA_UNAVAILABLE","location","/",
+                    "message","A form preview could not be generated for this exact OPT.",
+                    "remediation","Keep the original source and review supported form types before entering test values."));
+                result.put("design_compliance","OPEN_FINDINGS");
+            }
+        }
         result.put("valid", true); result.put("status", "PASS"); result.put("completed_stage", "legacy_profile");
         result.put("checks", Map.of("oet_application", template ? "PASS" : "NOT_EXECUTED", "adl14_parse", template ? "PASS" : "NOT_EXECUTED",
                 "opt14_xml_schema", "PASS", "rm_structure_profile", "PASS", "full_aom_semantics", "NOT_EXECUTED",

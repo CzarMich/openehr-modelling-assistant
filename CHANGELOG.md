@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Add source authoring, terminology review and private native template form tests.
+
 - Add native model maps, constraint inspection, analytics and reproducible model exports.
 
 - Reuse canonical archetypes across modelling projects and reject ambiguous repository copies.

@@ -361,6 +361,7 @@ const provider = {
     },
 };
 const viewerFixture = JSON.parse(readFileSync(new URL("./fixtures/model-viewer/native.json", import.meta.url), "utf8"));
+const studioFixture = JSON.parse(readFileSync(new URL("./fixtures/model-viewer/studio.json", import.meta.url), "utf8"));
 const mcpFactory = () => ({
     tools: async () => [
         { name: "model_inspect", inputSchema: { type: "object" } },
@@ -380,7 +381,19 @@ const mcpFactory = () => ({
         if (["model_inspect", "template_compile"].includes(name)) {
             const sha = (text) => createHash("sha256").update(text).digest("hex");
             const compiled = name === "template_compile";
-            const expected = compiled ? viewerFixture.source : viewerFixture.compilation.output.content;
+            const variants = [viewerFixture, viewerFixture.edited].filter(Boolean);
+            const variant = variants.find(
+                (item) => args.content === (compiled ? item.source : item.compilation.output.content),
+            );
+            let report = variant ? (compiled ? variant.compilation : variant.inspection) : null;
+            if (!compiled && !report && args.content === viewerFixture.archetype?.source)
+                report = viewerFixture.archetype.inspection;
+            if (!compiled && !report && args.content === studioFixture.binding_patch.result.content)
+                report = studioFixture.binding_patch.result.report;
+            if (!compiled && !report)
+                report = Object.values(studioFixture.generated_archetypes).find(
+                    (item) => item.content === args.content,
+                )?.report;
             const dependenciesMatch =
                 !compiled ||
                 (args.dependencies?.length === viewerFixture.dependencies.length &&
@@ -389,17 +402,12 @@ const mcpFactory = () => ({
                             (input) => input.identifier === dep.identifier && sha(input.content) === dep.sha256,
                         ),
                     ));
-            if (args.content !== expected || !dependenciesMatch)
+            if (!report || !dependenciesMatch)
                 return {
                     isError: true,
                     structuredContent: { success: false, error: { code: "FIXTURE_MODEL_NOT_RECOGNISED" } },
                 };
-            return {
-                structuredContent: {
-                    success: true,
-                    result: structuredClone(compiled ? viewerFixture.compilation : viewerFixture.inspection),
-                },
-            };
+            return { structuredContent: { success: true, result: structuredClone(report) } };
         }
 
         const artifact = {
@@ -426,4 +434,59 @@ const mcpFactory = () => ({
         };
     },
 });
-createApplication(config, { auth, provider, reviews, cdr, connections, mcpFactory }).listen(config.port, "127.0.0.1");
+const studio = {
+    request: async (_session, operation, input) => {
+        if (operation === "binding-patch") {
+            const expected = studioFixture.binding_patch.input;
+            if (
+                input.content !== expected.content ||
+                JSON.stringify(input.bindings) !== JSON.stringify(expected.bindings)
+            )
+                throw Object.assign(new Error("Binding input is not the recorded native patch."), { status: 422 });
+            return structuredClone(studioFixture.binding_patch.result);
+        }
+        if (operation === "archetype-draft") {
+            const created = studioFixture.generated_archetypes[input.rmType];
+            if (
+                !created ||
+                input.name !== "Synthetic draft " + input.rmType ||
+                input.conceptId !== "studio_" + input.rmType.toLowerCase() ||
+                input.author !== "Synthetic studio author" ||
+                input.description !== "Synthetic authoring shell; no clinical meaning or approval." ||
+                input.knownIdentifiers.includes(created.identifier)
+            )
+                throw Object.assign(new Error("Draft fields do not match the recorded C# authoring fixture."), {
+                    status: 422,
+                });
+            return structuredClone(created);
+        }
+        if (operation === "code-check")
+            return {
+                status: "NOT_EXECUTED",
+                valid: null,
+                errors: [{ code: "TERMINOLOGY_NOT_CONFIGURED" }],
+                warnings: [],
+            };
+        if (
+            operation !== "form-test" ||
+            input.synthetic !== true ||
+            input.opt !== viewerFixture.compilation.output.content ||
+            input.optSha256 !== viewerFixture.compilation.output.sha256 ||
+            input.templateId !== viewerFixture.compilation.identifier
+        )
+            throw Object.assign(new Error("Fixture studio context does not match the recorded native build."), {
+                status: 422,
+            });
+        const normalized = (value) => JSON.stringify(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+        const fixture = Object.values(viewerFixture.form_tests || {}).find(
+            (test) => normalized(test.values) === normalized(input.values),
+        );
+        if (!fixture) throw Object.assign(new Error("This input is not a recorded native form test."), { status: 422 });
+        return structuredClone(fixture.report);
+    },
+};
+
+createApplication(config, { auth, provider, reviews, cdr, studio, connections, mcpFactory }).listen(
+    config.port,
+    "127.0.0.1",
+);

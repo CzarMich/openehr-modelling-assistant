@@ -13,7 +13,7 @@ public sealed class StandardsGateway:IDisposable
         if(string.IsNullOrWhiteSpace(content)||System.Text.Encoding.UTF8.GetByteCount(content)>2097152||content.Contains('\0'))throw new ProcessingException("ENGINE_INVALID_DOCUMENT");
         var items=new JsonArray();var ids=new HashSet<string>(StringComparer.Ordinal);
         foreach(var d in (dependencies??[]).OfType<JsonObject>().OrderBy(d=>d["identifier"]!.GetValue<string>(),StringComparer.Ordinal)){
-            var id=Data.Required(d,"identifier");var text=Data.Required(d,"content");if(!Regex.IsMatch(id,"^[A-Za-z0-9][A-Za-z0-9_.:-]{1,299}$")||!ids.Add(id)||text.Length>2097152)throw new ProcessingException("ENGINE_INVALID_DEPENDENCY");
+            var id=Data.Required(d,"identifier");var text=Data.Required(d,"content");if((operation is "validate/form" or "validate/composition" ? id.Length>300||id.Any(char.IsControl) : !Regex.IsMatch(id,"^[A-Za-z0-9][A-Za-z0-9_.:-]{1,299}$"))||!ids.Add(id)||text.Length>2097152)throw new ProcessingException("ENGINE_INVALID_DEPENDENCY");
             items.Add(new JsonObject{["identifier"]=id,["content"]=text,["sha256"]=Data.Hash(text)});
         }
         var url=Environment.GetEnvironmentVariable("OPENEHR_ENGINE_URL");if(string.IsNullOrEmpty(url))throw new ProcessingException("ENGINE_NOT_CONFIGURED");
@@ -22,7 +22,7 @@ public sealed class StandardsGateway:IDisposable
         using var response=await Network.Compute(http,request,cancellation);if(!response.IsSuccessStatusCode)throw new ProcessingException("ENGINE_UNAVAILABLE");
         var result=Network.NativeData(await Network.Object(response,cancellation));
         if(result["operation"]?.GetValue<string>()!=operation||result["content_sha256"]?.GetValue<string>()!=Data.Hash(content)||result["clinical_approval"]?.GetValue<bool>()!=false||result["valid"] is not JsonValue||result["findings"] is not JsonArray)throw new ProcessingException("ENGINE_RESPONSE_INVALID");
-        foreach(var field in new[]{"output","web_template"})if(result[field] is JsonObject output&&output["sha256"]?.GetValue<string>()!=Data.Hash(Data.Required(output,"content")))throw new ProcessingException("ENGINE_OUTPUT_HASH_MISMATCH");
+        foreach(var field in new[]{"output","web_template","form_schema","composition"})if(result[field] is JsonObject output&&output["sha256"]?.GetValue<string>()!=Data.Hash(Data.Required(output,"content")))throw new ProcessingException("ENGINE_OUTPUT_HASH_MISMATCH");
         if(result["dependencies"] is JsonArray manifest&&result["valid"]?.GetValue<bool>()==true&&Data.Canonical(new JsonArray(manifest.OfType<JsonObject>().OrderBy(d=>d["identifier"]!.GetValue<string>(),StringComparer.Ordinal).Select(d=>(JsonNode)new JsonObject{["identifier"]=d["identifier"]!.DeepClone(),["sha256"]=d["sha256"]!.DeepClone()}).ToArray()))!=Data.Canonical(new JsonArray(items.OfType<JsonObject>().Select(d=>(JsonNode)new JsonObject{["identifier"]=d["identifier"]!.DeepClone(),["sha256"]=d["sha256"]!.DeepClone()}).ToArray())))throw new ProcessingException("ENGINE_DEPENDENCY_MANIFEST_INVALID");
         return result;
     }
