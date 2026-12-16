@@ -1018,7 +1018,7 @@ function clearPrivateModelState() {
     $("viewer-file").replaceChildren(new Option("No local files loaded", ""));
     status("Choose a model");
     notice("");
-    $("viewer-editor").replaceChildren();
+    mountModelEditor($("viewer-editor"));
     $("viewer-upload").value = "";
     $("model-metadata").textContent = "";
     suspendedModelPrincipal = null;
