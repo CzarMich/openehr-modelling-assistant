@@ -72,3 +72,5 @@ referenced from [requirements.md](../requirements.md),
 - [ADR-0029: Artifact inventory and evidence-based completion](0029-artifact-inventory-completion.md)
 
 - [0030: Modivara identity continuity](0030-modivara-identity-continuity.md)
+
+- [0031: Bounded context and chat continuity](0031-bounded-context-and-chat-continuity.md)

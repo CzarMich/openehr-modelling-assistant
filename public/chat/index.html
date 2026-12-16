@@ -302,9 +302,13 @@
                         <label for="move-chat-project">Chat project</label>
                         <select id="move-chat-project"></select>
                         <p>
-                            Conversations and uploads stay in your workspace. Saved artefacts move into the project's
-                            repository folder.
+                            Conversations, uploads and retained progress stay in your workspace. Existing repository
+                            files stay at their current paths.
                         </p>
+                        <label
+                            ><input id="move-chat-artifacts" type="checkbox" /> Also move saved repository files into
+                            the project folder</label
+                        >
                         <details id="move-older-files">
                             <summary>Include older saved artefacts</summary>
                             <label for="move-chat-paths">Existing repository paths (one per line)</label>
@@ -1072,6 +1076,7 @@
                         </div>
                     </section>
                     <section id="thread" class="thread" aria-label="Chat messages" hidden></section>
+                    <button id="chat-jump-latest" type="button" hidden>Jump to latest ↓</button>
                     <p id="chat-project-context" class="chat-project-context" hidden></p>
                     <div id="activity" class="activity" role="status" aria-live="polite"></div>
                     <div class="composer-wrap">

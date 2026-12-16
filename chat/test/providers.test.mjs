@@ -378,3 +378,122 @@ test("the production provider adapter resumes a failed build through save and re
     assert.equal(passes, 2);
     assert.equal(saves, 1);
 });
+
+test("context continuation retains unread result pages and never replays a completed save", async (t) => {
+    const { store } = fixture(t);
+    store.set("alice", "claude", "fixture-key");
+    let runs = 0,
+        reads = 0,
+        saves = 0,
+        page,
+        progress;
+    const providers = new Providers(
+        { contextBudget: { session: 180000 } },
+        {
+            store,
+            claude: () => ({
+                run: async (input) => {
+                    if (++runs === 1) {
+                        assert.match(input.instructions, /top-level contextContinuation budget notice/);
+                        page = await input.callTool("read-source", {});
+                        assert.equal(page.paged, true);
+                        await input.callTool("save-model", {});
+                        await input.callTool("workspace_context_continue", {});
+                    }
+                    assert.equal(saves, 1);
+                    assert.equal(progress.cursors[0].id, page.id);
+                    const next = await input.callTool("workspace_result_read", {
+                        id: page.id,
+                        offset: page.nextOffset,
+                    });
+                    assert.equal(next.offset, page.nextOffset);
+                    return "finished from retained progress";
+                },
+            }),
+        },
+    );
+    const output = await providers.run({
+        identity: "alice",
+        provider: "claude",
+        messages: [{ role: "user", content: "Finish the authorised model" }],
+        tools: [
+            { name: "read-source", inputSchema: { type: "object" } },
+            { name: "save-model", inputSchema: { type: "object" } },
+        ],
+        signal: new AbortController().signal,
+        onEvent() {},
+        onContextResume: async (value) => {
+            progress = value;
+            return [
+                {
+                    role: "user",
+                    content: "Resume the original authorised model from retained evidence; do not replay saves.",
+                },
+            ];
+        },
+        callTool: async (name) => {
+            if (name === "save-model") {
+                saves++;
+                return { saved: true, revision: "verified-receipt" };
+            }
+            reads++;
+            return { source: "synthetic source ".repeat(12000) };
+        },
+    });
+    assert.equal(output, "finished from retained progress");
+    assert.equal(runs, 2);
+    assert.equal(saves, 1);
+    assert.equal(reads, 1);
+});
+
+test("automatic context continuation is bounded and user cancellation wins", async (t) => {
+    const { store } = fixture(t);
+    store.set("alice", "claude", "fixture-key");
+    let runs = 0,
+        resumes = 0;
+    const providers = new Providers(
+        {},
+        {
+            store,
+            claude: () => ({
+                run: async (input) => {
+                    runs++;
+                    await input.callTool("workspace_context_continue", {});
+                },
+            }),
+        },
+    );
+    const base = {
+        identity: "alice",
+        provider: "claude",
+        messages: [{ role: "user", content: "Finish" }],
+        tools: [],
+        onEvent() {},
+        callTool: async () => ({}),
+    };
+    await assert.rejects(
+        providers.run({
+            ...base,
+            signal: new AbortController().signal,
+            onContextResume: async () => {
+                resumes++;
+                return base.messages;
+            },
+        }),
+        { code: "CONTEXT_LIMIT" },
+    );
+    assert.equal(runs, 4);
+    assert.equal(resumes, 3);
+    const cancelled = new AbortController();
+    cancelled.abort("USER_STOP");
+    await assert.rejects(
+        providers.run({
+            ...base,
+            signal: cancelled.signal,
+            onContextResume: async () => {
+                throw Error("Must not resume cancellation");
+            },
+        }),
+    );
+    assert.equal(resumes, 3);
+});

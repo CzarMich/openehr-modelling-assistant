@@ -227,7 +227,7 @@ textarea:focus-visible {
     background: #eef4ec;
     color: var(--ink);
 }
-.chat-project-form input,
+.chat-project-form input:not([type="checkbox"]),
 .chat-project-form select {
     min-width: 0;
     width: 100%;
@@ -1592,4 +1592,10 @@ textarea::placeholder {
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+#chat-jump-latest {
+    align-self: center;
+    margin: 4px auto;
+    padding: 8px 16px;
 }

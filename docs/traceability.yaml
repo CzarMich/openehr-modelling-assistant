@@ -477,7 +477,12 @@
         "chat/src/attachments.mjs",
         "chat/src/auth.mjs",
         "chat/src/config.mjs",
-        "dotnet/Modeller.Mcp/BrowserAssertion.cs"
+        "dotnet/Modeller.Mcp/BrowserAssertion.cs",
+        "chat/src/tool-context.mjs",
+        "chat/src/providers.mjs",
+        "chat/src/task-execution.mjs",
+        "chat/src/project-moves.mjs",
+        "public/chat/app.js"
       ],
       "tests": [
         "chat/test/security.test.mjs",
@@ -494,14 +499,17 @@
         "chat/test/build-recovery.test.mjs",
         "chat/test/checkpoints.test.mjs",
         "chat/test/authoring-inventory.test.mjs",
-        "dotnet/tests/application-auth-contracts.py"
+        "dotnet/tests/application-auth-contracts.py",
+        "chat/test/task-execution.test.mjs",
+        "chat/test/project-moves.test.mjs"
       ],
       "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md. Bulk inventory and DOCX checks are synthetic technical evidence, not clinical completeness or external-provider qualification.",
       "adr": [
         "0027",
         "0028",
         "0029",
-        "0030"
+        "0030",
+        "0031"
       ]
     },
     {

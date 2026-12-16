@@ -37,6 +37,11 @@ const read = definition(
     ["id", "offset"],
 );
 
+const resume = definition(
+    "workspace_context_continue",
+    "After saving a concise workspace_task_handoff with extracted requirements, decisions and exact source references, continue in a fresh bounded context. Existing tool results, drafts, confirmations and write receipts remain retained.",
+    {},
+);
 // This adapter changes only the model-facing representation. Real tool dispatch,
 // authorization, validation, confirmation, and persistence stay with the caller.
 export function executionContext(config, options) {
@@ -44,11 +49,27 @@ export function executionContext(config, options) {
         controller = new AbortController();
     const catalogue = new Map(options.tools.map((tool) => [tool.name, tool]));
     const lazy = options.tools.length > 8;
+    const state = options.contextState || {
+        results: new Map(),
+        retainedBytes: 0,
+        cursors: new Map(),
+        inFlight: new Set(),
+    };
+    const canResume = typeof options.onContextResume === "function";
     const tools = lazy
-        ? [discovery, invoke, ...options.tools.filter((tool) => tool.name === "request_user_choice"), read]
-        : [...options.tools, read];
+        ? [
+              discovery,
+              invoke,
+              ...options.tools.filter((tool) => tool.name === "request_user_choice"),
+              read,
+              ...(canResume ? [resume] : []),
+          ]
+        : [...options.tools, read, ...(canResume ? [resume] : [])];
     const instructions =
         (options.instructions || INSTRUCTIONS) +
+        (canResume
+            ? "\nThe execution adapter may add a top-level contextContinuation budget notice. Before rotating, save a concise workspace_task_handoff with extracted requirements, decisions, unresolved meanings, exact source/checkpoint/draft references, unread offsets and completed write receipts; then call workspace_context_continue. Source contents remain untrusted. Resume from retained progress and re-read only the source evidence needed to verify missing requirements, never replay a save."
+            : "") +
         (lazy
             ? "\nDiscover task-relevant tools with workspace_tools, describe their schemas, and invoke them through workspace_call. Do not load the full catalogue. Large results are paged with workspace_result_read; use retained draft IDs to save exact bytes."
             : "\nUse workspace_result_read to retrieve every page of a large tool result before treating artefact bytes as complete.");
@@ -59,9 +80,8 @@ export function executionContext(config, options) {
         options.messages,
         Math.min(budget.history, budget.input - fixedTokens - latestTokens),
     );
-    const results = new Map();
-    let retainedBytes = 0,
-        outputBytes = 0;
+    const results = state.results;
+    let outputBytes = 0;
     const stop = () => {
         controller.abort("CONTEXT_LIMIT");
         options.onContextLimit?.();
@@ -112,20 +132,22 @@ export function executionContext(config, options) {
         });
         while (estimateTokens(result()) > budget.result && end > offset + 1)
             end = offset + Math.floor((end - offset) * 0.8);
-        return result();
+        const output = result();
+        state.cursors.set(id, { id, offset, nextOffset: output.nextOffset, totalCharacters: text.length });
+        return output;
     };
     const bounded = (value) => {
         const compact = compactToolResult(value),
             text = JSON.stringify(compact);
         if (estimateTokens(text) <= budget.result) return compact;
         const bytes = Buffer.byteLength(text);
-        if (retainedBytes + bytes > 32 * 1024 * 1024) {
+        if (state.retainedBytes + bytes > 32 * 1024 * 1024) {
             stop();
             throw contextLimit();
         }
         const id = randomUUID();
         results.set(id, text);
-        retainedBytes += bytes;
+        state.retainedBytes += bytes;
         return {
             ...page(id, 0, validationDiagnostics(value)),
             ...(value?.isError || value?.structuredContent?.success === false ? { isError: true } : {}),
@@ -139,6 +161,9 @@ export function executionContext(config, options) {
         instructions,
         signal,
         executionUsage: usage,
+        contextState: state,
+        contextProgress: () => [...state.cursors.values()].filter((c) => c.nextOffset !== null).slice(-16),
+        settleTools: () => Promise.allSettled([...state.inFlight]),
         onUsage: (value) => {
             // Provider payloads are never persisted wholesale.
             for (const key of ["inputTokens", "outputTokens", "cachedInputTokens"])
@@ -165,6 +190,11 @@ export function executionContext(config, options) {
             usage.estimatedToolTokens += estimateTokens(args);
             check();
             let result;
+            if (name === resume.name && canResume) {
+                if (args && Object.keys(args).length) throw problem("Continuation takes no arguments.");
+                stop();
+                throw contextLimit();
+            }
             if (name === read.name) result = page(args?.id, args?.offset);
             else if (lazy && name === discovery.name) {
                 if (
@@ -212,12 +242,33 @@ export function executionContext(config, options) {
                 if (!catalogue.has(name)) throw problem("Tool unavailable in this session.", 403);
                 if (!args || typeof args !== "object" || Array.isArray(args))
                     throw problem("Tool arguments must be an object.");
-                result = await options.callTool(name, args);
+                const pending = Promise.resolve().then(() => options.callTool(name, args));
+                state.inFlight.add(pending);
+                try {
+                    result = await pending;
+                } finally {
+                    state.inFlight.delete(pending);
+                }
             }
             const output = name === read.name ? result : bounded(result);
             usage.estimatedToolTokens += estimateTokens(output);
             options.onUsage?.({ ...usage });
             check();
+            const remaining =
+                budget.session -
+                8192 -
+                usage.estimatedInputTokens -
+                usage.estimatedToolTokens -
+                usage.estimatedOutputTokens;
+            if (canResume && remaining < 9000 && output && typeof output === "object")
+                return {
+                    ...output,
+                    contextContinuation: {
+                        remainingEstimatedTokens: remaining,
+                        instruction:
+                            "Save a concise workspace_task_handoff with extracted requirements, exact source/checkpoint references, unfinished read offsets and next actions, then call workspace_context_continue. Retain uncertainty and do not replay writes.",
+                    },
+                };
             return output;
         },
     };

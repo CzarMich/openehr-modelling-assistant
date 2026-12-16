@@ -211,8 +211,18 @@ export class CopilotProvider {
     probe(signal) {
         return this.run({ signal, probe: true, messages: [], tools: [], onEvent() {} });
     }
-    async run({ signal, callTool, onEvent, onUsage, onContextLimit, ...input }) {
-        input.contextBudget = this.config.contextBudget;
+    async run({
+        signal,
+        callTool,
+        onEvent,
+        onUsage,
+        messages = [],
+        images = [],
+        tools = [],
+        instructions = INSTRUCTIONS,
+        probe = false,
+    }) {
+        const input = { messages, images, tools, instructions, probe, contextBudget: this.config.contextBudget };
         signal.throwIfAborted();
         const worker = this.workerFactory({ settings: this.settings, token: this.token, input });
         worker.stdout?.resume();

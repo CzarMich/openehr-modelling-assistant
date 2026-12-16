@@ -398,3 +398,37 @@ test("repair follow-ups prioritise retained native failures and record compilati
     );
     assert.doesNotMatch(JSON.stringify(independent), /retained-checkpoint|at0080/);
 });
+
+test("fresh context keeps the same task, current project instructions, source cursors and durable handoff", (t) => {
+    const f = fixture(t),
+        run = new TaskOrchestrator(f.config, f.store, "alice", f.chat);
+    const messages = [user("Finish the source-pinned modelling task without repeating repository saves.")];
+    run.prepare(messages, metadata, {}, { identity: "alice" });
+    const id = run.task.id,
+        sessionId = run.session.sessionId;
+    run.capture(
+        "attachment_read",
+        { attachment: "synthetic-source", offset: 12000 },
+        { structuredContent: { nextOffset: 24000 } },
+        "retained-checkpoint",
+    );
+    run.handoff({
+        result: "Extracted the first source section.",
+        nextActions: ["Read the remaining source section at offset 24000."],
+    });
+    const fresh = run.resume(messages, metadata, {
+        rotation: 1,
+        cursors: [{ id: "private-page", offset: 0, nextOffset: 4000 }],
+    });
+    assert.equal(run.task.id, id);
+    assert.notEqual(run.session.sessionId, sessionId);
+    assert.equal(run.session.parentSessionId, sessionId);
+    assert.equal(run.ledger.get(id).contextRotations, 1);
+    const content = fresh.at(-1).content;
+    assert.match(content, /Keep the current requirements/);
+    assert.match(content, /Extracted the first source section/);
+    assert.match(content, /24000/);
+    assert.match(content, /private-page/);
+    assert.match(content, /never repeat an uncertain write/i);
+    assert.equal(fresh.length, 1);
+});

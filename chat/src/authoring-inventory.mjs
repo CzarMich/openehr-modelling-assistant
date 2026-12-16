@@ -90,6 +90,47 @@ export class AuthoringInventory {
                     item.readback?.revision === item.saved.revision))
         );
     }
+    context() {
+        const status = this.status();
+        return {
+            ...status,
+            items: status.items?.map(
+                ({
+                    id,
+                    name,
+                    standard,
+                    projectId,
+                    artifactId,
+                    path,
+                    stage,
+                    complete,
+                    requirements,
+                    draft,
+                    block,
+                    saved,
+                    readback,
+                    openFindingCount,
+                }) => ({
+                    id,
+                    name,
+                    standard,
+                    projectId,
+                    artifactId,
+                    path,
+                    stage,
+                    complete,
+                    requirementCount: requirements.length,
+                    draft,
+                    block,
+                    saved,
+                    readback,
+                    openFindingCount,
+                }),
+            ),
+            details:
+                "Read workspace_authoring_plan for exact source requirements, coverage and validation evidence before editing.",
+        };
+    }
     status() {
         const plan = this.get();
         if (!plan) return { required: this.intent.bulk, defined: false, complete: false, intent: this.intent };
