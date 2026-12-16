@@ -66,3 +66,5 @@ referenced from [requirements.md](../requirements.md),
 - [ADR-0025 — Bounded AI execution backed by persistent project state](0025-bounded-ai-execution.md)
 
 - [ADR-0027 — One browser sign-in authority](0027-one-browser-sign-in-authority.md)
+
+- [ADR-0028: Bounded authoring recovery and confirmed completion](0028-bounded-authoring-recovery.md)

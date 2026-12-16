@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Retain draft-build diagnostics, allow long native operations and recover bounded authoring failures without replaying writes.
+
 - Restore the compact model repository and darken interface text; withdraw the full studio interface.
 
 - Use one configured sign-in flow, preserve work during session renewal, and introduce a green and orange studio palette with paginated artifact lists.

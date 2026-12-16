@@ -1,3 +1,4 @@
+import { toolFailure, resultFailure, BUILD_TOOLS } from "./tool-failures.mjs";
 import { inspectModel } from "./model-viewer.mjs";
 import { exportModel } from "./model-exports.mjs";
 import { GLOBAL_IDENTITY, workspaceAccess, identityCanUseGlobal } from "./access.mjs";
@@ -1329,6 +1330,10 @@ export function createApplication(
                     names = new Set(tools.map((t) => t.name));
                 checkpoint();
                 const result = await provider.run({
+                    onIncomplete: (issues) => {
+                        execution.task.authoringIssues = issues;
+                        execution.persist();
+                    },
                     identity,
                     provider: turn.provider,
                     messages,
@@ -1441,10 +1446,12 @@ export function createApplication(
                             const result = await workspace.call(name, args);
                             execution.task.drafts = workspace.checkpoints.summary().drafts;
                             execution.capture(name, args, result, workspace.lastCheckpoint);
+                            const buildFailure = BUILD_TOOLS.has(name) ? resultFailure(name, result) : null;
                             trace.status =
-                                result?.isError || result?.structuredContent?.success === false
+                                result?.isError || result?.structuredContent?.success === false || buildFailure
                                     ? "failed"
                                     : "completed";
+                            if (buildFailure) trace.failure = buildFailure;
                             if (
                                 name === PERSONAL_WRITE &&
                                 trace.status === "completed" &&
@@ -1463,7 +1470,11 @@ export function createApplication(
                             return result;
                         } catch (error) {
                             trace.status = "failed";
-                            execution.capture(name, args, { isError: true });
+                            const failure = toolFailure(error, name);
+                            const failedResult = { isError: true, structuredContent: { success: false, failure } };
+                            const checkpointId = workspace.checkpoints.capture(name, args, failedResult);
+                            execution.capture(name, args, failedResult, checkpointId);
+                            trace.failure = { ...failure, ...(checkpointId ? { checkpointId } : {}) };
                             emit({ type: "tool", ...trace });
                             throw error;
                         }
@@ -1471,7 +1482,8 @@ export function createApplication(
                 });
                 if (!content) content = result || "No response was returned. Please try again.";
                 execution.finish("completed", input);
-                conversation.run.status = "completed";
+                reply.needsAttention = execution.task.status === "needs_attention";
+                conversation.run.status = reply.needsAttention ? "needs_attention" : "completed";
                 checkpoint();
                 emit({ type: "done", conversationId: id });
             } catch (error) {

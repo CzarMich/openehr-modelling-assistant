@@ -84,7 +84,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
             assert.equal(m.result.success, false);
             assert.match(
                 m.result.contentItems[0].text,
-                /Choose the selected repository folder|The tool was not executed/,
+                /Choose the selected repository folder|The tool returned no confirmed result/,
             );
             assert.doesNotMatch(m.result.contentItems[0].text, /secret-token-from-remote/);
         } else {

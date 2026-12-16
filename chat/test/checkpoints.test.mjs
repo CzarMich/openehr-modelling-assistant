@@ -84,3 +84,32 @@ test("organisation sessions survive restart, renew without changing authenticati
     auth.sessionStore.set("private-session-token", "session", { ...session, started: Date.now() - 9 * 3600000 });
     assert.throws(() => new Auth(c).renew(req, res), /sign in again/);
 });
+
+test("failed draft calls retain encrypted arguments and readable diagnostics across restart", (t) => {
+    const c = config(t),
+        first = new Checkpoints(c, "alice", "failed-build");
+    const id = first.capture(
+        "template_build_oet",
+        {
+            composition: "openEHR-EHR-COMPOSITION.encounter.v1",
+            title: "Synthetic private draft",
+            content: "private-model-source-canary",
+        },
+        {
+            isError: true,
+            structuredContent: {
+                success: false,
+                failure: { code: "MCP_INVALID_ARGUMENTS", message: "Read the current schema." },
+            },
+        },
+    );
+    const second = new Checkpoints(c, "alice", "failed-build"),
+        summary = second.summary();
+    assert.equal(summary.steps[0].failure.code, "MCP_INVALID_ARGUMENTS");
+    assert.ok(!JSON.stringify(summary).includes("private-model-source-canary"));
+    const retained = JSON.parse(second.read({ id }).content);
+    assert.equal(retained.arguments.composition, "openEHR-EHR-COMPOSITION.encounter.v1");
+    assert.equal(retained.failure.code, "MCP_INVALID_ARGUMENTS");
+    assert.equal(summary.drafts.length, 0);
+    assert.throws(() => new Checkpoints(c, "bob", "failed-build").read({ id }), /not found/);
+});

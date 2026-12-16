@@ -383,10 +383,12 @@ test("repair follow-ups prioritise retained native failures and record compilati
         },
         "retained-checkpoint",
     );
-    assert.equal(execute.task.evidence[0].success, true);
+    assert.equal(execute.task.evidence[0].toolReturned, true);
+    assert.equal(execute.task.evidence[0].success, false);
     assert.equal(execute.task.evidence[0].validation.valid, false);
     execute.finish("completed");
     assert.equal(execute.task.handoff.validation[0].valid, false);
+    assert.equal(execute.task.status, "needs_attention");
     const review = new TaskOrchestrator(config, store, "alice", chat);
     const independent = review.prepare(
         [user("Independently validate the template")],

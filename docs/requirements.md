@@ -104,3 +104,5 @@ Repository interoperability: reuse one canonical archetype identifier across cli
 
 
 - **REQ-F26** — Retain a compact model repository with exact source, revision metadata, download and paginated artifact lists. Full node, form, authoring and analytics views are withdrawn at the owner’s request. See [current scope](MODELLING_STUDIO.md).
+
+Draft-authoring execution (REQ-F15): native long operations must not inherit the short metadata deadline. Retain safe failure codes and exact encrypted modelling inputs, show failure reasons after reload, perform bounded provider recovery, and leave unresolved builds needing attention. Cancellation, access failures and uncertain writes prohibit automatic continuation; exact-change approval and clinical review remain distinct.
