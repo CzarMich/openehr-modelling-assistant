@@ -441,3 +441,18 @@ test("an inventory cannot report delivery at a changed repository or an absent r
     f.conversation.repository = "different";
     assert.equal(inv.issues()[0].code, "AUTHORING_DESTINATION_CHANGED");
 });
+
+test("an explicit unresolved blocker prevents completion even after technical receipts exist", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    finish(inv, families[0]);
+    assert.equal(inv.status().items[0].complete, true);
+    inv.call({
+        action: "block",
+        code: "CLINICAL_DECISION_REQUIRED",
+        reason: "The reviewer found unresolved source meaning",
+    });
+    assert.equal(inv.status().items[0].complete, false);
+    assert.equal(inv.issues()[0].code, "AUTHORING_BLOCKED");
+});
