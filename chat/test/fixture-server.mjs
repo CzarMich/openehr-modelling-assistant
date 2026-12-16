@@ -1,3 +1,4 @@
+import { modellingError } from "../src/tool-failures.mjs";
 import { createHash } from "node:crypto";
 // Deterministic browser test fixture. This file is never included in the runtime image.
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -232,6 +233,13 @@ const provider = {
             return "Draft submitted.";
         }
         const text = messages.at(-1).content.split("\n\nWorkspace context")[0];
+        if (text === "simulate a failed draft build") {
+            try {
+                await callTool("template_compile", { content: "synthetic-timeout", format: "oet" });
+            } catch {}
+            onEvent({ type: "delta", text: "The draft build is blocked; inspect the retained diagnostic." });
+            return "The build is blocked.";
+        }
         if (["choose intended use", "choose multiple"].includes(text)) {
             const { structuredContent: choice } = await callTool("request_user_choice", {
                 question: "What is the intended use?",
@@ -379,6 +387,8 @@ const mcpFactory = () => ({
         { name: "model_review_request", inputSchema: { type: "object" } },
     ],
     call: async (name, args = {}) => {
+        if (name === "template_compile" && args.content === "synthetic-timeout")
+            throw modellingError("MCP_TOOL_TIMEOUT", "The build request timed out; its result is unconfirmed.");
         if (["model_inspect", "template_compile"].includes(name)) {
             const sha = (text) => createHash("sha256").update(text).digest("hex");
             const compiled = name === "template_compile";

@@ -249,7 +249,7 @@ test("Claude receives actionable local save errors but never raw exception detai
         assert.equal(result.is_error, true);
         assert.doesNotMatch(result.content, /secret-token-from-remote/);
         if (error.userSafe) assert.equal(result.content, error.message);
-        else assert.match(result.content, /not executed/);
+        else assert.match(result.content, /no confirmed result/);
     }
 });
 
@@ -308,4 +308,73 @@ test("shared Codex API keys use concurrent isolated runtimes without copying cre
     for (const home of homes) assert.throws(() => statSync(home), { code: "ENOENT" });
     assert.equal(store.get("alice", "codex"), null);
     assert.equal(store.get("bob", "codex"), null);
+});
+
+test("the production provider adapter resumes a failed build through save and readback", async (t) => {
+    const { store } = fixture(t);
+    store.set("alice", "claude", "fixture-key");
+    const { modellingError } = await import("../src/tool-failures.mjs");
+    let passes = 0,
+        builds = 0,
+        saves = 0;
+    const providers = new Providers(
+        {},
+        {
+            store,
+            claude: () => ({
+                run: async (o) => {
+                    passes++;
+                    const call = (name, args) =>
+                        o.callTool("workspace_call", { name, argumentsJson: JSON.stringify(args) });
+                    if (passes === 1) {
+                        try {
+                            await call("template_build_oet", {});
+                        } catch {}
+                        o.onEvent({ type: "delta", text: "Blocked" });
+                        return "Blocked";
+                    }
+                    await call("template_build_oet", {});
+                    await call("personal_repository_save", { path: "example.oet" });
+                    await call("personal_repository_get", { path: "example.oet" });
+                    o.onEvent({ type: "delta", text: "Verified saved draft" });
+                    return "Verified saved draft";
+                },
+            }),
+        },
+    );
+    const names = [
+        "template_build_oet",
+        "personal_repository_save",
+        "personal_repository_get",
+        "guide_get",
+        "ckm_sources",
+        "ckm_archetype_get",
+        "template_validate",
+        "model_qa",
+        "ckm_archetype_search",
+    ];
+    const result = await providers.run({
+        identity: "alice",
+        provider: "claude",
+        messages: [{ role: "user", content: "Build and save the template." }],
+        tools: names.map((name) => ({
+            name,
+            description: name,
+            inputSchema: { type: "object", properties: {}, additionalProperties: false },
+        })),
+        onEvent() {},
+        callTool: async (name) => {
+            if (name === "template_build_oet" && ++builds === 1)
+                throw modellingError("MCP_HTTP_503", "Temporary modelling service interruption.");
+            if (name === "personal_repository_save") {
+                saves++;
+                return { structuredContent: { saved: true, sha256: "hash", commit: "revision" } };
+            }
+            if (name === "personal_repository_get") return { structuredContent: { sha256: "hash", ref: "revision" } };
+            return { structuredContent: { success: true } };
+        },
+    });
+    assert.equal(result, "Verified saved draft");
+    assert.equal(passes, 2);
+    assert.equal(saves, 1);
 });

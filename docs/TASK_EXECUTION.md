@@ -62,3 +62,36 @@ The task record exposes approximate initial input, tool/output contribution, ava
 ## Verification
 
 `chat/test/task-execution.test.mjs` checks authority/priority budgets, complete-instruction preservation, schema size reduction, exact duplicate removal, lossless Unicode paging, output-limit cancellation, lifecycle triggers, identity/project isolation, independent-review separation, parallel task durability, revision conflicts and cross-chat draft/package recovery. HTTP tests verify that discovered write tools still require the same exact-change confirmation. Browser tests cover the new context selector alongside the existing desktop/mobile flows. Tests use synthetic content and local provider fixtures; they do not claim live-provider cost measurements.
+
+## Draft-build recovery and failure evidence
+
+A provider answer is not proof that its requested build succeeded. Native draft,
+compile and validation calls use the bounded long-operation budget, matching the
+private standards gateway rather than the ordinary one-minute metadata deadline.
+Transport failures retain HTTP/protocol/timeout codes without exposing upstream
+bodies, credentials or private process details. A timed-out call has an unconfirmed
+outcome; it must not be described as definitely unexecuted.
+
+Failed recoverable modelling calls retain encrypted diagnostic checkpoints and
+their exact attempted arguments within the 2 MiB source limit (larger attempts retain a hash and require recovery from existing source/dependency drafts). Task records and browser tool activity expose
+safe reasons and checkpoint references. A later successful build resolves that
+operation; an unresolved build leaves the task needing attention, not completed.
+
+The provider can receive at most two bounded recovery continuations, with an
+unchanged failure stopping after the first continuation. User cancellation,
+expired access and an uncertain or declined write stop continuation. Recovery
+uses the existing provider/tool budgets and approval handlers; it never replays
+a write or invents clinical meaning. Source/coverage review, exact dependency
+packaging, explicit save confirmation and readback remain required. Compilation,
+technical validation, clinical approval and publication remain separate.
+
+Tests in chat/test/build-recovery.test.mjs cover failed build → corrected build →
+validation → one save, discarded premature failure text, persistent failures,
+cancellation/access fences and unconfirmed writes. These are deterministic
+orchestration checks, not clinical or external-provider qualification.
+
+When the original request explicitly asks to save, a successful draft build alone
+does not satisfy that request. Recovery checks for the confirmed save result and a
+read of the same path matching its returned source SHA-256 and revision. A
+mismatched or missing readback stays incomplete and never triggers blind re-saving.
+The existing per-change confirmation remains authoritative.

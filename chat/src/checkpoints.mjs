@@ -1,3 +1,4 @@
+import { toolFailure } from "./tool-failures.mjs";
 import { validationDiagnostics } from "./validation-diagnostics.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
@@ -86,7 +87,7 @@ export class Checkpoints {
                     ]),
                 ).values(),
             ].slice(0, 16),
-            steps: data.steps.map(({ result, expires, ...metadata }) => {
+            steps: data.steps.map(({ result, arguments: retainedArguments, expires, ...metadata }) => {
                 const validation = validationDiagnostics(result);
                 return { ...metadata, ...(validation ? { validation } : {}) };
             }),
@@ -126,7 +127,11 @@ export class Checkpoints {
             this.archive?.get(id, "draft") ||
             this.archive?.get(id, "evidence");
         if (!item) throw problem("Checkpoint not found in this conversation.", 404);
-        const text = item.content ?? JSON.stringify(item.result);
+        const text =
+            item.content ??
+            JSON.stringify(
+                item.failure ? { failure: item.failure, arguments: item.arguments, result: item.result } : item.result,
+            );
         return {
             id,
             content: text.slice(offset, offset + 24000),
@@ -137,10 +142,12 @@ export class Checkpoints {
         };
     }
     capture(name, args, response) {
-        if (!RECOVERABLE.has(name) || response?.isError || response?.structuredContent?.success === false) return;
+        if (!RECOVERABLE.has(name)) return;
+        const failed = response?.isError || response?.structuredContent?.success === false;
         const result = modelResult(response);
-        if (name === "template_build_oet" && result?.content) this.draft(result.content, "template.oet", name);
-        if (name === "template_compile") {
+        if (!failed && name === "template_build_oet" && result?.content)
+            this.draft(result.content, "template.oet", name);
+        if (!failed && name === "template_compile") {
             this.draft(args.content, "template", name);
             if (result?.output?.content) this.draft(result.output.content, "template.opt", name);
             if (result?.web_template?.content)
@@ -174,11 +181,24 @@ export class Checkpoints {
                 createdAt: new Date().toISOString(),
                 expires: Date.now() + this.ttl,
                 result: response,
+                ...(failed
+                    ? {
+                          failure: response.structuredContent?.failure || toolFailure(null, name),
+                          arguments:
+                              Buffer.byteLength(JSON.stringify(args)) <= 2 * 1024 * 1024
+                                  ? args
+                                  : {
+                                        omitted: true,
+                                        reason: "Arguments exceed the checkpoint source limit. Recover the exact retained source/dependency drafts instead.",
+                                        sha256: key,
+                                    },
+                      }
+                    : {}),
             },
             ...data.steps.filter((entry) => entry.key !== key),
         ];
-        if (/(?:_validate|_qa)$/.test(name)) this.archive?.put(data.steps[0].id, data.steps[0], "evidence");
+        if (failed || /(?:_validate|_qa)$/.test(name)) this.archive?.put(data.steps[0].id, data.steps[0], "evidence");
         this.persist(data);
-        return data.steps[0].id;
+        return data.steps[0]?.id || null;
     }
 }

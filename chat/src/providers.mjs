@@ -1,3 +1,4 @@
+import { BuildRecovery } from "./tool-failures.mjs";
 import { GLOBAL_IDENTITY } from "./access.mjs";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -154,13 +155,17 @@ export class Providers {
     }
     async run({ identity, provider, ...options }) {
         this.assertConnected(identity, provider);
+        const recovery = options.messages && options.tools && options.callTool ? new BuildRecovery(options) : null;
+        if (recovery) options = recovery.wrap();
         if (options.messages && options.tools) options = executionContext(this.config, options);
+        const run = (invoke) => (recovery ? recovery.run(options, invoke) : invoke(options));
         identity = this.credentialIdentity(identity, provider);
         const record = this.store.get(identity, provider);
-        if (provider === "claude") return this.claude(record.credential).run(options);
-        if (provider === "copilot") return this.copilot.run(identity, options);
+        if (provider === "claude") return run((input) => this.claude(record.credential).run(input));
+        if (provider === "copilot") return run((input) => this.copilot.run(identity, input));
         // API keys have no rotating refresh token and support concurrent isolated runtimes.
-        if (record.credential.OPENAI_API_KEY) return this.withCodex(record.credential, (client) => client.run(options));
+        if (record.credential.OPENAI_API_KEY)
+            return this.withCodex(record.credential, (client) => run((input) => client.run(input)));
         // Serialize a user's Codex turns so refresh-token rotation cannot race itself.
         if (
             this.busy.has(identity) ||
@@ -172,7 +177,7 @@ export class Providers {
         try {
             return await this.withCodex(record.credential, async (client, directory) => {
                 try {
-                    return await client.run(options);
+                    return await run((input) => client.run(input));
                 } finally {
                     if (this.store.get(identity, provider)?.revision === record.revision) {
                         const refreshed = JSON.parse(readFileSync(join(directory, "auth.json"), "utf8"));

@@ -1,3 +1,4 @@
+import { resultFailure, BUILD_TOOLS, buildKey } from "./tool-failures.mjs";
 import { validationDiagnostics } from "./validation-diagnostics.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, existsSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -337,9 +338,15 @@ export class TaskOrchestrator {
         const validation = validationDiagnostics(response);
         const evidence = safeMetadata({
             tool: name,
+            ...(BUILD_TOOLS.has(name) ? { buildKey: buildKey(name, args) } : {}),
             checkpointId,
             at: now(),
-            success: !response?.isError && response?.structuredContent?.success !== false,
+            toolReturned: !response?.isError && response?.structuredContent?.success !== false,
+            success:
+                !response?.isError &&
+                response?.structuredContent?.success !== false &&
+                !(BUILD_TOOLS.has(name) && resultFailure(name, response)),
+            ...(response?.structuredContent?.failure ? { failure: response.structuredContent.failure } : {}),
             repository: args.repository || args.project,
             path: args.path,
             baseRevision: args.expectedRevision,
@@ -393,6 +400,16 @@ export class TaskOrchestrator {
     }
     finish(status, { completeTask = false, reason = null } = {}) {
         if (!this.task) return;
+        if (status === "completed") {
+            const latest = new Map(
+                this.task.evidence.filter((e) => BUILD_TOOLS.has(e.tool)).map((e) => [e.buildKey || e.tool, e]),
+            );
+            const unresolved = [...latest.values()].filter((e) => e.success === false);
+            if (unresolved.length || this.task.authoringIssues?.length) {
+                status = "needs_attention";
+                reason = "The requested draft build remains unresolved. Inspect its retained diagnostic checkpoints.";
+            }
+        }
         this.task.status = status;
         this.task.finishedAt = now();
         this.task.durationMs = Date.parse(this.task.finishedAt) - Date.parse(this.task.startedAt);

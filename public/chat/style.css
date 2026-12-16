@@ -1582,3 +1582,14 @@ textarea::placeholder {
     color: var(--readable-secondary);
     opacity: 1;
 }
+
+.tool-failure-reason {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+.tool-chip[data-status="failed"] {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

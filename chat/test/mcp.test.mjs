@@ -77,7 +77,7 @@ test("MCP client rejects mismatched responses and unsupported negotiation", asyn
     t.after(() => (globalThis.fetch = original));
     globalThis.fetch = async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 9, result: {} }));
     let client = new McpClient({ mcpUrl: "https://modelling.example/mcp" }, new AbortController().signal);
-    await assert.rejects(client.tools(), /Modelling tool request failed/);
+    await assert.rejects(client.tools(), /invalid protocol response/);
     globalThis.fetch = async () =>
         new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { protocolVersion: "future" } }));
     client = new McpClient({ mcpUrl: "https://modelling.example/mcp" }, new AbortController().signal);
@@ -151,4 +151,53 @@ test("session cleanup authenticates and works after a cancelled turn", async (t)
     assert.equal(calls[0].headers["Mcp-Session-Id"], "fixture-session");
     assert.equal(calls[0].headers["X-API-Key"], "fixture-key");
     assert.equal(calls[0].signal.aborted, false);
+});
+
+test("native draft builds can exceed the ordinary one-minute metadata deadline", { timeout: 80000 }, async (t) => {
+    const original = globalThis.fetch;
+    t.after(() => (globalThis.fetch = original));
+    globalThis.fetch = (_url, options) =>
+        new Promise((resolve, reject) => {
+            const request = JSON.parse(options.body),
+                timer = setTimeout(() => {
+                    options.signal.removeEventListener("abort", abort);
+                    resolve(new Response(JSON.stringify({ jsonrpc: "2.0", id: request.id, result: { valid: true } })));
+                }, 61000);
+            const abort = () => {
+                clearTimeout(timer);
+                reject(options.signal.reason);
+            };
+            options.signal.addEventListener("abort", abort, { once: true });
+        });
+    const client = new McpClient({ mcpUrl: "https://modelling.example/mcp" }, new AbortController().signal);
+    const [build, metadata] = await Promise.allSettled([
+        client.rpc("tools/call", { name: "template_build_oet", arguments: {} }),
+        client.rpc("tools/call", { name: "ckm_sources", arguments: {} }),
+    ]);
+    assert.equal(build.status, "fulfilled");
+    assert.equal(build.value.valid, true);
+    assert.equal(metadata.status, "rejected");
+    assert.equal(metadata.reason.name, "TimeoutError");
+});
+test("MCP failures retain safe HTTP and argument codes without upstream secret bodies", async (t) => {
+    const original = globalThis.fetch;
+    t.after(() => (globalThis.fetch = original));
+    globalThis.fetch = async () => new Response("private-token-canary", { status: 503 });
+    const client = new McpClient({ mcpUrl: "https://modelling.example/mcp" }, new AbortController().signal);
+    await assert.rejects(
+        client.rpc("tools/call", { name: "template_build_oet" }),
+        (e) => e.code === "MCP_HTTP_503" && e.userSafe && !e.message.includes("private-token"),
+    );
+    globalThis.fetch = async (_url, options) =>
+        new Response(
+            JSON.stringify({
+                jsonrpc: "2.0",
+                id: JSON.parse(options.body).id,
+                error: { code: -32602, message: "upstream-private-token" },
+            }),
+        );
+    await assert.rejects(
+        client.rpc("tools/call", { name: "template_build_oet" }),
+        (e) => e.code === "MCP_INVALID_ARGUMENTS" && e.status === 400 && !e.message.includes("upstream-private"),
+    );
 });

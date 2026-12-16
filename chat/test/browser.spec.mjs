@@ -2087,3 +2087,19 @@ test("secondary text uses a readable foreground", async ({ page }) => {
         .evaluate((n) => getComputedStyle(n).color);
     expect(hint).toBe("rgb(53, 75, 63)");
 });
+
+test("failed draft diagnostics remain visible after reload without claiming completion", async ({ page }) => {
+    await login(page);
+    await send(page, "simulate a failed draft build");
+    await expect(page.locator(".tool-chip[data-status=failed]")).toContainText("MCP_TOOL_TIMEOUT");
+    await expect(page.locator(".tool-chip[data-status=failed]")).toContainText("result is unconfirmed");
+    await expect(page.getByRole("button", { name: "Stop response", exact: true })).toBeHidden();
+    await page.reload();
+    await page
+        .getByRole("navigation", { name: "Your conversations" })
+        .getByRole("button", { name: "simulate a failed draft build", exact: true })
+        .click();
+    await expect(page.locator(".tool-chip[data-status=failed]")).toContainText("MCP_TOOL_TIMEOUT");
+    await expect(page.locator(".message.assistant").last()).toContainText("blocked");
+    await expect(page.getByRole("button", { name: "Continue from saved progress", exact: true })).toBeVisible();
+});

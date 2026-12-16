@@ -727,7 +727,7 @@ function bubble(message) {
         actions.className = "message-actions";
         actions.append(copy);
         article.append(actions);
-        if (message.error && !sharedView && message === current?.messages?.at(-1)) {
+        if ((message.error || message.needsAttention) && !sharedView && message === current?.messages?.at(-1)) {
             const resume = document.createElement("button");
             resume.type = "button";
             resume.className = "resume-button";
@@ -755,6 +755,16 @@ function toolChip(container, tool) {
     chip.textContent =
         (tool.status === "completed" ? "✓ " : tool.status === "failed" ? "! " : "◌ ") +
         (toolLabels[tool.name] || tool.name.replaceAll("_", " "));
+    if (tool.status === "failed" && tool.failure) {
+        const detail = document.createElement("span");
+        detail.className = "tool-failure-reason";
+        detail.textContent =
+            " — " +
+            (tool.failure.code || "TOOL_FAILED") +
+            ": " +
+            (tool.failure.message || "Inspect the diagnostic checkpoint.");
+        chip.append(detail);
+    }
 }
 async function open(id) {
     if (running || uploading || repositorySaving || projectSaving) return;

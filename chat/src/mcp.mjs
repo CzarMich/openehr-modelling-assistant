@@ -1,3 +1,4 @@
+import { modellingError } from "./tool-failures.mjs";
 export const WRITE_TOOLS = new Set([
     "model_traceability_save",
     "governance_prepare",
@@ -104,14 +105,37 @@ export class McpClient {
             method: "POST",
             headers,
             body: JSON.stringify({ jsonrpc: "2.0", ...(notification ? {} : { id }), method, params }),
-            signal: AbortSignal.any([this.signal, AbortSignal.timeout(60000)]),
+            signal: AbortSignal.any([
+                this.signal,
+                AbortSignal.timeout(
+                    method === "tools/call" &&
+                        [
+                            "modelling_engine",
+                            "template_build_oet",
+                            "template_compile",
+                            "template_validate",
+                            "archetype_validate",
+                            "opt_validate",
+                        ].includes(params?.name)
+                        ? 650000
+                        : 60000,
+                ),
+            ]),
             redirect: "error",
         });
-        if (!response.ok) throw new Error("Modelling service unavailable");
+        if (!response.ok)
+            throw modellingError(
+                "MCP_HTTP_" + response.status,
+                "The modelling service returned HTTP " + response.status + ". No successful tool result was received.",
+                { status: response.status },
+            );
         this.session = response.headers.get("mcp-session-id") || this.session;
         if (!response.body) {
             if (notification && response.status === 202) return {};
-            throw new Error("Modelling service returned an empty response");
+            throw modellingError(
+                "MCP_EMPTY_RESPONSE",
+                "The modelling service returned an empty response. Inspect retained drafts before retrying.",
+            );
         }
         const reader = response.body.getReader();
         let size = 0,
@@ -135,8 +159,25 @@ export class McpClient {
                   .filter((line) => line.startsWith("data:") && line.slice(5).trim())
                   .map((line) => JSON.parse(line.slice(5)))
                   .find((item) => item.id === id);
-        if (!result || result.jsonrpc !== "2.0" || result.id !== id || result.error)
-            throw new Error("Modelling tool request failed");
+        if (!result || result.jsonrpc !== "2.0" || result.id !== id)
+            throw modellingError(
+                "MCP_INVALID_RESPONSE",
+                "The modelling service returned an invalid protocol response. Its tool outcome is unconfirmed.",
+                { stage: "protocol" },
+            );
+        if (result.error) {
+            const invalid = result.error.code === -32602,
+                missing = result.error.code === -32601;
+            throw modellingError(
+                invalid ? "MCP_INVALID_ARGUMENTS" : missing ? "MCP_TOOL_UNAVAILABLE" : "MCP_TOOL_REQUEST_FAILED",
+                invalid
+                    ? "The modelling tool rejected its arguments. Read its current schema, correct the inputs and rebuild."
+                    : missing
+                      ? "The requested modelling tool is unavailable. Refresh the tool catalogue and check the configured service."
+                      : "The modelling service rejected the tool request. Inspect the retained failure checkpoint and service status.",
+                { status: invalid ? 400 : missing ? 404 : 503, stage: "protocol" },
+            );
+        }
         return result.result;
     }
     async tools() {
