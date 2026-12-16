@@ -2135,10 +2135,14 @@ test("chat follows growing messages, pauses for reading and jumps back to latest
     const gap = () => page.locator("#thread").evaluate((e) => e.scrollHeight - e.scrollTop - e.clientHeight);
     await grow();
     await expect.poll(gap).toBeLessThan(100);
-    await page.locator("#thread").evaluate(e => e.replaceChildren(...[...e.children].map(c => c.cloneNode(true))));
+    await page.locator("#thread").evaluate((e) => e.replaceChildren(...[...e.children].map((c) => c.cloneNode(true))));
     await expect.poll(gap).toBeLessThan(100);
     await page.locator("#thread").hover();
     await page.mouse.wheel(0, -900);
+    await expect(page.getByRole("button", { name: "Jump to latest" })).toBeVisible();
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Jump to latest" })).toBeHidden();
+    await page.getByRole("tab", { name: "Chat", exact: true }).click();
     await expect(page.getByRole("button", { name: "Jump to latest" })).toBeVisible();
     const before = await page.locator("#thread").evaluate((e) => e.scrollTop);
     await grow();

@@ -43,7 +43,13 @@ const chatFollow = (() => {
                 observed.add(child);
             }
         schedule();
-    }).observe(thread, { childList: true, subtree: true, characterData: true });
+    }).observe(thread, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["hidden"],
+    });
     jump.onclick = () => {
         following = true;
         update();
