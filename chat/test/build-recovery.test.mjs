@@ -227,3 +227,33 @@ test("readback evidence stays bound to its repository", async () => {
     await wrapped.callTool("personal_repository_get", { repository: "first", path: "example.oet" });
     assert.equal(recovery.readback, true);
 });
+
+test("an older save instruction does not turn a new diagnostic question into a save request", async () => {
+    const o = options(async () => ({ structuredContent: { success: true } }));
+    o.messages = [
+        { role: "user", content: "Build and save the first template." },
+        { role: "assistant", content: "Saved." },
+        { role: "user", content: "Why did this other draft fail?" },
+    ];
+    const recovery = new BuildRecovery(o);
+    let passes = 0;
+    await recovery.run(recovery.wrap(), async (args) => {
+        passes++;
+        await args.callTool("template_build_oet", { name: "DiagnosticDraft" });
+        return "Diagnostic explanation";
+    });
+    assert.equal(recovery.saveRequested, false);
+    assert.equal(passes, 1);
+});
+
+test("an explicit continuation retains the save goal, while a new no-save instruction overrides it", () => {
+    const o = options(async () => ({}));
+    o.messages = [
+        { role: "user", content: "Build and save the template." },
+        { role: "assistant", content: "The build needs repair." },
+        { role: "user", content: "Continue from saved progress." },
+    ];
+    assert.equal(new BuildRecovery(o).saveRequested, true);
+    o.messages.push({ role: "user", content: "Build without saving." });
+    assert.equal(new BuildRecovery(o).saveRequested, false);
+});

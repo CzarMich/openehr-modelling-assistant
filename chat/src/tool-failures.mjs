@@ -81,11 +81,13 @@ export class BuildRecovery {
         this.savedFiles = new Map();
         this.verifiedFiles = new Set();
         this.readback = false;
-        const request = (options.messages || [])
+        const userRequests = (options.messages || [])
             .filter((m) => m.role === "user")
-            .slice(-4)
-            .map((m) => String(m.content || "").split("\n\nWorkspace context")[0])
-            .join(" ");
+            .map((m) => String(m.content || "").split("\n\nWorkspace context")[0]);
+        const latest = userRequests.at(-1) || "";
+        const request = /^\s*(continue|resume|yes|proceed|finish)\b/i.test(latest)
+            ? userRequests.slice(-4).join(" ")
+            : latest;
         this.saveRequested =
             /\b(save|commit|store)\b/i.test(request) &&
             !/\b(do not|don.t|without)\s+(save|saving|commit|committing)\b/i.test(request);
@@ -127,7 +129,8 @@ export class BuildRecovery {
                             sha256: artifact.sha256,
                             revision: artifact.commit || artifact.revision,
                         };
-                        const destination = String(args.repository || args.project || "selected") + ":" + args.path;
+                        const destination =
+                            String(args.repository || args.project || args.projectId || "selected") + ":" + args.path;
                         this.savedFiles.set(destination, this.saved);
                         this.verifiedFiles.delete(destination);
                         this.readback = false;
