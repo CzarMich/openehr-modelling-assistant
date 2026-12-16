@@ -70,3 +70,5 @@ referenced from [requirements.md](../requirements.md),
 - [ADR-0028: Bounded authoring recovery and confirmed completion](0028-bounded-authoring-recovery.md)
 
 - [ADR-0029: Artifact inventory and evidence-based completion](0029-artifact-inventory-completion.md)
+
+- [0030: Modivara identity continuity](0030-modivara-identity-continuity.md)

@@ -917,3 +917,32 @@ test("session renewal is authenticated and CSRF protected", async (t) => {
     assert.match(response.headers.get("set-cookie"), /ModellingSession=alice/);
     assert((await response.json()).expires > Date.now());
 });
+
+test("explicit realm migration preserves private identity/tenant keys while authenticating the new issuer", async () => {
+    const f = oidcFixture({ realm_access: { roles: ["modelling-administrator"] } });
+    f.auth.config.identityIssuer = "https://issuer.example/realms/original";
+    f.auth.config.reviewEnabled = true;
+    f.auth.config.reviewRolesClaim = "realm_access.roles";
+    await f.auth.callback(f.req, f.res);
+    const session = [...f.auth.sessions.values()][0];
+    assert.equal(session.identity, "https://issuer.example/realms/original\nuser-a");
+    assert.equal(session.reviewIdentity.issuer, "https://issuer.example/realms/original");
+    assert.equal(session.reviewIdentity.tenant, "https://issuer.example/realms/original");
+    assert.equal(session.authenticationIssuer, f.auth.config.issuer);
+    assert.equal(session.reviewIdentity.authenticationIssuer, f.auth.config.issuer);
+});
+test("realm migration expires an old issuer session without deleting its private data namespace", () => {
+    const config = {
+        ...loadConfig(),
+        issuer: "https://identity.example/realms/modivara",
+        identityIssuer: "https://identity.example/realms/openfhir",
+    };
+    const auth = new Auth(config);
+    auth.sessions.set("legacy", {
+        identity: config.identityIssuer + "\nuser",
+        authenticationIssuer: config.identityIssuer,
+        expires: Date.now() + 60000,
+    });
+    assert.equal(auth.session({ headers: { cookie: "ModellingSession=legacy" } }), undefined);
+    assert.equal(auth.sessions.has("legacy"), false);
+});

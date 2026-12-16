@@ -2103,3 +2103,16 @@ test("failed draft diagnostics remain visible after reload without claiming comp
     await expect(page.locator(".message.assistant").last()).toContainText("blocked");
     await expect(page.getByRole("button", { name: "Continue from saved progress", exact: true })).toBeVisible();
 });
+
+test("Modivara branding remains readable without opening a studio", async ({ page }) => {
+    await page.goto("/chat/");
+    await expect(page).toHaveTitle(/Modivara/);
+    await expect(page.locator("a.brand")).toHaveAccessibleName("Modivara");
+    await expect(
+        page.getByText("An openEHR and FHIR Clinical Modelling platform", { exact: true }).first(),
+    ).toBeVisible();
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+});

@@ -1,4 +1,7 @@
-# openEHR Modelling Assistant
+# Modivara
+
+An openEHR and FHIR Clinical Modelling platform.
+
 
 Maintained by Michael Anywar.
 

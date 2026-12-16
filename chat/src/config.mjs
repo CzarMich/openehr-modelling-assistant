@@ -26,6 +26,7 @@ export function loadConfig(env = process.env) {
         localIssuer: env.CHAT_LOCAL_IDENTITY_ISSUER || publicUrl.origin + "/identity/local",
         identityEncryptionKey: env.CHAT_LOCAL_IDENTITY_ENCRYPTION_KEY || "",
         issuer: env.CHAT_OIDC_ISSUER || "",
+        identityIssuer: env.CHAT_OIDC_IDENTITY_ISSUER || "",
         clientId: env.CHAT_OIDC_CLIENT_ID || "",
         clientSecret: env.CHAT_OIDC_CLIENT_SECRET || "",
         allowedGroups: (env.CHAT_ALLOWED_GROUPS || "")
@@ -72,6 +73,19 @@ export function loadConfig(env = process.env) {
         config.contextBudget.history > config.contextBudget.input
     )
         throw new Error("Invalid chat context budget relationship");
+    if (config.identityIssuer) {
+        const stable = new URL(config.identityIssuer),
+            actual = new URL(config.issuer);
+        if (
+            stable.protocol !== "https:" ||
+            stable.origin !== actual.origin ||
+            stable.username ||
+            stable.password ||
+            stable.search ||
+            stable.hash
+        )
+            throw new Error("Invalid stable OIDC identity namespace");
+    }
     const oidcConfigured = Boolean(config.issuer || config.clientId || config.clientSecret);
     if (oidcConfigured && (!config.issuer.startsWith("https://") || !config.clientId || !config.clientSecret))
         throw new Error("Configure all OIDC client settings");

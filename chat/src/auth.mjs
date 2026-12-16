@@ -128,7 +128,9 @@ export class Auth {
                     .split(".")
                     .reduce((value, key) => (value && Object.hasOwn(value, key) ? value[key] : undefined), claims);
             const roles = claim(this.config.reviewRolesClaim) ?? [];
-            const tenant = this.config.reviewTenantClaim ? claim(this.config.reviewTenantClaim) : claims.iss;
+            const tenant = this.config.reviewTenantClaim
+                ? claim(this.config.reviewTenantClaim)
+                : this.config.identityIssuer || claims.iss;
             const projectScopes = claim(this.config.reviewProjectScopesClaim) ?? [];
             if (
                 !Array.isArray(roles) ||
@@ -149,7 +151,8 @@ export class Auth {
             )
                 throw Object.assign(new Error("Review identity claims are not configured correctly."), { status: 403 });
             reviewIdentity = {
-                issuer: claims.iss,
+                issuer: this.config.identityIssuer || claims.iss,
+                authenticationIssuer: claims.iss,
                 subject: claims.sub,
                 tenant,
                 roles,
@@ -160,7 +163,8 @@ export class Auth {
         }
         const sessionId = token();
         this.sessions.set(sessionId, {
-            identity: claims.iss + "\n" + claims.sub,
+            identity: (this.config.identityIssuer || claims.iss) + "\n" + claims.sub,
+            authenticationIssuer: claims.iss,
             name: String(claims.name || claims.preferred_username || "User").slice(0, 160),
             csrf: token(),
             reviewIdentity,
@@ -198,7 +202,12 @@ export class Auth {
         }
         if (!sessionToken) return undefined;
         const session = this.sessions.get(sessionToken) || this.sessionStore?.get(sessionToken, "session")?.credential;
-        if (session && session.expires <= Date.now()) {
+        const staleIssuer =
+            this.config.identityIssuer &&
+            this.config.identityIssuer !== this.config.issuer &&
+            session &&
+            (session.authenticationIssuer || session.reviewIdentity?.issuer) !== this.config.issuer;
+        if (session && (session.expires <= Date.now() || staleIssuer)) {
             this.sessions.delete(sessionToken);
             this.sessionStore?.delete(sessionToken, "session");
             return undefined;
