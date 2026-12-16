@@ -145,3 +145,13 @@ After the first owner finishes authenticator setup, the sign-in page offers **Cr
 Native sign-in shows the number of failures remaining before lockout at five. Choose **Forgot password or locked out?** and enter a saved recovery code to set a new password and authenticator. If no code is available, contact an administrator for a one-time recovery link; no email is sent. Keep the owner recovery codes offline: another administrator cannot take over the original owner account. The operator recovery command remains available to the server administrator as documented in [review deployment](REVIEW_DEPLOYMENT.md).
 
 Authenticator enrollment displays a locally generated QR code with a manual-key fallback. See [QR setup and privacy controls](BROWSER_CHAT.md#scan-an-authenticator-qr-code). Existing enrolled accounts do not need to register again.
+
+## One active browser sign-in method
+
+A complete browser OIDC configuration takes precedence over CHAT_LOCAL_IDENTITY_ENABLED. The browser goes directly to that provider for initial sign-in. Native password, signup, bootstrap and recovery controls are not shown in this mode, and local password authentication is disabled. Local account files, encryption keys, stable identity issuers and existing organisation account data are preserved; matching email addresses never merge identities.
+
+Without OIDC, an explicitly enabled standalone identity store provides the local account form and no organisation sign-in link. Partial OIDC configuration is a startup error, rather than a silent fallback to local credentials. Provider outages do not enable a second login method.
+
+Expired organisation sessions offer organisation sign-in only. Renewal opens the provider in a separate tab with no opener, preserving unsent instructions, source edits and private test values in the original window. The original window refreshes its own session cookie; no credentials or identity claims are passed between windows. Users resume their work explicitly after sign-in; uncertain writes are not replayed. Standalone session expiry returns to its local form.
+
+The browser receives an opaque stable principal identifier for its own signed-in account. On session expiry, private studio state is locked in browser memory and restored only after the same account signs in. Switching accounts clears that state and reloads project metadata. The identifier grants no access; every server operation still verifies credentials and current permissions. Fresh-human-sign-in requirements remain effective even when the general browser session is valid.

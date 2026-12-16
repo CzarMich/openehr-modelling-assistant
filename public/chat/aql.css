@@ -18,7 +18,7 @@
     margin: 0;
 }
 .aql-heading p {
-    color: #526782;
+    color: #576b59;
 }
 .aql-environment {
     margin: 1rem 0;
@@ -28,7 +28,7 @@
     flex: 1;
 }
 .aql-card {
-    border: 1px solid #d5e2ef;
+    border: 1px solid #d7e3d3;
     border-radius: 12px;
     padding: 1.2rem;
     background: white;
@@ -64,7 +64,7 @@
 }
 .aql-card p,
 #cdr-settings p {
-    color: #526782;
+    color: #576b59;
     line-height: 1.55;
     font-size: 0.9rem;
 }
@@ -163,7 +163,7 @@
     gap: 0.5rem;
     align-items: center;
     padding: 0.7rem 0;
-    border-bottom: 1px solid #e4ebf4;
+    border-bottom: 1px solid #e4ece0;
     flex-wrap: wrap;
 }
 .aql-list-row > span,
@@ -174,7 +174,7 @@
 }
 .aql-list-row small {
     display: block;
-    color: #526782;
+    color: #576b59;
 }
 .aql-check {
     display: flex !important;
@@ -193,7 +193,7 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    border-bottom: 1px solid #e4ebf4;
+    border-bottom: 1px solid #e4ece0;
     padding: 0.45rem;
 }
 .aql-path-row label {
@@ -211,7 +211,7 @@
     max-height: 540px;
     overflow: auto;
     margin-top: 1rem;
-    border: 1px solid #d5e2ef;
+    border: 1px solid #d7e3d3;
     border-radius: 6px;
 }
 #aql-result-body pre {
@@ -258,7 +258,7 @@
     grid-column: 1 / -1;
 }
 #cdr-settings {
-    border-top: 1px solid #d5e2ef;
+    border-top: 1px solid #d7e3d3;
     padding-top: 0.6rem;
     margin-top: 1rem;
 }

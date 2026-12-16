@@ -480,9 +480,13 @@
         "chat/test/models.test.mjs",
         "chat/test/choices.test.mjs",
         "chat/test/personal-workspace.test.mjs",
-        "chat/test/browser.spec.mjs"
+        "chat/test/browser.spec.mjs",
+        "chat/test/authentication-mode.test.mjs"
       ],
-      "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md."
+      "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md.",
+      "adr": [
+        "0027"
+      ]
     },
     {
       "id": "REQ-F16",

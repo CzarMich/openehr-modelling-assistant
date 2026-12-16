@@ -1000,25 +1000,47 @@ $("viewer-create-model").onclick = () => {
     setBusy(false);
 };
 document.addEventListener("workspace:model-selected", (event) => loadEnterprise(event.detail));
+let suspendedModelPrincipal = null;
+let suspendedModelHidden = true;
+function clearPrivateModelState() {
+    ++epoch;
+    busy = false;
+    controller?.abort();
+    localFiles = [];
+    source = view = graph = inspectedInput = null;
+    $("model-source").textContent = "";
+    $("viewer-map").replaceChildren();
+    $("viewer-inspector").replaceChildren();
+    $("viewer-overview").replaceChildren();
+    $("viewer-findings").replaceChildren();
+    mountModelForm($("viewer-form"));
+    $("model-detail").hidden = true;
+    $("viewer-file").replaceChildren(new Option("No local files loaded", ""));
+    status("Choose a model");
+    notice("");
+    $("viewer-editor").replaceChildren();
+    $("viewer-upload").value = "";
+    $("model-metadata").textContent = "";
+    suspendedModelPrincipal = null;
+}
 document.addEventListener("workspace:session", (event) => {
     const previous = session;
     session = event.detail;
-    if (previous?.authenticated && (!session?.authenticated || previous.user?.id !== session.user?.id)) {
-        ++epoch;
-        busy = false;
-        controller?.abort();
-        localFiles = [];
-        source = view = graph = inspectedInput = null;
-        $("model-source").textContent = "";
-        $("viewer-map").replaceChildren();
-        $("viewer-inspector").replaceChildren();
-        $("viewer-overview").replaceChildren();
-        $("viewer-findings").replaceChildren();
-        mountModelForm($("viewer-form"));
-        $("model-detail").hidden = true;
-        $("viewer-file").replaceChildren(new Option("No local files loaded", ""));
-        status("Choose a model");
-        notice("");
+    if (previous?.authenticated && !session?.authenticated) {
+        if (previous.user?.id) {
+            suspendedModelPrincipal = previous.user.id;
+            suspendedModelHidden = $("model-detail").hidden;
+            ++epoch;
+            busy = false;
+            controller?.abort();
+            $("model-detail").hidden = true;
+        } else clearPrivateModelState();
+    } else if (session?.authenticated && suspendedModelPrincipal) {
+        if (session.user?.id === suspendedModelPrincipal) $("model-detail").hidden = suspendedModelHidden;
+        else clearPrivateModelState();
+        suspendedModelPrincipal = null;
+    } else if (previous?.authenticated && session?.authenticated && previous.user?.id !== session.user?.id) {
+        clearPrivateModelState();
     }
     setBusy(busy);
 });

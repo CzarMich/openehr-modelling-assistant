@@ -40,13 +40,14 @@ export class Auth {
         }
         this.transactions = new Map();
         this.discovery = null;
-        this.identityStore = config.identityEnabled
-            ? new IdentityStore(config.dataDir + "/identity", {
-                  issuer: config.localIssuer,
-                  sessionSeconds: config.sessionSeconds,
-                  encryptionKey: config.identityEncryptionKey,
-              })
-            : null;
+        this.identityStore =
+            config.identityEnabled && !config.issuer
+                ? new IdentityStore(config.dataDir + "/identity", {
+                      issuer: config.localIssuer,
+                      sessionSeconds: config.sessionSeconds,
+                      encryptionKey: config.identityEncryptionKey,
+                  })
+                : null;
     }
     cookie(name, value, maxAge) {
         return `${this.config.secure ? "__Host-" : ""}${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${this.config.secure ? "; Secure" : ""}`;

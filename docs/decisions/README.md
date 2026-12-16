@@ -64,3 +64,5 @@ referenced from [requirements.md](../requirements.md),
 - [ADR-0024 — Private CDR client and model-aware AQL workspace](0024-cdr-client-and-aql-workspace.md)
 
 - [ADR-0025 — Bounded AI execution backed by persistent project state](0025-bounded-ai-execution.md)
+
+- [ADR-0027 — One browser sign-in authority](0027-one-browser-sign-in-authority.md)

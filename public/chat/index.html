@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#005eb8" />
+        <meta name="theme-color" content="#23614e" />
         <title>openEHR Modelling Assistant</title>
         <link rel="icon" href="/chat/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/chat/favicon.svg" type="image/svg+xml" sizes="any" />
@@ -244,6 +244,7 @@
                         <span id="user-name"></span>
                         <a
                             id="sign-in"
+                            hidden
                             class="sign-in"
                             href="/chat/auth/login"
                             aria-haspopup="dialog"
@@ -1202,6 +1203,19 @@
                             <div id="model-list" class="artifact-list">
                                 <p class="empty-state">Choose a project to view its models.</p>
                             </div>
+                            <nav class="artifact-pagination" aria-label="Artifact pages">
+                                <p id="model-page-status" role="status" aria-live="polite">No artifacts</p>
+                                <div class="artifact-page-buttons">
+                                    <button id="model-page-previous" type="button" disabled>Previous</button>
+                                    <button id="model-page-next" type="button" disabled>Next</button>
+                                </div>
+                                <label for="model-page-size">Artifacts per page</label>
+                                <select id="model-page-size" disabled>
+                                    <option value="10">10</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                </select>
+                            </nav>
                         </section>
                         <section id="model-detail" class="model-detail" aria-label="Selected model" hidden>
                             <div class="detail-heading">
@@ -1847,17 +1861,20 @@ LIMIT 100</textarea
                     <section class="help-topic" aria-labelledby="help-accounts">
                         <h2 id="help-accounts" tabindex="-1">Accounts and shared connections</h2>
                         <p>
-                            Choose <strong>Sign in</strong> at the top right. The account window includes sign-in,
-                            account creation and recovery. When setting up your authenticator, choose Add account in the
-                            app on your phone and scan the QR code. Enter the six-digit code here, then save your
-                            recovery codes somewhere private. On the same phone, use Open authenticator app. If scanning
-                            is unavailable, expand Can’t scan? Enter the key manually.
+                            Choose <strong>Sign in</strong> at the top right. A configured organisation provider opens
+                            its own sign-in page and manages passwords, recovery and MFA. Standalone installations use
+                            the workspace account window for local sign-in, account creation and recovery. When setting
+                            up your authenticator, choose Add account in the app on your phone and scan the QR code.
+                            Enter the six-digit code here, then save your recovery codes somewhere private. On the same
+                            phone, use Open authenticator app. If scanning is unavailable, expand Can’t scan? Enter the
+                            key manually.
                         </p>
                         <p>
-                            The first platform owner completes setup before anyone can create an account. New accounts
-                            require an authenticator and receive recovery codes. Keep the codes somewhere safe outside
-                            the workspace. Five failed sign-ins lock password access; use a recovery code or ask your
-                            administrator for a one-time recovery link. No email is sent.
+                            On standalone installations, the first platform owner completes setup before anyone can
+                            create an account. New accounts require an authenticator and receive recovery codes. Keep
+                            the codes somewhere safe outside the workspace. Five failed sign-ins lock password access;
+                            use a recovery code or ask your administrator for a one-time recovery link. No email is
+                            sent.
                         </p>
                         <p>
                             Your chats and private connections belong to you. In <strong>Accounts</strong>, the platform

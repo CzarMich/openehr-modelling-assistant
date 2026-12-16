@@ -1,11 +1,11 @@
 :root {
-    --blue: #005eb8;
-    --blue-deep: #003d78;
-    --blue-soft: #e9f2fc;
-    --ink: #17324d;
-    --muted: #52677d;
-    --line: #dbe4ed;
-    --surface: #f6f8fb;
+    --blue: #23614e;
+    --blue-deep: #174734;
+    --blue-soft: #edf4ee;
+    --ink: #24392f;
+    --muted: #53685b;
+    --line: #dce4d9;
+    --surface: #fafbf7;
     --green: var(--blue);
     --radius: 10px;
     font-family:
@@ -34,7 +34,7 @@ summary {
     touch-action: manipulation;
 }
 :focus-visible {
-    outline: 3px solid #0072ce;
+    outline: 3px solid #23614e;
     outline-offset: 3px;
 }
 .skip-link {
@@ -178,7 +178,7 @@ body:not([data-section="chat"]) .sidebar-label {
 }
 .suggestion {
     border-color: var(--line);
-    box-shadow: 0 2px 4px #17324d04;
+    box-shadow: 0 2px 4px #24392f04;
     border-radius: var(--radius);
 }
 .suggestion strong {
@@ -206,7 +206,7 @@ body:not([data-section="chat"]) .sidebar-label {
 .composer {
     border-color: #c9d7e5;
     background: white;
-    box-shadow: 0 4px 18px #17324d08;
+    box-shadow: 0 4px 18px #24392f08;
 }
 .disclaimer {
     font-size: 11px;
@@ -312,7 +312,7 @@ body:not([data-section="chat"]) .sidebar-label {
 .identity-form input:not([type="checkbox"]),
 .identity-form textarea {
     padding: 10px 12px;
-    border: 1px solid #b8cada;
+    border: 1px solid #bdcdbc;
     border-radius: 6px;
     color: var(--ink);
     background: white;
@@ -389,7 +389,7 @@ body:not([data-section="chat"]) .sidebar-label {
 .content-panel select,
 .content-panel textarea {
     padding: 10px 12px;
-    border: 1px solid #b8cada;
+    border: 1px solid #bdcdbc;
     border-radius: 6px;
     color: var(--ink);
     background: white;
@@ -506,7 +506,7 @@ body:not([data-section="chat"]) .sidebar-label {
 .content-panel .artifact-item[aria-pressed="true"] {
     background: var(--blue-soft);
     color: var(--blue-deep);
-    border-color: #cadff4;
+    border-color: #d6e5d0;
 }
 .empty-state,
 #review-reviews > p {
@@ -542,7 +542,7 @@ body:not([data-section="chat"]) .sidebar-label {
 .content-panel pre {
     max-height: 420px;
     overflow: auto;
-    background: #f6f8fb;
+    background: #fafbf7;
     color: #243f59;
     border: 1px solid var(--line);
     border-radius: 6px;
@@ -571,7 +571,7 @@ body:not([data-section="chat"]) .sidebar-label {
     border: 1px solid #ccdeee;
     border-radius: 6px;
     color: #244e76;
-    background: #eef5fc;
+    background: #eef4ec;
 }
 .review-session {
     display: flex;
@@ -824,7 +824,7 @@ body:not([data-section="chat"]) .sidebar-label {
 .content-panel button.review-item:not(:disabled):hover {
     background: var(--blue-soft);
     color: var(--blue-deep);
-    border-color: #cadff4;
+    border-color: #d6e5d0;
 }
 body:not([data-section="chat"]) #toggle-sidebar {
     display: none;
@@ -936,13 +936,13 @@ body:not([data-section="chat"]) #toggle-sidebar {
     box-sizing: border-box;
 }
 .account-dialog .secondary-button {
-    color: var(--blue, #005eb8);
+    color: var(--blue, #23614e);
     background: #f6f9fd;
 }
 .account-text-button {
     border: 0;
     padding: 3px;
-    color: var(--blue, #005eb8);
+    color: var(--blue, #23614e);
     background: transparent;
     font: inherit;
     font-weight: 600;
@@ -965,5 +965,44 @@ body:not([data-section="chat"]) #toggle-sidebar {
     .account-dialog {
         padding: 20px;
         border-radius: 16px;
+    }
+}
+
+.artifact-pagination {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ui-border, var(--line));
+    font-size: 12px;
+}
+.artifact-pagination p,
+.artifact-page-buttons {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+.artifact-page-buttons {
+    display: flex;
+    gap: 8px;
+}
+.artifact-page-buttons button {
+    flex: 1;
+    min-width: 0;
+    padding: 8px;
+}
+.artifact-pagination select {
+    width: auto;
+    min-width: 64px;
+}
+.artifact-list {
+    max-height: min(46vh, 30rem);
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+@media (max-width: 800px) {
+    .artifact-list {
+        max-height: 240px;
     }
 }

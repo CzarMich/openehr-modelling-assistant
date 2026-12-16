@@ -257,8 +257,8 @@ $("chat-settings-dialog").addEventListener("click", (event) => {
 async function loadSession() {
     session = await api("api/session");
     $("sign-out").hidden = !session.authenticated;
-    $("sign-in").hidden = !!session.authenticated;
-    $("sign-in").href = session.identityEnabled ? "#chat" : "/chat/auth/login";
+    $("sign-in").hidden = !!session.authenticated || !(session.identityEnabled || session.oidcEnabled);
+    $("sign-in").href = session.oidcEnabled ? "/chat/auth/login" : "#chat";
     $("user-name").textContent = session.user?.name || "";
     $("copilot-url").value = session.mcpConnection?.url || location.origin + "/mcp";
     $("copilot-header").value = session.mcpConnection?.header || "X-API-Key";
@@ -296,8 +296,9 @@ function refreshSession() {
     return sessionRefresh;
 }
 document.addEventListener("workspace:session-expired", refreshSession);
+document.addEventListener("workspace:refresh-session", refreshSession);
 window.addEventListener("focus", () => {
-    if (session?.authenticated) refreshSession();
+    if (session?.authenticated || $("account-dialog")?.open) refreshSession();
 });
 document.addEventListener("visibilitychange", () => {
     if (!document.hidden && session?.authenticated) refreshSession();
@@ -316,6 +317,7 @@ setInterval(async () => {
 }, 60000);
 $("sign-in").onclick = (event) => {
     event.preventDefault();
+    document.body.dataset.accountRequested = "true";
     document.dispatchEvent(new Event("workspace:open-account"));
 };
 $("copilot-copy-url").onclick = () =>

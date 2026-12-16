@@ -251,7 +251,12 @@ test("authentication, same-origin CSRF and response redaction", async (t) => {
         403,
     );
     const session = await (await f.request("/chat/api/session")).json();
-    assert.deepEqual(session.user, { name: "Alice" });
+    assert.equal(session.user.name, "Alice");
+    assert.match(session.user.id, /^[a-f0-9]{64}$/);
+    assert.deepEqual(Object.keys(session.user).sort(), ["id", "name"]);
+    const other = await (await f.request("/chat/api/session", { user: "bob" })).json();
+    assert.notEqual(session.user.id, other.user.id);
+    assert.equal((await (await f.request("/chat/api/session")).json()).user.id, session.user.id);
     assert.equal(session.csrf, "alice-csrf");
     assert.equal(JSON.stringify(session).includes("issuer"), false);
     assert.equal(JSON.stringify(session).includes("mcpKey"), false);

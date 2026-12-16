@@ -5,7 +5,7 @@ import http from "node:http";
 import QRCode from "qrcode";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Auth } from "./auth.mjs";
 import { Store } from "./store.mjs";
 import { McpClient, WRITE_TOOLS } from "./mcp.mjs";
@@ -190,6 +190,11 @@ export function createApplication(
                     user: session
                         ? {
                               name: session.name,
+                              id:
+                                  session.user?.id ||
+                                  (typeof session.identity === "string"
+                                      ? createHash("sha256").update(session.identity).digest("hex")
+                                      : undefined),
                               ...(session.user ? { id: session.user.id, roles: session.user.roles } : {}),
                           }
                         : null,
@@ -197,10 +202,10 @@ export function createApplication(
                     allowWrites: config.allowWrites,
                     reviewEnabled: config.reviewEnabled,
                     cdrEnabled: !!config.cdrEnabled,
-                    identityEnabled: config.identityEnabled,
+                    identityEnabled: !!auth.identityStore,
                     signupEnabled: config.signupEnabled !== false && !!auth.identityStore?.signupAvailable(),
                     access: workspaceAccess(auth.identityStore, session),
-                    identitySetupRequired: config.identityEnabled && auth.identityStore.read().users.length === 0,
+                    identitySetupRequired: !!auth.identityStore && auth.identityStore.read().users.length === 0,
                     oidcEnabled: !!config.issuer,
                     mcpConnection: { url: config.origin + "/mcp", header: config.mcpKeyHeader },
                     mfaSetupRequired: !!session?.mfaSetupRequired,
