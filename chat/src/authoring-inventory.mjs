@@ -63,6 +63,15 @@ export function authoringIntent(messages = []) {
             plain,
         );
     const paused = /^\s*(?:stop|pause|cancel)\b/i.test(plain);
+    const planningRepair =
+        !inspectionOnly &&
+        !paused &&
+        !/^\s*(?:why|what|where|which|explain|show|list|tell me|does|is |are )\b/i.test(plain) &&
+        !/\b(?:do not|don.t|never|without)\s+(?:resolve|correct|clear|remove|reassign)\b/i.test(plain) &&
+        (/(?:^|[;.!?]\s*|\b(?:then|also|and|please)\s+)(?:please\s+)?(?:resolve|correct|clear|remove|reassign)\b[^.!?\n]{0,180}\b(?:findings?|blockers?|blocks?|inventory|authoring plan)\b/i.test(
+            plain,
+        ) ||
+            /\buse\s+workspace_authoring_plan\s+(?:with\s+action\s*=?\s*)?resolve\b/i.test(plain));
     const action =
         /\b(?:then|also|and)\s+(?:please\s+)?(?:fix|repair|build|create|continue|proceed|save|upload|publish|push)\b/i.test(
             plain,
@@ -119,6 +128,7 @@ export function authoringIntent(messages = []) {
         !/\b(openehr|archetypes?|oet|opt)\b/i.test(request);
     return {
         author: (author || inheritedAuthoring) && !fhirOnly,
+        planningRepair: planningRepair && !fhirOnly,
         deliver,
         inspectionOnly,
         paused,
@@ -506,7 +516,7 @@ export class AuthoringInventory {
     }
     call(args) {
         if (args.action === "status") return this.status();
-        if (!this.intent.author)
+        if (!this.intent.author && !(args.action === "resolve" && this.intent.planningRepair))
             throw Object.assign(
                 problem(
                     "This turn does not request authoring. Read the existing plan with action=status; retained drafts and progress remain available.",

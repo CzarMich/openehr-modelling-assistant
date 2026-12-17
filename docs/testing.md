@@ -66,3 +66,5 @@ Saved repository artifacts expose their computed revision/hash metadata before l
 A complete package verified on the current branch can establish existing delivery/readback when it exactly matches the retained validated draft and covered requirements. The receipt records verified-existing origin and writePerformed=false, preserves source/clinical findings, and never fabricates a save operation. Historical-only, mismatched, unvalidated or uncovered artifacts cannot establish this delivery evidence. Mutable branch checks are never reused from turn-local receipt caches.
 
 For openEHR existing-package reuse, the OPT hash must also match compilation evidence tied to the exact current draft source; a manifest's own hash assertions alone are insufficient. Missing compiled-output evidence requires one exact retained-draft compilation, not repeated repository reads.
+
+Planning correction regression tests cover review-plus-resolution requests, exact-item audit history, unaffected source gaps, and rejection of authoring operations during a planning-only correction. Explicit read-only, pause, diagnostic and negative instructions remain protected.
