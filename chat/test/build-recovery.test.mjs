@@ -303,3 +303,33 @@ test("invalid authoring-plan arguments are repaired internally without another u
     assert.equal(recovery.failures.size, 0);
     assert.match(answer, /Plan repaired/);
 });
+
+test("correcting a rejected family name clears only that selection failure", async () => {
+    const attempts = [];
+    const recovery = new BuildRecovery({
+        ...options(async (_name, args) => {
+            attempts.push(args.name);
+            if (args.name === "Earlier assessment")
+                throw modellingError(
+                    "AUTHORING_FAMILY_MISMATCH",
+                    "Use the selected family: Medication use and administration.",
+                    { status: 400, stage: "protocol" },
+                );
+            return { structuredContent: { success: true, result: { native_compile_check: { valid: true } } } };
+        }),
+        messages: [{ role: "user", content: "Build the selected model draft." }],
+    });
+    let passes = 0;
+    await recovery.run(recovery.wrap(), async (o) => {
+        passes++;
+        try {
+            await o.callTool("template_build_oet", {
+                name: passes === 1 ? "Earlier assessment" : "Medication use and administration",
+            });
+        } catch {}
+        return "Selected draft checked.";
+    });
+    assert.equal(passes, 2);
+    assert.deepEqual(attempts, ["Earlier assessment", "Medication use and administration"]);
+    assert.equal(recovery.failures.size, 0);
+});

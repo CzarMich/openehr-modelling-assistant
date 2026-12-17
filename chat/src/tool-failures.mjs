@@ -111,6 +111,7 @@ export class BuildRecovery {
                     if (result?.structuredContent?.cancelled && !result?.structuredContent?.superseded)
                         this.blocked = true;
                     if (BUILD_TOOLS.has(name)) {
+                        this.failures.delete("authoring-selection");
                         const failure = resultFailure(name, result);
                         if (failure) {
                             this.failures.set(key, failure);
@@ -180,7 +181,10 @@ export class BuildRecovery {
                         this.buffering = true;
                     }
                     if (BUILD_TOOLS.has(name)) {
-                        this.failures.set(key, toolFailure(error, name));
+                        this.failures.set(
+                            error?.code === "AUTHORING_FAMILY_MISMATCH" ? "authoring-selection" : key,
+                            toolFailure(error, name),
+                        );
                         this.buffering = true;
                         if ([401, 403].includes(error.status)) this.blocked = true;
                     }

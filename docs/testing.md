@@ -40,3 +40,5 @@ Live additions and planner recovery: run the live-updates, codex, providers, aut
 Compact workspace actions retain native button semantics, readable labels, tooltips and visible keyboard focus. Verify desktop/mouse and mobile/touch layouts, project actions and composer operation.
 
 Durable/local guidance checks cover task-execution restart evidence, selected authoring continuation, native OET routing through WorkspaceTools, honest inspection failure status, immediate action labels, and Leticia's local dialogue/guidance with no API requests. Existing ownership, confirmation, source-isolation, reduced-motion and mobile layout checks remain required.
+
+Family-selection recovery distinguishes rejected arguments from native compiler findings: a corrected selected-family build clears only the earlier selection rejection, while a genuine failed artifact remains unresolved if another artifact succeeds.
