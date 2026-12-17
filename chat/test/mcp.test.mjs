@@ -240,3 +240,25 @@ test("server internal errors remain distinct from invalid arguments and compiler
         return true;
     });
 });
+
+test("a broken response stream reports transport interruption without leaking upstream details", async (t) => {
+    const original = globalThis.fetch;
+    t.after(() => (globalThis.fetch = original));
+    globalThis.fetch = async () =>
+        new Response(
+            new ReadableStream({
+                start(controller) {
+                    controller.error(new TypeError("private upstream token"));
+                },
+            }),
+        );
+    const client = new McpClient({ mcpUrl: "https://modelling.example/mcp" }, new AbortController().signal);
+    await assert.rejects(
+        client.rpc("tools/call", { name: "template_build_oet" }),
+        (error) =>
+            error.code === "MCP_RESPONSE_INTERRUPTED" &&
+            error.stage === "transport" &&
+            error.status === 502 &&
+            !error.message.includes("token"),
+    );
+});

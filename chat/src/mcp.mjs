@@ -152,7 +152,18 @@ export class McpClient {
         let size = 0,
             parts = [];
         while (true) {
-            const { done, value } = await reader.read();
+            let chunk;
+            try {
+                chunk = await reader.read();
+            } catch (error) {
+                if (this.signal?.aborted || error.name === "TimeoutError") throw error;
+                throw modellingError(
+                    "MCP_RESPONSE_INTERRUPTED",
+                    "The modelling connection ended before the complete result arrived. Retain the exact source and inspect service diagnostics; no successful build is confirmed.",
+                    { stage: "transport", status: 502 },
+                );
+            }
+            const { done, value } = chunk;
             if (done) break;
             size += value.length;
             if (size > responseLimit) {

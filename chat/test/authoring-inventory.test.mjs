@@ -842,3 +842,22 @@ test("automatic family alignment cannot rebuild completion, guess names or overr
     });
     assert.equal(inv.status().selected, families[0]);
 });
+
+test("a retained technical report finding permits exact family alignment for a repair", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    inv.call({ action: "select", id: families[1] });
+    inv.observeFailure(
+        "template_build_oet",
+        { name: families[1] },
+        { code: "UPSTREAM_RESPONSE_LIMIT", message: "Retain complete input" },
+    );
+    inv.call({ action: "select", id: families[0] });
+    inv.assertBuild("template_build_oet", { name: families[1] });
+    assert.equal(inv.status().selected, families[1]);
+    assert.equal(
+        inv.get().items.find((i) => i.id === families[1]).technicalIssue.failureCode,
+        "UPSTREAM_RESPONSE_LIMIT",
+    );
+});

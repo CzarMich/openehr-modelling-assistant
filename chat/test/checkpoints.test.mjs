@@ -124,3 +124,10 @@ test("retained generated outputs have a bounded budget distinct from authoring s
     assert.equal(new Checkpoints(c, "alice", "large-model").getDraft(id).content, content);
     assert.equal(journal.draft("x".repeat(8 * 1048576 + 1), "large.opt"), null);
 });
+
+test("session idle expiry defaults to thirty minutes and accepts bounded operator configuration", () => {
+    assert.equal(loadConfig({}).sessionSeconds, 1800);
+    assert.equal(loadConfig({ CHAT_SESSION_IDLE_SECONDS: "2400" }).sessionSeconds, 2400);
+    assert.throws(() => loadConfig({ CHAT_SESSION_IDLE_SECONDS: "0" }), /CHAT_SESSION_IDLE_SECONDS/);
+    assert.throws(() => loadConfig({ CHAT_SESSION_IDLE_SECONDS: "28801" }), /CHAT_SESSION_IDLE_SECONDS/);
+});

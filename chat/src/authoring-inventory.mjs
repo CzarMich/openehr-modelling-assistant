@@ -747,7 +747,13 @@ export class AuthoringInventory {
         if (name === "template_build_oet" && text(args.name || args.title) !== text(item.name)) {
             const matches = plan.items.filter((row) => text(row.name) === text(args.name || args.title));
             const candidate = matches.length === 1 ? matches[0] : null;
-            if (this.intent.bulk && candidate && this.status().runnableOrder.includes(candidate.id)) {
+            if (
+                this.intent.bulk &&
+                candidate &&
+                !this.isComplete(candidate) &&
+                !candidate.block &&
+                !this.status().items.find((row) => row.id === candidate.id)?.reviewDeferred
+            ) {
                 plan.normalizations ||= [];
                 plan.normalizations.push({
                     field: "selected",
