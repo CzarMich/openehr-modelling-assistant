@@ -1658,7 +1658,7 @@ export function createApplication(
                           : reason === "TIME_LIMIT"
                             ? "This response reached its time limit. Continue from saved progress to reuse retained drafts and completed modelling evidence."
                             : reason === "TOOL_LIMIT"
-                              ? "This response reached its tool limit. Continue from saved progress to reuse completed work."
+                              ? "This run reached its limit on tool calls. Your progress is saved. Send ‘Continue’ to resume where it stopped."
                               : reason === "USER_STOP"
                                 ? "Response stopped. Add a message whenever you want to continue."
                                 : "The assistant was interrupted. Continue from saved progress to reuse retained drafts and completed modelling evidence.";

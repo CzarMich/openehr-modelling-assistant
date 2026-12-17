@@ -462,3 +462,30 @@ test("an explicit continuation after process restart keeps the original task and
     assert.match(prepared.at(-1).content, /authoringCheckpoint/);
     assert.equal(next.ledger.get(id).evidence[0].revision, "saved-revision");
 });
+
+test("source-free package verification receipts survive rotation and durable task recovery", (t) => {
+    const { config, store, chat, project } = fixture(t),
+        run = new TaskOrchestrator(config, store, "alice", chat);
+    const messages = [user("Continue verifying the saved model packages")];
+    run.prepare(messages, metadata, {});
+    const args = { repository: "repo", path: "models/templates/oet/example.oet", ref: "a".repeat(40) };
+    const data = {
+        verified: true,
+        exists: true,
+        ref: args.ref,
+        sha256: "b".repeat(64),
+        fileCount: 5,
+        generatedOutputsVerified: true,
+        scope: "Saved byte integrity only",
+        files: [{ path: "source", content: "PRIVATE-CONTENT-CANARY" }],
+    };
+    run.capture("personal_repository_verify", args, { structuredContent: data });
+    run.capture("personal_repository_verify", args, { structuredContent: data });
+    assert.equal(run.task.repositoryVerifications.length, 1);
+    const resumed = run.resume(messages, metadata, { rotation: 1, reason: "context", cursors: [] });
+    assert.match(JSON.stringify(resumed), /repositoryVerifications/);
+    assert.match(resumed.at(-1).content, /"fileCount":5/);
+    assert.doesNotMatch(JSON.stringify(resumed), /PRIVATE-CONTENT-CANARY/);
+    const restored = new TaskLedger(config, "alice", project.id).get(run.task.id);
+    assert.deepEqual(restored.repositoryVerifications, run.task.repositoryVerifications);
+});

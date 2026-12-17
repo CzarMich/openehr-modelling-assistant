@@ -364,3 +364,117 @@ test("large generated blobs remain hash verified and cannot bypass tighter sourc
     state.files["AKI/templates/opt/changed.opt"] = changed;
     await assert.rejects(models.readBlob(repo, gitHash(changed), 8 * 1048576), /hash|changed|integrity|revision/i);
 });
+
+test("package verification returns exact source-free receipts for declared outputs and dependencies", async (t) => {
+    const { models, state, args, manifest } = fixture(t);
+    manifest.generated = [
+        { kind: "opt", path: "templates/opt/aki.opt", sha256: hash("compiled OPT") },
+        { kind: "web_template", path: "data/json/web-templates/aki.webtemplate.json", sha256: hash('{"tree":{}}') },
+    ];
+    state.files["AKI/templates/opt/aki.opt"] = "compiled OPT";
+    state.files["AKI/data/json/web-templates/aki.webtemplate.json"] = '{"tree":{}}';
+    state.files["AKI/data/json/template-packages/aki.oet.json"] = JSON.stringify(manifest);
+    const result = await models.verify({ ...args, expectedSha256: hash("<template/>") });
+    assert.equal(result.verified, true);
+    assert.equal(result.generatedOutputsVerified, true);
+    assert.equal(result.fileCount, 5);
+    assert.equal(result.ref, ref);
+    assert.equal(result.sha256, hash("<template/>"));
+    assert.equal(result.validationPerformed, false);
+    assert.equal(result.clinicalApproval, false);
+    assert.equal(result.files.find((f) => f.kind === "opt").sha256, hash("compiled OPT"));
+    assert.doesNotMatch(JSON.stringify(result), /exact archetype|compiled OPT|private-token|<template/);
+});
+test("verification rejects corrupt exports, unsafe declarations, wrong source hashes and revoked access", async (t) => {
+    for (const mode of ["corrupt", "missing", "path", "expected", "revoked"]) {
+        const { models, state, args, manifest, connections } = fixture(t);
+        manifest.generated = [
+            {
+                kind: "opt",
+                path: mode === "path" ? "../patient.json" : "templates/opt/aki.opt",
+                sha256: hash("expected"),
+            },
+        ];
+        state.files["AKI/data/json/template-packages/aki.oet.json"] = JSON.stringify(manifest);
+        if (mode !== "missing") state.files["AKI/templates/opt/aki.opt"] = mode === "corrupt" ? "changed" : "expected";
+        if (mode === "revoked") connections.request = async () => ({ status: 403, text: "{}" });
+        await assert.rejects(
+            models.verify({ ...args, ...(mode === "expected" ? { expectedSha256: "f".repeat(64) } : {}) }),
+        );
+    }
+});
+test("readback metadata precedes large content and repeated immutable reads offer bounded metadata", async (t) => {
+    const { models, state, args, connections } = fixture(t);
+    state.files[path] = "x".repeat(1048576);
+    const first = await models.get(args);
+    assert.match(JSON.stringify(first).slice(0, 1200), new RegExp(first.sha256));
+    const workspace = new WorkspaceTools(
+        { tools: async () => [] },
+        connections,
+        null,
+        "alice",
+        { id: "readback" },
+        AbortSignal.timeout(10000),
+        false,
+    );
+    const tools = await workspace.tools();
+    assert(tools.some((t) => t.name === "personal_repository_verify"));
+    assert.equal((await workspace.call("personal_repository_get", args)).structuredContent.content.length, 1048576);
+    const again = (await workspace.call("personal_repository_get", args)).structuredContent;
+    assert.equal(again.content, undefined);
+    assert.equal(again.sha256, first.sha256);
+    assert.equal(again.contentOmitted, true);
+    assert.equal(
+        (await workspace.call("personal_repository_get", { ...args, includeContent: true })).structuredContent.content
+            .length,
+        1048576,
+    );
+    await assert.rejects(
+        workspace.call("personal_repository_get", { ...args, includeContent: "false" }),
+        /true or false/,
+    );
+    connections.request = async () => ({ status: 403, text: "{}" });
+    await assert.rejects(workspace.call("personal_repository_get", args));
+});
+
+test("compiled package verification checks its declared OPT hash and reuses receipts only after access recheck", async (t) => {
+    const { state, args, manifest, connections } = fixture(t);
+    manifest.schema = "openehr-template-package/2";
+    manifest.archetypes[0].git_blob = {
+        sha1: gitHash("exact archetype"),
+        sha256: createHash("sha256").update("blob 15\0exact archetype").digest("hex"),
+    };
+    manifest.generated = [{ kind: "opt", path: "templates/opt/aki.opt", sha256: hash("compiled") }];
+    manifest.compilation = { outputSha256: hash("compiled") };
+    state.files["AKI/templates/opt/aki.opt"] = "compiled";
+    state.files["AKI/data/json/template-packages/aki.oet.json"] = JSON.stringify(manifest);
+    const workspace = new WorkspaceTools(
+        { tools: async () => [] },
+        connections,
+        null,
+        "alice",
+        { id: "verify" },
+        AbortSignal.timeout(10000),
+        false,
+    );
+    await workspace.tools();
+    const request = { ...args, expectedSha256: hash("<template/>") };
+    const first = (await workspace.call("personal_repository_verify", request)).structuredContent;
+    assert.equal(first.verified, true);
+    assert.equal(first.generatedOutputsVerified, true);
+    assert.match(JSON.stringify(first).slice(0, 1000), /"fileCount":4/);
+    const second = (await workspace.call("personal_repository_verify", request)).structuredContent;
+    assert.equal(second.reused, true);
+    assert.equal(second.sha256, first.sha256);
+    connections.request = async () => ({ status: 403, text: "{}" });
+    await assert.rejects(workspace.call("personal_repository_verify", request));
+});
+
+test("legacy manifests keep missing output declarations explicit", async (t) => {
+    const { models, args } = fixture(t);
+    const result = await models.verify(args);
+    assert.equal(result.verified, true);
+    assert.equal(result.generatedOutputsVerified, false);
+    assert.equal(result.validationPerformed, false);
+    assert.match(result.limitation, /does not declare/);
+});

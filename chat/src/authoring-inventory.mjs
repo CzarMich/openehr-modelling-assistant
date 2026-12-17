@@ -340,7 +340,7 @@ export class AuthoringInventory {
                 "Qualify this exact artifact against the configured terminology server; keep unresolved findings explicit.",
             save: "Propose the retained validated draft at its declared path through the normal exact-change confirmation.",
             readback:
-                "Read the saved artifact at the returned revision and compare its exact hash; do not repeat the write.",
+                "Call personal_repository_verify using verificationRequest to check the saved package at its exact commit and expected SHA-256. Retain the bounded receipt; do not repeat the write or read each file into model context.",
             blocked:
                 "Explain the access/capability problem and its resolution options. Do not bypass permissions or confirmation.",
             "save-review":
@@ -369,6 +369,18 @@ export class AuthoringInventory {
                           .filter((r) => !item.coverage?.[r.id]?.length)
                           .map((r) => ({ id: r.id, locator: r.locator })),
                       saved: item.saved,
+                      verificationRequest:
+                          item.stage === "readback" && item.saved
+                              ? {
+                                    tool: "personal_repository_verify",
+                                    arguments: {
+                                        repository: item.saved.repository,
+                                        path: item.saved.path,
+                                        ref: item.saved.revision,
+                                        expectedSha256: item.saved.sha256,
+                                    },
+                                }
+                              : null,
                       readback: item.readback,
                       block: item.block,
                       pendingSave: item.pendingSave,
@@ -945,7 +957,11 @@ export class AuthoringInventory {
             delete item.readback;
             changed = true;
         }
-        if (name === "personal_repository_get" && artifact.exists !== false) {
+        if (
+            ["personal_repository_get", "personal_repository_verify"].includes(name) &&
+            artifact.exists !== false &&
+            (name !== "personal_repository_verify" || artifact.verified === true)
+        ) {
             for (const row of plan.items)
                 if (
                     row.saved &&

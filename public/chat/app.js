@@ -94,6 +94,7 @@ const toolLabels = {
     personal_ckm_search: "Search personal CKM",
     personal_ckm_get: "Retrieve personal CKM model",
     personal_repository_get: "Read personal repository",
+    personal_repository_verify: "Verify repository package",
     personal_repository_list: "Browse personal repository",
     personal_repository_save: "Save to personal repository",
     model_traceability_save: "Save requirements traceability",

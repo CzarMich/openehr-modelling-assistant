@@ -886,7 +886,7 @@ test("modelling can exceed sixteen tools but the bounded limit remains explicit"
         method: "POST",
         data: { content: "Start" },
     });
-    assert.match(await response.text(), /tool limit/);
+    assert.match(await response.text(), /This run reached its limit on tool calls\. Your progress is saved/);
     assert.equal(f.calls.length, 128);
 });
 

@@ -320,7 +320,9 @@ export class BuildRecovery {
                         this.pendingReviews.delete(String(args.repository || "") + ":" + args.path);
                         this.failures.delete("authoring-save");
                     }
-                    if (["personal_repository_get", "model_artifact_get"].includes(name)) {
+                    if (
+                        ["personal_repository_get", "personal_repository_verify", "model_artifact_get"].includes(name)
+                    ) {
                         for (const [destination, saved] of this.savedFiles)
                             if (
                                 args.path === saved.path &&
