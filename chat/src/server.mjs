@@ -1348,13 +1348,14 @@ export function createApplication(
             const emit = (event) => {
                 if (event.type === "approval" || event.type === "choice") turn.pending = event;
                 if (event.type !== "delta") checkpoint();
-                if (!res.destroyed) res.write("data: " + JSON.stringify(event) + "\n\n");
+                if (!res.destroyed && !res.writableEnded) res.write("data: " + JSON.stringify(event) + "\n\n");
             };
             const heartbeat = setInterval(() => {
                 if (!res.destroyed) res.write(": keepalive\n\n");
             }, 15000);
             heartbeat.unref();
             let mcp, execution;
+            let drainTools = async () => {};
             turn.emit = emit;
             turn.checkpoint = checkpoint;
             turn.updates.onDelivery = (ids, mode) => {
@@ -1614,8 +1615,9 @@ export function createApplication(
                         }
                     }),
                 };
+                drainTools = providerOptions.callTool.drain;
                 const result = await provider.run(providerOptions);
-                await providerOptions.callTool.drain();
+                await drainTools();
                 controller.signal.throwIfAborted();
                 if (!content) content = result || "No response was returned. Please try again.";
                 execution.finish("completed", input);
@@ -1664,12 +1666,14 @@ export function createApplication(
                 clearTimeout(timeout);
                 clearInterval(heartbeat);
                 clearInterval(snapshot);
-                await mcp?.close?.();
-                active.delete(key);
-                if (turn.approval && !controller.signal.aborted) controller.abort("REVIEW_INTERRUPTED");
+                if (!controller.signal.aborted)
+                    controller.abort(turn.approval ? "REVIEW_INTERRUPTED" : "TURN_FINISHED");
                 turn.approval?.resolve(false);
                 turn.choice?.cancel();
-                if (!res.destroyed) res.end();
+                await drainTools();
+                await mcp?.close?.();
+                active.delete(key);
+                if (!res.destroyed && !res.writableEnded) res.end();
             }
         } catch (error) {
             if (res.headersSent) {
