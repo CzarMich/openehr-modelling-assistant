@@ -1,3 +1,4 @@
+import { authoringIntent } from "../src/authoring-inventory.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BuildRecovery, toolFailure, modellingError } from "../src/tool-failures.mjs";
@@ -391,4 +392,29 @@ test("oversized reports retain technical recovery choices rather than a compiler
     assert.match(answer, /Preserve the complete model/);
     assert.match(answer, /Review the resource budget/);
     assert.doesNotMatch(answer, /did not pass native compilation/);
+});
+
+test("recovery follows authenticated request updates rather than stale inspection intent", async () => {
+    let intent = authoringIntent([{ role: "user", content: "Inspect this model" }]);
+    const opts = options(async (name) => ({
+        structuredContent:
+            name === "personal_repository_save"
+                ? { saved: true, sha256: "hash", commit: "rev" }
+                : { native_compile_check: { valid: true } },
+    }));
+    opts.messages = [{ role: "user", content: "Inspect this model" }];
+    opts.currentAuthoringIntent = () => intent;
+    const recovery = new BuildRecovery(opts),
+        wrapped = recovery.wrap();
+    assert.equal(recovery.intent.author, false);
+    intent = authoringIntent([{ role: "user", content: "PLease upload all the created templates now." }]);
+    await wrapped.callTool("template_build_oet", { name: "Retained" });
+    assert.equal(recovery.intent.author, true);
+    assert.equal(recovery.saveRequested, true);
+    await wrapped.callTool("personal_repository_save", { repository: "repo", path: "Retained.oet" });
+    assert.equal(recovery.saved.sha256, "hash");
+    intent = authoringIntent([{ role: "user", content: "Only inspect now" }]);
+    await wrapped.callTool("personal_repository_get", { repository: "repo", path: "Retained.oet" });
+    assert.equal(recovery.blocked, true);
+    assert.equal(recovery.saveRequested, false);
 });

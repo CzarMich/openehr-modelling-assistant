@@ -717,3 +717,93 @@ test("recovery choices retain authoring context without authorising a write", ()
     }
     assert.equal(authoringIntent([...messages, { role: "user", content: "Why did this save expire?" }]).author, false);
 });
+
+test("actual delivery wording activates progress tracking rather than inspection", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    for (const text of [
+        "PLease upload all the created templates now.",
+        "Please save all existing drafts",
+        "Can you upload the created templates?",
+        "Push the templates to my repository",
+        "Please now publish the created templates",
+    ]) {
+        inv.begin([...messages, { role: "user", content: text }]);
+        assert.equal(inv.intent.author, true, text);
+        assert.equal(inv.intent.deliver, true, text);
+        inv.call({ action: "select", id: families[0] });
+        assert.throws(
+            () =>
+                inv.assertSave({
+                    repository: "repo",
+                    path: "bank/templates/oet/" + families[0] + ".oet",
+                    content: "unvalidated",
+                }),
+            /must pass validation/,
+            "delivery wording must not bypass validation",
+        );
+    }
+    finish(inv, families[0]);
+    assert.equal(inv.status().completed, 1, "save and exact readback remain recorded for upload requests");
+    const reopened = f.open();
+    assert.equal(reopened.status().completed, 1);
+});
+test("inspection and negated delivery do not become authoring because a plan exists", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    for (const text of [
+        "Why did the upload fail?",
+        "Where should I save the templates?",
+        "Only inspect the existing models",
+        "Inspect the saved templates",
+        "Do not create or upload; just inspect",
+        "Do not upload anything",
+    ]) {
+        inv.begin([...messages, { role: "user", content: text }]);
+        assert.equal(inv.intent.author, false, text);
+        assert.equal(inv.intent.deliver, false, text);
+        assert.equal(inv.call({ action: "status" }).defined, true);
+        assert.throws(() => inv.call({ action: "select", id: families[0] }), { code: "AUTHORING_NOT_REQUESTED" });
+    }
+});
+test("quoted inspection diagnostics do not override an explicit authoring continuation", () => {
+    const intent = authoringIntent([
+        ...messages,
+        {
+            role: "user",
+            content: "Fix this warning: This request is inspection only. Continue authoring where it stopped.",
+        },
+    ]);
+    assert.equal(intent.author, true);
+    assert.equal(intent.inspectionOnly, false);
+});
+test("live continuation refreshes intent while a status question preserves active progress", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    inv.begin([...messages, { role: "user", content: "Inspect the current models" }]);
+    assert.equal(inv.intent.author, false);
+    const active = [
+        ...messages,
+        { role: "user", content: "Inspect the current models" },
+        { role: "user", content: "Continue authoring where it stopped and upload the remaining templates" },
+    ];
+    inv.updateIntent(active);
+    assert.equal(inv.intent.author, true);
+    assert.equal(inv.intent.deliver, true);
+    inv.call({ action: "select", id: families[1] });
+    inv.updateIntent([...active, { role: "user", content: "How far are you?" }]);
+    assert.equal(inv.intent.author, true);
+    assert.equal(inv.status().selected, families[1]);
+    inv.updateIntent([...active, { role: "user", content: "Do not save" }]);
+    assert.equal(inv.intent.author, true);
+    assert.equal(inv.intent.deliver, false);
+    assert.equal(inv.deliveryRequired, false);
+    inv.updateIntent([...active, { role: "user", content: "Only inspect now" }]);
+    assert.equal(inv.intent.author, false);
+    inv.updateIntent(active);
+    inv.updateIntent([...active, { role: "user", content: "Stop for now" }]);
+    assert.equal(inv.intent.author, false);
+});
