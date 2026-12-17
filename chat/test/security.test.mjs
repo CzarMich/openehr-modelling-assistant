@@ -1063,11 +1063,15 @@ test("early provider completion keeps the exact save review active until it sett
 });
 
 test("provider interruption closes a pending review without claiming a user cancellation or attempting a write", async (t) => {
-    const f = await fixture(t, { provider: { run: async ({ callTool }) => {
-        void callTool("model_artifact_save", { content: "retained draft" }).catch(() => {});
-        await new Promise(setImmediate);
-        throw new Error("Provider ended");
-    }}});
+    const f = await fixture(t, {
+        provider: {
+            run: async ({ callTool }) => {
+                void callTool("model_artifact_save", { content: "retained draft" }).catch(() => {});
+                await new Promise(setImmediate);
+                throw new Error("Provider ended");
+            },
+        },
+    });
     const created = await (await f.request("/chat/api/conversations", { method: "POST" })).json();
     const base = "/chat/api/conversations/" + created.id;
     await (await f.request(base + "/messages", { method: "POST", data: { content: "Save draft" } })).text();
