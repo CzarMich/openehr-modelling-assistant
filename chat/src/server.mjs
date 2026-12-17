@@ -1573,7 +1573,7 @@ export function createApplication(
                                 BUILD_TOOLS.has(name) || nativeCheck ? resultFailure(name, result) : null;
                             const buildFailure =
                                 returnedToolFailure(result, name) ||
-                                (reportedFailure && nativeCheck
+                                (reportedFailure && nativeCheck && reportedFailure.code !== "ENGINE_REPORT_TOO_LARGE"
                                     ? {
                                           ...reportedFailure,
                                           code: "MODEL_VALIDATION_FAILED",

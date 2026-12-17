@@ -954,7 +954,7 @@ test("realm migration expires an old issuer session without deleting its private
 });
 
 test("native inspection failures have visible reasons and invalid reports never become green success", async (t) => {
-    for (const nativeError of [false, true]) {
+    for (const nativeError of [false, true, "report"]) {
         const f = await fixture(t, {
             mcp: {
                 tools: async () => [
@@ -967,29 +967,42 @@ test("native inspection failures have visible reasons and invalid reports never 
                     },
                 ],
                 call: async () =>
-                    nativeError
+                    nativeError === "report"
                         ? {
-                              isError: true,
-                              structuredContent: {
-                                  success: false,
-                                  error: { code: "SYNTHETIC_PARSE_ERROR", message: "private-engine-canary" },
-                              },
-                          }
-                        : {
                               structuredContent: {
                                   success: true,
                                   result: {
-                                      valid: false,
-                                      findings: [
-                                          {
-                                              severity: "error",
-                                              code: "INVALID_SOURCE",
-                                              message: "Synthetic invalid model",
-                                          },
-                                      ],
+                                      native_compile_check: {
+                                          valid: false,
+                                          status: "RESULT_UNAVAILABLE",
+                                          code: "ENGINE_REPORT_TOO_LARGE",
+                                      },
                                   },
                               },
-                          },
+                          }
+                        : nativeError
+                          ? {
+                                isError: true,
+                                structuredContent: {
+                                    success: false,
+                                    error: { code: "SYNTHETIC_PARSE_ERROR", message: "private-engine-canary" },
+                                },
+                            }
+                          : {
+                                structuredContent: {
+                                    success: true,
+                                    result: {
+                                        valid: false,
+                                        findings: [
+                                            {
+                                                severity: "error",
+                                                code: "INVALID_SOURCE",
+                                                message: "Synthetic invalid model",
+                                            },
+                                        ],
+                                    },
+                                },
+                            },
             },
             provider: {
                 run: async ({ callTool }) => {
@@ -1010,7 +1023,14 @@ test("native inspection failures have visible reasons and invalid reports never 
             .map((l) => JSON.parse(l.slice(6)))
             .filter((e) => e.type === "tool" && e.name === "model_inspect");
         assert.equal(traces.at(-1).status, "failed");
-        assert.equal(traces.at(-1).failure.code, nativeError ? "SYNTHETIC_PARSE_ERROR" : "MODEL_VALIDATION_FAILED");
+        assert.equal(
+            traces.at(-1).failure.code,
+            nativeError === "report"
+                ? "ENGINE_REPORT_TOO_LARGE"
+                : nativeError
+                  ? "SYNTHETIC_PARSE_ERROR"
+                  : "MODEL_VALIDATION_FAILED",
+        );
         assert.ok(traces.at(-1).failure.message.length > 20);
         assert.ok(!text.includes("private-engine-canary"));
     }
