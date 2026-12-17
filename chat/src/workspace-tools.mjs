@@ -248,9 +248,9 @@ export class WorkspaceTools {
             ),
             tool(
                 "personal_repository_verify",
-                "Verify a saved artifact at an immutable Git commit and return a bounded SHA-256 receipt, without source bytes. For openEHR template packages verify the manifest, pinned archetypes and declared OPT/web-template files together. Use after saves instead of repeatedly reading every file. This is byte integrity, not new compilation, design compliance or clinical approval.",
+                "Verify a saved artifact at an immutable Git commit and return a bounded SHA-256 receipt, without source bytes. For openEHR template packages verify the manifest, pinned archetypes and declared OPT/web-template files together. Use a saved commit after writes; omit ref to pin the current branch for verified existing-package reuse. Use instead of repeatedly reading every file. This is byte integrity, not new compilation, design compliance or clinical approval.",
                 { repository: string, path: string, ref: string, expectedSha256: string },
-                ["repository", "path", "ref"],
+                ["repository", "path"],
             ),
             tool(
                 "personal_repository_history",
@@ -754,7 +754,7 @@ export class WorkspaceTools {
                 args.expectedSha256,
             ]);
             const previous = this.repositoryVerifications.get(key);
-            if (previous) {
+            if (previous && args.ref) {
                 await reader.source(args);
                 result = {
                     ...previous,
@@ -764,7 +764,7 @@ export class WorkspaceTools {
                 };
             } else {
                 result = await reader.verify(args);
-                if (result.verified && this.repositoryVerifications.size < 32)
+                if (result.verified && args.ref && this.repositoryVerifications.size < 32)
                     this.repositoryVerifications.set(key, result);
             }
         } else if (name === "personal_repository_history")

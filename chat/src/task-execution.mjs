@@ -430,6 +430,9 @@ export class TaskOrchestrator {
             const receipt = safeMetadata({
                 repository: args.repository,
                 ...(data.repositoryIdentity ? { repositoryIdentity: data.repositoryIdentity } : {}),
+                ...(data.branchHead
+                    ? { branchHead: data.branchHead, currentBranchVerified: data.currentBranchVerified === true }
+                    : {}),
                 path: args.path,
                 ref: data.ref,
                 sha256: data.sha256,

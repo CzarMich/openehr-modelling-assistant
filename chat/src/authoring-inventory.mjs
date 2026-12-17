@@ -369,6 +369,31 @@ export class AuthoringInventory {
                           .filter((r) => !item.coverage?.[r.id]?.length)
                           .map((r) => ({ id: r.id, locator: r.locator })),
                       saved: item.saved,
+                      compileForExistingReuse:
+                          item.stage === "save" &&
+                          item.draft &&
+                          item.standard !== "FHIR" &&
+                          !item.validation?.outputSha256
+                              ? {
+                                    tool: "template_compile",
+                                    arguments: { draftId: item.draft.id },
+                                    reason: "Retain the current source's compiled OPT hash once before reusing a matching existing package.",
+                                }
+                              : null,
+                      existingArtifactCheck:
+                          item.stage === "save" && item.draft
+                              ? {
+                                    tool: "personal_repository_get",
+                                    arguments: {
+                                        repository: status.repository,
+                                        path: item.path,
+                                        includeContent: false,
+                                    },
+                                    expectedSha256: item.draft.sha256,
+                                    nextAction:
+                                        "If the current bytes match, retain their current compiled OPT hash if needed, then call personal_repository_verify without ref and with expectedSha256. A matching verified package needs no new write. Otherwise use the normal exact-change save review.",
+                                }
+                              : null,
                       verificationRequest:
                           item.stage === "readback" && item.saved
                               ? {
@@ -924,7 +949,13 @@ export class AuthoringInventory {
                     sourceHash === item.draft.sha256)) &&
             typeof report.valid === "boolean"
         ) {
+            const compiledHash = report.output?.content
+                ? hash(report.output.content)
+                : item.validation?.sha256 === item.draft.sha256
+                  ? item.validation.outputSha256
+                  : undefined;
             item.validation = {
+                ...(compiledHash ? { outputSha256: compiledHash } : {}),
                 sha256: item.draft.sha256,
                 valid: report.valid,
                 scope: report.profile || report.scope || null,
@@ -958,6 +989,52 @@ export class AuthoringInventory {
             changed = true;
         }
         if (
+            name === "personal_repository_verify" &&
+            data.verified === true &&
+            data.currentBranchVerified === true &&
+            args.repository === plan.repository &&
+            this.conversation.repository === plan.repository &&
+            (this.conversation.folder || "") === plan.folder &&
+            data.repository === plan.repository &&
+            data.path === args.path &&
+            /^[a-f0-9]{40,64}$/.test(data.ref || "")
+        ) {
+            for (const row of plan.items)
+                if (
+                    !row.saved &&
+                    (!row.pendingSave || row.pendingSave.code === "APPROVAL_EXPIRED") &&
+                    row.path === args.path &&
+                    row.draft?.sha256 === data.sha256 &&
+                    row.validation?.valid === true &&
+                    row.validation.sha256 === row.draft.sha256 &&
+                    row.requirements.every((r) => row.coverage?.[r.id]?.length) &&
+                    (row.standard === "FHIR" ||
+                        (data.manifest &&
+                            data.generatedOutputsVerified === true &&
+                            row.validation.outputSha256 &&
+                            data.files?.some(
+                                (file) => file.kind === "opt" && file.sha256 === row.validation.outputSha256,
+                            )))
+                ) {
+                    row.saved = {
+                        repository: plan.repository,
+                        path: row.path,
+                        sha256: data.sha256,
+                        revision: data.ref,
+                        origin: "verified_existing_package",
+                        writePerformed: false,
+                    };
+                    row.readback = {
+                        sha256: data.sha256,
+                        revision: data.ref,
+                        packageVerified: true,
+                        fileCount: data.fileCount,
+                    };
+                    delete row.pendingSave;
+                    changed = true;
+                }
+        }
+        if (
             ["personal_repository_get", "personal_repository_verify"].includes(name) &&
             artifact.exists !== false &&
             (name !== "personal_repository_verify" || artifact.verified === true)
@@ -970,7 +1047,14 @@ export class AuthoringInventory {
                     artifact.sha256 === row.saved.sha256 &&
                     artifact.ref === row.saved.revision
                 ) {
-                    row.readback = { sha256: artifact.sha256, revision: artifact.ref };
+                    row.readback = {
+                        ...row.readback,
+                        sha256: artifact.sha256,
+                        revision: artifact.ref,
+                        ...(name === "personal_repository_verify"
+                            ? { packageVerified: true, fileCount: artifact.fileCount }
+                            : {}),
+                    };
                     changed = true;
                 }
         }
