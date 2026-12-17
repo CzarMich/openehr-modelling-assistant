@@ -24,6 +24,8 @@ jobs:
         run: |
           dotnet restore dotnet/Modeller.Mcp --locked-mode -p:NuGetAudit=false
           dotnet build dotnet/Modeller.Mcp -c Release --no-restore
+      - name: Verify diagnostic privacy and non-blocking output
+        run: python3 scripts/test-runtime-diagnostics.py
       - name: Verify requirements and basic MCP migration
         run: |
           python3 scripts/spec-check.py

@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Keep draft status separate from model identity and prevent diagnostic output from stalling modelling.
+
 - Preserve model-build recovery across transport interruptions and keep active browser sessions renewed.
 
 - Align bulk model builds with retained inventory and provision memory for complete model reports.

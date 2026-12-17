@@ -745,6 +745,27 @@ export class AuthoringInventory {
         const item = this.selected(plan);
         if (!item) throw problem("Select the next incomplete workspace_authoring_plan item before building.");
         if (name === "template_build_oet" && text(args.name || args.title) !== text(item.name)) {
+            const requested = text(args.name || args.title);
+            const withoutStatus = requested
+                .replace(/\s*[—–-]\s*(?:(?:incomplete|unapproved|unvalidated)\s+)?(?:private\s+)?draft$/i, "")
+                .trim();
+            if (
+                typeof args.name === "string" &&
+                !this.isComplete(item) &&
+                withoutStatus !== requested &&
+                withoutStatus === text(item.name)
+            ) {
+                plan.normalizations ||= [];
+                plan.normalizations.push({
+                    field: "name",
+                    from: requested,
+                    to: item.name,
+                    reason: "A technical draft-status annotation is separate from the registered model identity.",
+                });
+                args.name = item.name;
+                this.put(plan);
+                return;
+            }
             const matches = plan.items.filter((row) => text(row.name) === text(args.name || args.title));
             const candidate = matches.length === 1 ? matches[0] : null;
             if (

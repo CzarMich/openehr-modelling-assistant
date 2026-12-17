@@ -883,3 +883,28 @@ test("automatic repair alignment preserves artifact and workspace access restric
         inv.put(reset);
     }
 });
+
+test("technical draft-status labels preserve the selected identity and unresolved source findings", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    inv.call({ action: "select", id: families[0] });
+    const plan = inv.get();
+    plan.items[0].block = { code: "SOURCE_INCOMPLETE", scope: "artifact", reason: "Edition is unresolved" };
+    inv.put(plan);
+    const before = structuredClone(inv.get().items);
+    for (const label of ["draft", "private draft", "incomplete private draft", "unapproved draft"]) {
+        const args = { name: families[0] + " — " + label, entries: ["exact-source"] };
+        inv.assertBuild("template_build_oet", args);
+        assert.equal(args.name, families[0]);
+        assert.deepEqual(args.entries, ["exact-source"]);
+        assert.deepEqual(inv.get().items, before);
+        assert.equal(inv.get().normalizations.at(-1).field, "name");
+    }
+    assert.throws(() => inv.assertBuild("template_build_oet", { name: families[0] + " — adult assessment" }), {
+        code: "AUTHORING_FAMILY_MISMATCH",
+    });
+    assert.throws(() => inv.assertBuild("template_build_oet", { name: families[1] + " — private draft" }), {
+        code: "AUTHORING_FAMILY_MISMATCH",
+    });
+});
