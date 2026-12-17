@@ -2218,6 +2218,9 @@ test("Leticia explains current warnings and guides locally without sending model
         message.append(tool);
         document.getElementById("thread").append(message);
     });
+    await panel.getByLabel("Leticia settings", { exact: true }).click();
+    await panel.getByLabel("Reduce Leticia’s motion", { exact: true }).check();
+    await panel.getByLabel("Leticia settings", { exact: true }).click();
     const requests = [];
     page.on("request", (r) => {
         if (r.method() !== "GET") requests.push(r.url());
@@ -2230,6 +2233,7 @@ test("Leticia explains current warnings and guides locally without sending model
     await panel.getByRole("button", { name: "Guide me", exact: true }).click();
     await expect(page.locator("#message")).toHaveClass(/leticia-highlight/);
     expect(requests).toEqual([]);
+    await expect(page.locator("#michael-companion")).not.toHaveClass(/leticia-responding/);
     await page.setViewportSize({ width: 390, height: 844 });
     const box = await panel.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0);

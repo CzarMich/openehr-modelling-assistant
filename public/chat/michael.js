@@ -209,7 +209,7 @@ function show() {
     clearTimeout(idleTimer);
     if (motion()) idle();
     else {
-        root.classList.remove("michael-curious", "michael-blink", "michael-looking");
+        root.classList.remove("michael-curious", "michael-blink", "michael-looking", "leticia-responding");
         root.style.setProperty("--michael-gaze-x", "0px");
         root.style.setProperty("--michael-gaze-y", "0px");
     }
@@ -269,8 +269,10 @@ function sayLocal(question, answer) {
     while (log.children.length > 8) log.firstElementChild.remove();
     log.scrollTop = log.scrollHeight;
     placement.positionPanel();
-    root.classList.add("leticia-responding");
-    setTimeout(() => root.classList.remove("leticia-responding"), 700);
+    if (motion()) {
+        root.classList.add("leticia-responding");
+        setTimeout(() => root.classList.remove("leticia-responding"), 700);
+    }
 }
 function highlight(target) {
     if (!target) return false;
@@ -410,7 +412,7 @@ for (const checkbox of document.querySelectorAll("[data-michael-still]")) {
     checkbox.addEventListener("change", () => {
         remember(stillKey, checkbox.checked);
         stopArrival();
-        root.classList.remove("michael-curious", "michael-blink", "michael-looking");
+        root.classList.remove("michael-curious", "michael-blink", "michael-looking", "leticia-responding");
         root.style.setProperty("--michael-gaze-x", "0px");
         root.style.setProperty("--michael-gaze-y", "0px");
         if (!root.hidden) show();
