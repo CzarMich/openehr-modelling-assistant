@@ -4,7 +4,7 @@ import argparse,hashlib,json,os,select,subprocess,tempfile,time,uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 def main():
- p=argparse.ArgumentParser();p.add_argument('--dll',default=str(ROOT/'dotnet/Modeller.Mcp/bin/Release/net10.0/Modeller.Mcp.dll'));p.add_argument('--sdk-image');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--dll',default=str(ROOT/'dotnet/Modeller.Mcp/bin/Release/net10.0/Modeller.Mcp.dll'));p.add_argument('--sdk-image');p.add_argument('--engine-image');a=p.parse_args()
  with tempfile.TemporaryDirectory(prefix='oet-contracts-') as tmp:
   env={**os.environ,'MODELLER_APPLICATION_ENABLED':'true','MODELLER_RESOURCE_ROOT':str(ROOT/'resources'),'MODEL_REPOSITORY_PATH':tmp,'MODEL_REPOSITORY_WRITE_ENABLED':'false','AUTH_MODE':'none','APP_ENV':'testing','GOVERNANCE_ENABLED':'false','CDR_ENABLED':'false','OPENEHR_ENGINE_URL':''}
   name='oet-contract-'+uuid.uuid4().hex[:12];command=['dotnet',str(Path(a.dll).resolve()),'--transport=stdio']
@@ -42,6 +42,31 @@ def main():
     assert report['valid'] is False and report['structurally_valid'] is False
     assert any(f['code']=='OET_SCHEMA_INVALID' and f['location'].endswith('/description/details') for f in report['findings']),report
     assert 'oet_xml_schema' in report['executed_checks'];checks+=1
+   local=tool('archetype_draft', {
+    'name':'Original local assessment fixture','conceptId':'original_local_fixture','rmType':'EVALUATION',
+    'purpose':'Original synthetic assessment proposal; not a standard instrument.',
+    'definition':'EVALUATION[at0000] matches { data matches { ITEM_TREE[at0001] matches { items cardinality matches {0..*; unordered} matches { ELEMENT[at0002] occurrences matches {0..1} matches { value matches { DV_TEXT matches {*} } } } } } }',
+    'terms':[{'code':'at0001','text':'Assessment details','description':'Original proposed details.'},{'code':'at0002','text':'Finding','description':'Original qualitative finding.'}],
+    'reuseEvidence':'Synthetic CKM miss; original concept required.',
+    'assumptions':['First local draft edition; qualitative field proposed.'],
+    'openFindings':['External instrument edition, scoring and equivalence unverified.'],
+    'sources':[{'reference':'Synthetic clinical need','status':'clinical-need'}]
+   })
+   assert local['identifier']=='openEHR-EHR-EVALUATION.original_local_fixture.v0'
+   assert local['sha256']==hashlib.sha256(local['content'].encode()).hexdigest()
+   assert local['clinical_approval'] is False and local['repository_write_performed'] is False
+   assert local['validation']['status']=='NOT_EXECUTED' and local['valid'] is False
+   assert local['provenance']['standardInstrumentEquivalence']=='NOT_ESTABLISHED'
+   assert 'modivara_original_draft' in local['content'] and 'External instrument edition' in local['content']
+   checks+=1
+   revision=tool('model_draft_revise',{'content':local['content'].replace('Original qualitative finding.','Original qualitative finding revised.'),'previousContent':local['content'],'reason':'Synthetic one-field change'})
+   assert revision['uid']!=local['uid'] and revision['logicalId']==local['identifier']
+   assert revision['previousSha256']==local['sha256']
+   assert tool('model_draft_revise',{'action':'check','content':revision['content']})['identityChecked'] is True
+   reused=rpc('tools/call',{'name':'model_draft_revise','arguments':{'action':'check','content':local['content'].replace('Original qualitative finding.','Changed under an old UUID.'),'previousContent':local['content']}})
+   assert reused.get('isError') or reused.get('structuredContent',{}).get('success') is False
+   assert 'DRAFT_UUID_REUSED' in json.dumps(reused)
+   checks+=3
    sources=[{'identifier':'openEHR-EHR-COMPOSITION.engine_fixture.v1','content':(ROOT/'engine/src/test/resources/legacy/composition.adl').read_text()},{'identifier':'openEHR-EHR-EVALUATION.engine_fixture.v1','content':(ROOT/'engine/src/test/resources/legacy/evaluation.adl').read_text()}]
    for args in [
     {'entries':[sources[1]['identifier']]},
@@ -62,6 +87,27 @@ def main():
     broken=draft['content'].replace('<misuse />','').replace('<misuse></misuse>','')
     assert tool('model_validate',{'format':'oet','content':broken})['valid'] is False
     checks+=1
+   if a.engine_image:
+    def native(operation, content, dependencies=[], expected_error=None):
+     command=['docker','run','--rm','-i','--network','none','--read-only','--cap-drop','ALL','--memory','512m','--tmpfs','/tmp:rw,noexec,nosuid,size=64m','--entrypoint','java',a.engine_image,'-Xmx128m','-cp','/app/engine.jar:/app/lib/*','org.openehr.modelling.engine.Worker']
+     value=json.loads(subprocess.check_output(command,input=json.dumps({'operation':operation,'content':content,'dependencies':dependencies}),text=True,timeout=60))
+     if expected_error:
+      assert value.get('ok') is False and value.get('error',{}).get('code')==expected_error,value
+      return value
+     assert value['ok'],value
+     return value['data']
+    inspected=native('inspect/archetype',local['content'])
+    assert inspected['valid'] is True,inspected.get('findings')
+    assert inspected['content_sha256']==local['sha256']
+    compiled=tool('template_build_oet',{'name':'Original local template fixture','composition':sources[0]['identifier'],'archetypes':[sources[0],{'identifier':local['identifier'],'content':local['content']}],'entries':[local['identifier']]})
+    report=native('compile/template',compiled['content'],compiled['dependencies'])
+    assert report['valid'] is True,report.get('findings')
+    assert any(p.get('rm_type')=='ELEMENT' and 'at0002' in p['path'] for p in report['inspection']['paths'])
+    assert report['output']['sha256']==hashlib.sha256(report['output']['content'].encode()).hexdigest()
+    assert report['clinical_approval'] is False
+    invalid=native('inspect/archetype',local['content'].replace('EVALUATION[at0000] matches { data matches','EVALUATION[at0000] matches { non_rm_attribute matches'), expected_error='ENGINE_RM_ATTRIBUTE_INVALID')
+    assert invalid['ok'] is False
+    checks+=3
    print(json.dumps({'suite':'oet-schema-contracts','status':'PASS','checks':checks,'archetypeDesignerImport':'NOT_EXECUTED','clinicalApproval':False}))
   finally:
    process.terminate()

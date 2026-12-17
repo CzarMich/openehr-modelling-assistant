@@ -48,8 +48,23 @@ function findingOptions(block) {
                 : "Restore the required access or capability before continuing affected operations."),
     };
 }
+const deliveredDraft = (item) =>
+    !!(
+        item.draft?.sha256 &&
+        (!item.localDraftMode || item.localTemplateSha256 === item.draft.sha256) &&
+        item.validation?.valid &&
+        item.validation.sha256 === item.draft.sha256 &&
+        item.saved?.sha256 === item.draft.sha256 &&
+        item.readback?.sha256 === item.saved.sha256 &&
+        item.readback?.revision === item.saved.revision &&
+        !item.pendingSave &&
+        item.requirements.every((r) => item.coverage?.[r.id]?.length)
+    );
+const localDraftWorkflow = (item) =>
+    !!(item.localDraftMode && LOCAL_FINDINGS.has(item.block?.code) && !deliveredDraft(item));
 const needsDraftWork = (item) =>
     !item.technicalIssue &&
+    !localDraftWorkflow(item) &&
     item.block?.scope === "artifact" &&
     (!item.draft || !item.validation?.valid || item.validation.sha256 !== item.draft.sha256);
 export function authoringIntent(messages = []) {
@@ -214,6 +229,9 @@ export class AuthoringInventory {
                     pendingSave,
                     technicalIssue,
                     reviewDeferred,
+                    localDraftMode,
+                    localArchetypes,
+                    delivered,
                 }) => ({
                     id,
                     name,
@@ -224,6 +242,9 @@ export class AuthoringInventory {
                     stage,
                     complete,
                     requirementCount: requirements.length,
+                    localDraftMode,
+                    localArchetypes,
+                    delivered,
                     draft,
                     block,
                     saved,
@@ -247,11 +268,15 @@ export class AuthoringInventory {
             path: i.path,
             requirements: i.requirements,
             complete: this.isComplete(i),
+            delivered: deliveredDraft(i),
+            localDraftMode: !!i.localDraftMode,
+            localTemplateSha256: i.localTemplateSha256,
+            localArchetypes: i.localArchetypes || [],
             stage: i.pendingSave
                 ? "save-review"
                 : i.technicalIssue
                   ? "technical-review"
-                  : i.block
+                  : i.block && !localDraftWorkflow(i)
                     ? LOCAL_FINDINGS.has(i.block.code)
                         ? i.draft && i.validation?.valid && i.validation.sha256 === i.draft.sha256
                             ? "draft-review"
@@ -259,17 +284,19 @@ export class AuthoringInventory {
                               ? "draft"
                               : "validation"
                         : "blocked"
-                    : this.isComplete(i)
-                      ? "verified"
-                      : i.saved
-                        ? "readback"
-                        : !i.draft
-                          ? "draft"
-                          : !i.validation?.valid
-                            ? "validation"
-                            : !i.requirements.every((r) => i.coverage?.[r.id]?.length)
-                              ? "coverage"
-                              : "save",
+                    : localDraftWorkflow(i) && i.localTemplateSha256 !== i.draft?.sha256
+                      ? "draft"
+                      : this.isComplete(i)
+                        ? "verified"
+                        : i.saved
+                          ? "readback"
+                          : !i.draft
+                            ? "draft"
+                            : !i.validation?.valid
+                              ? "validation"
+                              : !i.requirements.every((r) => i.coverage?.[r.id]?.length)
+                                ? "coverage"
+                                : "save",
             draft: i.draft,
             validation: i.validation,
             coverage: i.coverage,
@@ -288,7 +315,9 @@ export class AuthoringInventory {
             openFindingCount: i.openFindingCount || 0,
         }));
         const globalBlock = items.find((item) => item.block?.scope === "workspace");
-        const runnable = items.filter((item) => !item.complete && !item.block && !item.reviewDeferred);
+        const runnable = items.filter(
+            (item) => !item.complete && (!item.block || localDraftWorkflow(item)) && !item.reviewDeferred,
+        );
         const draftWork = items.filter(
             (item) => !item.complete && !item.reviewDeferred && !item.technicalIssue && needsDraftWork(item),
         );
@@ -317,6 +346,8 @@ export class AuthoringInventory {
                 return findings;
             }),
             complete: items.every((i) => i.complete),
+            deliveryComplete: items.every((i) => i.delivered),
+            delivered: items.filter((i) => i.delivered).length,
             completed: items.filter((i) => i.complete).length,
             total: items.length,
             items,
@@ -337,7 +368,7 @@ export class AuthoringInventory {
             globalBlock ||
             (selected &&
             !selected.reviewDeferred &&
-            (!selected.block || (selected.technicalIssue && this.intent.repair))
+            (!selected.block || localDraftWorkflow(selected) || (selected.technicalIssue && this.intent.repair))
                 ? selected
                 : status.items.find((i) => i.id === status.next));
         const actions = {
@@ -371,6 +402,8 @@ export class AuthoringInventory {
                       standard: item.standard,
                       path: item.path,
                       stage: item.stage,
+                      localDraftMode: item.localDraftMode,
+                      localArchetypes: item.localArchetypes,
                       draft: item.draft,
                       validation: item.validation
                           ? { valid: item.validation.valid, sha256: item.validation.sha256 }
@@ -928,6 +961,32 @@ export class AuthoringInventory {
         if (!item) return;
         let changed = false,
             report = data.native_compile_check || data.report || data;
+        if (
+            ["archetype_draft", "workspace_draft_save"].includes(name) &&
+            (data.content || args.content) &&
+            data.identifier &&
+            data.draftId &&
+            data.sha256 === hash(data.content || args.content)
+        ) {
+            if (
+                !item.localArchetypes?.some(
+                    (entry) => entry.identifier === data.identifier && entry.sha256 === data.sha256,
+                )
+            )
+                delete item.localTemplateSha256;
+            item.localDraftMode = true;
+            item.localArchetypes = [
+                {
+                    identifier: data.identifier,
+                    draftId: data.draftId,
+                    sha256: data.sha256,
+                    valid: data.valid === true,
+                    edition: data.edition,
+                },
+                ...(item.localArchetypes || []).filter((entry) => entry.identifier !== data.identifier),
+            ].slice(0, 31);
+            changed = true;
+        }
         if (name === "template_build_oet" && typeof data.content === "string") {
             const sha = hash(data.content);
             if (item.draft?.sha256 !== sha) {
@@ -938,6 +997,14 @@ export class AuthoringInventory {
                 item.paths = [];
             }
             item.draft = { id: data.draftId || null, sha256: sha };
+            if (
+                data.localArchetypes?.some((entry) =>
+                    item.localArchetypes?.some(
+                        (local) => local.identifier === entry.identifier && local.sha256 === entry.sha256,
+                    ),
+                )
+            )
+                item.localTemplateSha256 = sha;
             item.derivedHashes = [sha];
             changed = true;
         }

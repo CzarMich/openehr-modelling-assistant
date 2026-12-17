@@ -48,6 +48,8 @@ export const READ_TOOLS = new Set([
     "model_validate",
     "model_diff",
     "template_build_oet",
+    "archetype_draft",
+    "model_draft_revise",
     "model_qa",
     "archetype_validate",
     "template_validate",

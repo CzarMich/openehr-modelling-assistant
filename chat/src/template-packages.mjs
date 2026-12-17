@@ -138,6 +138,7 @@ export class TemplatePackages {
             dependencies: exact,
             ...(generated && result.provenance ? { provenance: result.provenance } : {}),
             ...(generated && result.ckmUpgrades ? { ckmUpgrades: result.ckmUpgrades } : {}),
+            ...(generated && result.localRevisions ? { localRevisions: result.localRevisions } : {}),
             expires: Date.now() + this.ttl,
         };
         const entries = [entry, ...this.entries().filter((item) => item.hash !== entry.hash)].slice(0, 16);
@@ -197,7 +198,9 @@ export class TemplatePackages {
         const provenance = { ...cached?.provenance };
         inputs = inputs.map((input) => {
             const saved = current.get(input.identifier);
-            const upgrade = cached?.ckmUpgrades?.find((item) => item.identifier === input.identifier);
+            const upgrade =
+                cached?.ckmUpgrades?.find((item) => item.identifier === input.identifier) ||
+                cached?.localRevisions?.find((item) => item.identifier === input.identifier);
             if (upgrade) {
                 if (
                     !cached.dependencies.some(
@@ -205,12 +208,12 @@ export class TemplatePackages {
                     )
                 )
                     throw problem(
-                        "CKM upgrade dependencies differ from the verified build inputs. Build the upgrade again before saving.",
+                        "Explicit archetype revision dependencies differ from the verified build inputs. Build the revision again before saving.",
                         409,
                     );
                 if ((saved?.sha256 || null) !== upgrade.previousSha256 && saved?.sha256 !== input.sha256)
                     throw problem(
-                        "A repository archetype changed after the CKM upgrade was built. Review the latest source before upgrading. No files were saved.",
+                        "A repository archetype changed after this explicit revision was built. Review its latest source and rebuild before saving. No files were saved.",
                         409,
                     );
                 return input;

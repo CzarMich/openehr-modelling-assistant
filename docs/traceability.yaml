@@ -835,6 +835,30 @@
         "0020"
       ],
       "verification": "The active browser exposes exact-source viewing and paginated lists. Full studio UI withdrawn by owner request; retained backend tests are historical/service scope, not active UI qualification."
+    },
+    {
+      "id": "REQ-F27",
+      "title": "Original local archetype authoring and unique draft revisions",
+      "canonical": "docs/requirements.md",
+      "status": "draft",
+      "implementation": "landed",
+      "packages": [
+        "dotnet/Modeller.Application/ArchetypeDrafting.cs",
+        "dotnet/Modeller.Application/DraftUuids.cs",
+        "chat/src/workspace-tools.mjs",
+        "chat/src/authoring-inventory.mjs",
+        "chat/src/template-packages.mjs"
+      ],
+      "tests": [
+        "dotnet/Modeller.Application.Tests/ArchetypeDraftingTests.cs",
+        "dotnet/tests/oet-contracts.py",
+        "chat/test/local-archetype-drafts.test.mjs",
+        "chat/test/authoring-inventory.test.mjs"
+      ],
+      "adr": [
+        "0034"
+      ],
+      "verification": "Synthetic native and orchestration acceptance remains separate from clinical approval, external instrument equivalence and publication."
     }
   ]
 }

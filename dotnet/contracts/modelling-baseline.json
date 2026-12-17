@@ -6653,6 +6653,206 @@
           }
         }
       }
+    },
+    {
+      "name": "archetype_draft",
+      "description": "Create and natively inspect an ORIGINAL local ADL 1.4 archetype proposal when no suitable reusable model exists. Supply the clinical cADL definition and term definitions using RM/ADL guides and existing examples. The platform generates a local v0 identifier, UID, primary-language ontology, draft lifecycle, own first-edition metadata, exact hash and embedded provenance/assumptions. Missing CKM matches, external licences or named-instrument editions do not prevent an independently authored draft. Keep restricted text out; record unknowns and distinguish a new assessment from a verified standard instrument. It is not clinical approval, CKM publication, repository saving or proof of scale equivalence. Retain the returned draftId in browser workflows and pass it in template_build_oet.archetypeDraftIds to build a template without retranscription.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "conceptId",
+          "rmType",
+          "purpose",
+          "definition",
+          "terms",
+          "reuseEvidence"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "conceptId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,99}$"
+          },
+          "rmType": {
+            "type": "string",
+            "enum": [
+              "COMPOSITION",
+              "SECTION",
+              "OBSERVATION",
+              "EVALUATION",
+              "INSTRUCTION",
+              "ACTION",
+              "ADMIN_ENTRY",
+              "CLUSTER",
+              "ELEMENT"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "definition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200000,
+            "description": "Complete cADL root RM_TYPE[at0000] matches {...}; draft the clinical structure from requirements and RM/ADL tools. Do not include an archetype header or ontology; these are generated."
+          },
+          "terms": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "text",
+                "description"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "pattern": "^at[0-9]{4}$"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              }
+            }
+          },
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}$",
+            "default": "en"
+          },
+          "edition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "default": "1 (local draft)"
+          },
+          "reuseEvidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "assumptions": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "openFindings": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "sources": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "reference",
+                "status"
+              ],
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "verified",
+                    "unverified",
+                    "clinical-need",
+                    "agent-proposal"
+                  ]
+                }
+              }
+            }
+          },
+          "knownIdentifiers": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      }
+    },
+    {
+      "name": "model_draft_revise",
+      "description": "Issue a fresh UUID for an edited openEHR ADL/OET draft before validation and exact-change review. Logical model IDs stay stable. action=check rejects a UUID reused for different source bytes; previousContent may supply the exact previous revision. The durable UUID registry never recycles authored revision UUIDs. Unchanged immutable source reuse is allowed. No repository write or clinical approval.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "revise",
+              "check"
+            ],
+            "default": "revise"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2097152
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "previousContent": {
+            "type": "string",
+            "maxLength": 2097152
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      }
     }
   ],
   "prompts": [

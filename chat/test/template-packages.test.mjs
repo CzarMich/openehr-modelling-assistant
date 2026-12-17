@@ -504,7 +504,7 @@ for (const kind of ["github", "gitlab"])
         f.state.head = "e".repeat(40);
         const retry = f.makeWorkspace();
         await retry.tools();
-        await assert.rejects(retry.prepareWrite(PERSONAL_WRITE, { ...f.args }), /changed after the CKM upgrade/);
+        await assert.rejects(retry.prepareWrite(PERSONAL_WRITE, { ...f.args }), /changed after this explicit revision/);
         assert.equal(f.state.writes.length, 0);
     });
 

@@ -40,7 +40,14 @@ public sealed class ModellingApplication:IDisposable
             case "model_project_get":return new JsonObject{["project"]=Repo().Project(project),["artifacts"]=Repo().Artifacts(project)};
             case "model_project_create":actor.Create(S(args,"id"));return Repo().Create(S(args,"id"),S(args,"name"),S(args,"description"));
             case "model_artifact_get":return Repo().Artifact(project,S(args,"path"),args["revision"]?.GetValue<string>());
-            case "model_artifact_save":actor.Write(project);return Repo().Save(project,S(args,"path"),S(args,"content"),args["metadata"] as JsonObject??new JsonObject(),args["expectedRevision"]?.GetValue<string>());
+            case "model_artifact_save":{
+                actor.Write(project);var path=S(args,"path");string? previous=null;
+                if(Regex.IsMatch(path,@"\.(?:adl|adls|adlf|adlt|oet)$",RegexOptions.IgnoreCase)){
+                    try{previous=S(Repo().Artifact(project,path),"content");}catch(ProcessingException error)when(error.Code=="ARTIFACT_NOT_FOUND"){}
+                    DraftUuids.VerifySave(S(args,"content"),previous);
+                }
+                return Repo().Save(project,path,S(args,"content"),args["metadata"] as JsonObject??new JsonObject(),args["expectedRevision"]?.GetValue<string>());
+            }
             case "model_artifact_history":return new JsonObject{["versions"]=Repo().History(project,S(args,"path"))};
             case "model_artifact_provenance":return Imports.Provenance(Repo(),project,S(args,"importId"),actor);
             case "model_import_inspect":return Imports.Inspect(args);
@@ -48,6 +55,8 @@ public sealed class ModellingApplication:IDisposable
             case "model_validate":return await ModelChecks.Validate(args,engines,cancellation);
             case "model_qa":return await ModelChecks.Quality(args,engines,cancellation);
             case "model_diff":return ModelChecks.Diff(S(args,"before"),S(args,"after"));
+            case "model_draft_revise":return DraftUuids.Revise(args);
+            case "archetype_draft":return await ArchetypeDrafting.Draft(args,engines,cancellation);
             case "template_build_oet":return await new TemplateAuthoring(engines,remote).Build(args,cancellation);
             case "template_compile_project":actor.Write(project);return await new TemplateAuthoring(engines,remote).CompileProject(Repo(),args,cancellation);
             case "model_project_qa":return await new ProjectQuality(Repo(),actor,engines,remote).Evaluate(args,cancellation);
