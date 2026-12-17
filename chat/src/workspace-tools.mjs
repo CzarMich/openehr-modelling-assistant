@@ -43,6 +43,8 @@ export class WorkspaceTools {
         this.packages = new TemplatePackages(connections.config, identity, conversation.id, archive);
         this.checkpoints = new Checkpoints(connections.config, identity, conversation.id, archive);
         this.prepared = new WeakMap();
+        this.repositoryReads = new Map();
+        this.repositoryVerifications = new Map();
         if (execution?.authoring) execution.authoring.checkpoints = this.checkpoints;
     }
     async tools() {
@@ -241,8 +243,14 @@ export class WorkspaceTools {
             tool(
                 "personal_repository_get",
                 "Read an artifact and its exact Git revision in one of your repositories. Read before proposing an update. A missing file has revision null. Optional ref reads an immutable Git commit; SHA-256 identifies the exact bytes.",
-                { repository: string, path: string, ref: string },
+                { repository: string, path: string, ref: string, includeContent: { type: "boolean" } },
                 ["repository", "path"],
+            ),
+            tool(
+                "personal_repository_verify",
+                "Verify a saved artifact at an immutable Git commit and return a bounded SHA-256 receipt, without source bytes. For openEHR template packages verify the manifest, pinned archetypes and declared OPT/web-template files together. Use after saves instead of repeatedly reading every file. This is byte integrity, not new compilation, design compliance or clinical approval.",
+                { repository: string, path: string, ref: string, expectedSha256: string },
+                ["repository", "path", "ref"],
             ),
             tool(
                 "personal_repository_history",
@@ -634,8 +642,8 @@ export class WorkspaceTools {
                     success: true,
                     error: null,
                     result: {
-                        ...result,
                         draftId,
+                        ...result,
                         dependencies: result.dependencies.map(({ content, ...metadata }) => metadata),
                         repository_package:
                             "Exact template and archetype bytes are retained privately for this conversation. Save with personal_repository_save using draftId instead of retranscribing content; dependencies are included automatically. This is not proof of a Git save.",
@@ -712,9 +720,54 @@ export class WorkspaceTools {
             result = await this.connections.ckm(this.identity, args, this.signal);
         else if (name === "personal_repository_list")
             result = await this.connections.listRepository(this.identity, args, this.signal);
-        else if (name === "personal_repository_get")
+        else if (name === "personal_repository_get") {
+            if (args.includeContent !== undefined && typeof args.includeContent !== "boolean")
+                throw problem("includeContent must be true or false.");
             result = await new RepositoryModels(this.connections, this.identity, this.signal).get(args);
-        else if (name === "personal_repository_history")
+            const key = JSON.stringify([args.repository, args.path, args.ref]);
+            const previous = this.repositoryReads.get(key);
+            if (result.exists && args.ref) {
+                if (args.includeContent === false || (previous === result.sha256 && args.includeContent !== true)) {
+                    const { content, ...metadata } = result;
+                    result = {
+                        ...metadata,
+                        contentOmitted: true,
+                        nextAction:
+                            "Use personal_repository_verify for a complete package hash check. For semantic source review, use the existing paged result or explicitly request includeContent=true.",
+                    };
+                }
+                if (this.repositoryReads.size < 128) this.repositoryReads.set(key, result.sha256);
+            } else if (args.includeContent === false) {
+                const { content, ...metadata } = result;
+                result = { ...metadata, contentOmitted: true };
+            }
+        } else if (name === "personal_repository_verify") {
+            const reader = new RepositoryModels(this.connections, this.identity, this.signal);
+            const connection = this.connections.get(this.identity, args.repository);
+            const key = JSON.stringify([
+                connection.kind,
+                connection.url,
+                connection.branch,
+                args.repository,
+                args.path,
+                args.ref,
+                args.expectedSha256,
+            ]);
+            const previous = this.repositoryVerifications.get(key);
+            if (previous) {
+                await reader.source(args);
+                result = {
+                    ...previous,
+                    reused: true,
+                    nextAction:
+                        "This immutable package is already verified. Continue the next unfinished artifact; no repeated file reads are needed.",
+                };
+            } else {
+                result = await reader.verify(args);
+                if (result.verified && this.repositoryVerifications.size < 32)
+                    this.repositoryVerifications.set(key, result);
+            }
+        } else if (name === "personal_repository_history")
             result = await new RepositoryModels(this.connections, this.identity, this.signal).history(args);
         else if (name === "personal_repository_models")
             result = await new RepositoryModels(this.connections, this.identity, this.signal).list(args);

@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Verify saved model packages with bounded hash receipts and retain progress without repeated source reads.
+
 - Keep draft status separate from model identity and prevent diagnostic output from stalling modelling.
 
 - Preserve model-build recovery across transport interruptions and keep active browser sessions renewed.

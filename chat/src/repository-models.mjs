@@ -270,7 +270,106 @@ export class RepositoryModels {
     async get(args) {
         const { ref } = await this.source(args);
         const file = await this.read(args, ref);
-        return { ...file, ref, ...(file.exists ? { sha256: digest(file.content) } : {}) };
+        const { content, ...metadata } = file;
+        return {
+            ...metadata,
+            ref,
+            ...(file.exists ? { sha256: digest(content) } : {}),
+            ...(content !== undefined ? { content } : {}),
+        };
+    }
+    async verify(args) {
+        if (args.expectedSha256 !== undefined && !/^[a-f0-9]{64}$/.test(args.expectedSha256))
+            throw problem("Use the exact SHA-256 from the saved receipt.");
+        const primary = await this.get(args);
+        if (!primary.exists) throw problem("The saved artifact is missing at this exact revision.", 404);
+        if (args.expectedSha256 && primary.sha256 !== args.expectedSha256)
+            throw Object.assign(problem("The saved artifact does not match the expected SHA-256.", 409), {
+                code: "PACKAGE_HASH_MISMATCH",
+            });
+        const files = [{ path: args.path, ref: primary.ref, sha256: primary.sha256, kind: "source" }];
+        const receipt = {
+            verified: true,
+            exists: true,
+            repository: args.repository,
+            repositoryIdentity: {
+                kind: primary.repository.kind,
+                url: primary.repository.url,
+                branch: primary.repository.branch,
+            },
+            path: args.path,
+            ref: primary.ref,
+            revision: primary.revision,
+            sha256: primary.sha256,
+            scope: "Saved byte integrity only; not semantic validation or clinical approval.",
+            clinicalApproval: false,
+            validationPerformed: false,
+            generatedOutputsVerified: false,
+        };
+        if (!templateFile.test(args.path)) return { ...receipt, fileCount: files.length, files };
+        const location = args.path.match(/^(.*?)(?:templates\/(?:oet|adl)\/)(.+)$/);
+        if (!location)
+            return {
+                ...receipt,
+                fileCount: files.length,
+                limitation: "No conventional template-package manifest path.",
+                files,
+            };
+        const folder = location[1],
+            manifestPath = folder + "data/json/template-packages/" + location[2] + ".json";
+        const manifestFile = await this.read({ repository: args.repository, path: manifestPath }, primary.ref);
+        if (!manifestFile.exists) throw problem("The saved template has no package manifest at this revision.", 409);
+        const packaged = await this.package({ ...args, ref: primary.ref });
+        const manifest = JSON.parse(manifestFile.content);
+        files.push({ path: manifestPath, ref: primary.ref, sha256: digest(manifestFile.content), kind: "manifest" });
+        for (const dependency of packaged.dependencies)
+            files.push({
+                path: dependency.path,
+                sha256: dependency.sha256,
+                kind: "archetype",
+                ...(dependency.git_blob ? { gitBlob: dependency.git_blob } : { manifestRef: primary.ref }),
+            });
+        const generated = manifest.generated ?? [];
+        if (
+            !Array.isArray(generated) ||
+            generated.length > 2 ||
+            new Set(generated.map((item) => item?.kind)).size !== generated.length
+        )
+            throw problem("The package has invalid generated-output declarations.", 409);
+        if (
+            manifest.schema === "openehr-template-package/2" &&
+            (!generated.some((output) => output?.kind === "opt") ||
+                generated.find((output) => output?.kind === "opt")?.sha256 !== manifest.compilation?.outputSha256)
+        )
+            throw problem("The compiled package manifest does not declare its exact OPT output hash.", 409);
+        const stem = location[2].replace(/\.(?:oet(?:\.xml)?|adlt)$/i, "");
+        for (const output of generated) {
+            const expected =
+                output?.kind === "opt"
+                    ? "templates/opt/" + stem + ".opt"
+                    : output?.kind === "web_template"
+                      ? "data/json/web-templates/" + stem + ".webtemplate.json"
+                      : null;
+            if (!expected || output.path !== expected || !/^[a-f0-9]{64}$/.test(output.sha256 || ""))
+                throw problem("The package has an invalid generated-output path or hash.", 409);
+            const path = this.connections.validatePath(folder + output.path);
+            const file = await this.read({ repository: args.repository, path }, primary.ref);
+            if (!file.exists || digest(file.content) !== output.sha256)
+                throw Object.assign(
+                    problem("A generated package file is missing or has a different hash: " + path, 409),
+                    { code: "PACKAGE_HASH_MISMATCH" },
+                );
+            files.push({ path, ref: primary.ref, sha256: output.sha256, kind: output.kind });
+        }
+        return {
+            ...receipt,
+            fileCount: files.length,
+            generatedOutputsVerified: generated.length > 0,
+            manifest: { path: manifestPath, schema: manifest.schema, sha256: digest(manifestFile.content) },
+            ...(generated.length ? {} : { limitation: "This manifest does not declare generated output hashes." }),
+            ...(packaged.authoringFindings ? { authoringFindings: packaged.authoringFindings } : {}),
+            files,
+        };
     }
     async package(args) {
         const { repo, ref } = await this.source(args);
