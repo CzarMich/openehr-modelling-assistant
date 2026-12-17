@@ -178,16 +178,6 @@ function stopArrival() {
     clearTimeout(arrivalTimer);
     root.classList.remove("michael-arriving");
 }
-function greet() {
-    if (root.hidden || preference(seenKey)) return;
-    remember(seenKey, true);
-    openPanel(
-        "Hi, I’m Leticia.",
-        "I can explain warnings, show progress and guide you around this workspace. My help runs locally without AI tokens.",
-    );
-    // No focus changes or repeated interruptions; the greeting quietly closes itself.
-    greetingTimer = setTimeout(closePanel, 12000);
-}
 function show() {
     active?.abort();
     active = new AbortController();
@@ -389,6 +379,7 @@ root.addEventListener("focusin", () => clearTimeout(greetingTimer));
 root.addEventListener("pointerenter", () => clearTimeout(greetingTimer), { passive: true });
 character.addEventListener("click", () => {
     stopArrival();
+    remember(seenKey, true);
     if (panel.hidden) showContext();
     else closePanel();
 });
@@ -434,5 +425,4 @@ if (preference(hiddenKey)) {
     restore.hidden = false;
 } else {
     show();
-    greet();
 }
