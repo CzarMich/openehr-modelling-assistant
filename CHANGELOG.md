@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Resume retained authoring for upload requests and authenticated mid-run continuations.
+
 - Recover scoped authoring failures with retained full drafts and actionable review choices.
 
 - Continue modelling with scoped findings, editable drafts and concrete resolution options.

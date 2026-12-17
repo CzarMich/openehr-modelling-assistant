@@ -2414,3 +2414,19 @@ test("rejected stale confirmation refreshes status and restores the composer wit
     expect(posts).toBe(1);
     release();
 });
+
+test("upload wording resumes authoring and keeps the same inventory after refresh", async ({ page }) => {
+    await login(page);
+    await send(page, "PLease upload all the created templates now.");
+    const reply = page.locator(".message.assistant").last();
+    await expect(reply).toContainText("Resumed authoring inventory");
+    const id = (await reply.innerText()).match(/Resumed authoring inventory ([0-9a-f-]+)/)[1];
+    await expect(reply).not.toContainText("inspection only");
+    await expect(page.getByRole("button", { name: "Stop response", exact: true })).toBeHidden();
+    await page.reload();
+    await page.getByRole("button", { name: "PLease upload all the created templates now.", exact: true }).click();
+    await expect(page.locator(".message.assistant").last()).toContainText("Resumed authoring inventory " + id);
+    await send(page, "Continue authoring where it stopped.");
+    await expect(page.locator(".message.assistant").last()).toContainText("Resumed authoring inventory " + id);
+    await expect(page.locator(".message.assistant").last()).not.toContainText("TOOL_RESULT_UNCONFIRMED");
+});

@@ -102,6 +102,7 @@ export function toolFailure(error, tool) {
             ? error.stage
             : "tool-call",
         outcome: [
+            "AUTHORING_NOT_REQUESTED",
             "APPROVAL_EXPIRED",
             "APPROVAL_DECLINED",
             "APPROVAL_INTERRUPTED",
@@ -184,11 +185,20 @@ export class BuildRecovery {
         this.saveRequested = this.intent.deliver;
         if (this.saveRequested) this.buffering = true;
     }
+    refreshIntent() {
+        const next = this.original.currentAuthoringIntent?.();
+        if (!next) return;
+        this.intent = next;
+        if (next.paused || next.inspectionOnly) this.blocked = true;
+        this.saveRequested = next.deliver;
+        if (this.saveRequested) this.buffering = true;
+    }
     wrap() {
         const original = this.original;
         return {
             ...original,
             callTool: async (name, args) => {
+                this.refreshIntent();
                 const key = buildKey(name, args);
                 try {
                     const result = await original.callTool(name, args);
@@ -305,13 +315,15 @@ export class BuildRecovery {
         const inventory = (this.original.workflowIssues?.() || []).find(
             (issue) => issue.code === "AUTHORING_ITEMS_REMAIN",
         );
-        const maxAttempts = this.intent.bulk
+        let maxAttempts = this.intent.bulk
             ? 12
             : this.intent.author && inventory?.pending?.length
               ? Math.min(12, Math.max(3, inventory.pending.length + 2))
               : 3;
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
             options.signal?.throwIfAborted();
+            this.refreshIntent();
+            if (this.intent.bulk) maxAttempts = 12;
             this.pending = "";
             response = await invoke(options);
             if (this.saveRequested && this.built && !this.blocked) {

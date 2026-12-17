@@ -57,30 +57,59 @@ export function authoringIntent(messages = []) {
         .filter((m) => m.role === "user")
         .map((m) => String(m.content || "").split("\n\nWorkspace context")[0]);
     const latest = requests.at(-1) || "",
-        plain = latest.replace(/^\s*(?:now[,\s]+|please\s+)/i, "");
+        plain = latest.replace(/^\s*(?:(?:now|please|kindly)[,\s]+)+/i, "");
+    const inspectionOnly =
+        /(?:^|[;.!?]\s*)\s*(?:(?:only|just)\s+(?:inspect|review|check|read|explain|show|list)\b|(?:keep|make)\s+(?:this(?:\s+turn)?|the\s+request|it)\s+read[- ]only\b|(?:read[- ]only|inspection[- ]only)(?:\s+(?:now|for now))?\s*$)/i.test(
+            plain,
+        );
+    const paused = /^\s*(?:stop|pause|cancel)\b/i.test(plain);
+    const action =
+        /\b(?:then|also|and)\s+(?:please\s+)?(?:fix|repair|build|create|continue|proceed|save|upload|publish|push)\b/i.test(
+            plain,
+        );
     const diagnostic =
-        /^\s*(why|what|where|which|explain|show|list|tell me|does|is |are )/i.test(plain) &&
-        !/\b(then|also)\s+(fix|build|create|continue|proceed)/i.test(plain);
+        inspectionOnly ||
+        (!/^\s*review this save\b/i.test(plain) &&
+            /^\s*(why|what|where|which|explain|show|list|tell me|does|is |are |inspect|check|review|verify|audit|compare|describe|summari[sz]e)\b/i.test(
+                plain,
+            ) &&
+            !action);
     const continuation =
-        /^\s*(continue|resume|retry|yes|proceed|finish|start|follow|use (?:this|that|the)|review this save|edit first)\b/i.test(
+        /^\s*(continue|resume|retry|yes|proceed|finish|start|follow|use (?:this|that|the)|review this save|edit first|my choice for)\b/i.test(
             plain,
         );
     const request = continuation ? requests.slice(-4).join(" ") : latest;
-    const author =
-        !diagnostic &&
-        /\b(create|build|generat\w*|proceed|continue|resume|finish|complete|model\w*|repair|fix|reprocess)\b/i.test(
-            plain,
+    const noSave =
+        /\b(do not|don.t|never|without)\s+(save|saving|commit|committing|store|storing|persist|deliver|upload|publish|push)\b/i.test(
+            latest,
         );
-    const inheritedAuthoring =
-        continuation &&
-        requests.slice(0, -1).some((r) => /\b(create|build|generate|finish|proceed|remaining templates)\b/i.test(r)) &&
-        !diagnostic;
-    const noSave = /\b(do not|don.t|without)\s+(save|saving|commit|committing|store|storing)\b/i.test(latest);
     const deliver =
         !diagnostic &&
+        !paused &&
         !noSave &&
-        (/\b(save|commit|store|persist|deliver|upload)\b/i.test(request) ||
+        (/\b(save|commit|store|persist|deliver|upload|publish|push)\b/i.test(request) ||
             /\b(on|in|into|to)\s+(?:(?:the|my|our|your)\s+)?(?:repo(?:sitory)?|git\s*hub)\b/i.test(request));
+    const positive = plain.replace(
+        /\b(?:do not|don.t|never|without)\s+(?:create|build|generate|continue|resume|model|author|repair|fix|reprocess)\b/gi,
+        "",
+    );
+    const author =
+        !diagnostic &&
+        !paused &&
+        (deliver ||
+            /\b(create|build|generat\w*|proceed|continue|resume|finish|complete|model|repair|fix|reprocess)\b/i.test(
+                positive,
+            ) ||
+            /^\s*(?:i|we)\s+(?:need|want)\b/i.test(positive));
+    const inheritedAuthoring =
+        continuation &&
+        !diagnostic &&
+        !paused &&
+        requests
+            .slice(0, -1)
+            .some((r) =>
+                /\b(create|build|generate|finish|proceed|remaining templates|save|upload|publish|push)\b/i.test(r),
+            );
     const bulk =
         (author || inheritedAuthoring) &&
         /\b(all|every|rest|remaining|others?|one at a time|non.?stop|none stop)\b/i.test(request) &&
@@ -91,6 +120,8 @@ export function authoringIntent(messages = []) {
     return {
         author: (author || inheritedAuthoring) && !fhirOnly,
         deliver,
+        inspectionOnly,
+        paused,
         bulk: bulk && !fhirOnly,
         noSave,
         repair: /\b(repair|fix|retry|revise|change|update)\b/i.test(latest),
@@ -105,14 +136,23 @@ export class AuthoringInventory {
         this.intent = {};
         this.runKey = randomUUID();
     }
-    begin(messages) {
-        this.intent = authoringIntent(messages);
+    begin(messages, intent = authoringIntent(messages)) {
+        this.intent = intent;
         const plan = this.get();
         this.deliveryRequired = this.intent.noSave ? false : this.intent.deliver || !!plan?.deliveryRequired;
         if (plan && this.intent.author && plan.deliveryRequired !== this.deliveryRequired) {
             plan.deliveryRequired = this.deliveryRequired;
             this.put(plan);
         }
+    }
+    updateIntent(messages) {
+        const next = authoringIntent(messages);
+        if (this.intent.author && next.noSave && !next.inspectionOnly && !next.paused) {
+            this.begin(messages, { ...this.intent, request: next.request, noSave: true, deliver: false });
+            return;
+        }
+        if (this.intent.author && !next.author && !next.inspectionOnly && !next.paused) return;
+        this.begin(messages);
     }
     get() {
         return this.ledger.get(this.key, "authoring-inventory");
@@ -430,7 +470,12 @@ export class AuthoringInventory {
     call(args) {
         if (args.action === "status") return this.status();
         if (!this.intent.author)
-            throw problem("This request is inspection only. It does not activate artifact authoring.");
+            throw Object.assign(
+                problem(
+                    "This turn does not request authoring. Read the existing plan with action=status; retained drafts and progress remain available.",
+                ),
+                { code: "AUTHORING_NOT_REQUESTED", stage: "tool-call" },
+            );
         let plan = this.get();
         if (["define", "extend"].includes(args.action)) {
             if (args.action === "define" && plan)

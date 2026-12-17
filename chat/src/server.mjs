@@ -1360,6 +1360,11 @@ export function createApplication(
             turn.checkpoint = checkpoint;
             turn.updates.onDelivery = (ids, mode) => {
                 for (const message of conversation.messages) if (ids.includes(message.id)) message.delivery = mode;
+                turn.execution?.authoring.updateIntent(
+                    conversation.messages.filter(
+                        (message) => message.role !== "user" || !message.steering || message.delivery !== "queued",
+                    ),
+                );
                 emit({ type: "user_update_applied", ids, mode });
             };
             let content = "",
@@ -1420,6 +1425,7 @@ export function createApplication(
                             { ...workspace.metadata(), repositoryState: await workspace.repositoryState() },
                             { reason: "user_update", cursors: [] },
                         ),
+                    currentAuthoringIntent: () => execution.authoring.intent,
                     workflowIssues: () => execution.authoring.issues(),
                     onIncomplete: (issues) => {
                         execution.task.authoringIssues = issues;

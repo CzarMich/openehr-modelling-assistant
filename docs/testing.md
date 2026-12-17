@@ -52,3 +52,5 @@ Open findings: authoring-inventory regressions cover continued independent work,
 Saved-model readback preserves authoring findings and their resolution options through package loading and successful technical AQL inspection; an imported metadata claim cannot grant clinical approval.
 
 Authoring recovery regressions cover oversized private reports with declared and streamed lengths, exact output hashes, unchanged ordinary response budgets, deferred exact-save reviews, independent inventory progression, durable review state, generated-output retention and immutable Git blob integrity. These synthetic checks do not establish clinical completeness or approve a repository write.
+
+Authoring-intent regressions use the reported upload wording through authenticated HTTP and the browser, retain the same inventory across page refresh, apply live authoring continuations before plan operations, preserve active work through status questions, and enforce explicit inspection/no-save boundaries. Synthetic receipts remain distinct from real repository writes and clinical approval.

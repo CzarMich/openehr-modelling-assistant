@@ -132,3 +132,53 @@ test("new information supersedes a pending save approval without executing the s
     assert.equal(f.writes(), 0);
     assert.equal(f.store.get("alice", f.conversation.id).run.status, "completed");
 });
+
+test("a live authoring continuation updates the plan gate before the next tool", async (t) => {
+    let ready;
+    const started = new Promise((resolve) => (ready = resolve));
+    const f = await setup(t, async ({ steering, callTool, onEvent }) => {
+        ready();
+        await new Promise((resolve) => {
+            const unsubscribe = steering.subscribe(() => {
+                unsubscribe();
+                resolve();
+            });
+        });
+        const updates = steering.take();
+        assert.match(updates[0].content, /Continue authoring/);
+        const defined = await callTool("workspace_authoring_plan", {
+            action: "define",
+            items: [
+                {
+                    id: "retained-family",
+                    name: "Retained family",
+                    path: "templates/oet/Retained_family.oet",
+                    requirements: [
+                        { id: "source-concept", text: "Synthetic source requirement", locator: "user request" },
+                    ],
+                },
+            ],
+        });
+        assert.equal(defined.structuredContent.defined, true);
+        const selected = await callTool("workspace_authoring_plan", { action: "select", id: "retained-family" });
+        assert.equal(selected.structuredContent.selected, "retained-family");
+        onEvent({ type: "delta", text: "Continued the retained modelling task." });
+        return "Continued";
+    });
+    const stream = await f.call("messages", { content: "Inspect this synthetic model" });
+    const body = stream.text();
+    await started;
+    assert.equal(
+        (
+            await f.call("updates", {
+                id: randomUUID(),
+                content: "Continue authoring where it stopped and upload the existing templates",
+            })
+        ).status,
+        202,
+    );
+    const text = await body;
+    assert.doesNotMatch(text, /inspection only|AUTHORING_NOT_REQUESTED|TOOL_RESULT_UNCONFIRMED/);
+    assert.match(text, /Continued the retained/);
+    assert.equal(f.writes(), 0);
+});

@@ -1101,3 +1101,51 @@ test("provider interruption closes a pending review without claiming a user canc
     assert.equal(state.messages.at(-1).tools.at(-1).failure.code, "APPROVAL_INTERRUPTED");
     assert.equal(f.calls.length, 0);
 });
+
+test("the exact upload request can resume the same HTTP authoring plan without inspection warnings", async (t) => {
+    let inventoryId, selected;
+    const f = await fixture(t, {
+        provider: {
+            run: async ({ callTool, messages }) => {
+                const latest = messages.filter((m) => m.role === "user").at(-1).content;
+                if (!inventoryId) {
+                    const defined = await callTool("workspace_authoring_plan", {
+                        action: "define",
+                        items: [
+                            {
+                                id: "retained-draft",
+                                name: "Retained draft",
+                                path: "templates/oet/Retained_draft.oet",
+                                requirements: [
+                                    {
+                                        id: "source-concept",
+                                        text: "Synthetic modelling requirement",
+                                        locator: "user request",
+                                    },
+                                ],
+                            },
+                        ],
+                    });
+                    inventoryId = defined.structuredContent.id;
+                }
+                const status = await callTool("workspace_authoring_plan", { action: "status" });
+                selected = await callTool("workspace_authoring_plan", { action: "select", id: "retained-draft" });
+                assert.equal(status.isError, undefined);
+                assert.equal(selected.isError, undefined);
+                return "Retained plan selected for " + latest;
+            },
+        },
+    });
+    f.config.providerEncryptionKey = "ab".repeat(32);
+    const chat = await (await f.request("/chat/api/conversations", { method: "POST" })).json();
+    for (const content of ["Create the remaining templates", "PLease upload all the created templates now."]) {
+        const response = await f.request("/chat/api/conversations/" + chat.id + "/messages", {
+            method: "POST",
+            data: { content },
+        });
+        const text = await response.text();
+        assert.equal(response.status, 200);
+        assert.doesNotMatch(text, /inspection only|AUTHORING_NOT_REQUESTED|TOOL_RESULT_UNCONFIRMED/);
+    }
+    assert.ok(selected);
+});

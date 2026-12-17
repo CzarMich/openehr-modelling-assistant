@@ -233,6 +233,31 @@ const provider = {
             return "Draft submitted.";
         }
         const text = messages.at(-1).content.split("\n\nWorkspace context")[0];
+        if (["PLease upload all the created templates now.", "Continue authoring where it stopped."].includes(text)) {
+            let { structuredContent: plan } = await callTool("workspace_authoring_plan", { action: "status" });
+            if (!plan.defined)
+                ({ structuredContent: plan } = await callTool("workspace_authoring_plan", {
+                    action: "define",
+                    items: [
+                        {
+                            id: "retained-family",
+                            name: "Retained family",
+                            path: "templates/oet/Retained_family.oet",
+                            requirements: [
+                                {
+                                    id: "source-concept",
+                                    text: "Synthetic modelling requirement",
+                                    locator: "user request",
+                                },
+                            ],
+                        },
+                    ],
+                }));
+            await callTool("workspace_authoring_plan", { action: "select", id: "retained-family" });
+            const answer = "Resumed authoring inventory " + plan.id + ".";
+            onEvent({ type: "delta", text: answer });
+            return answer;
+        }
         if (text === "simulate a failed draft build") {
             try {
                 await callTool("template_compile", { content: "synthetic-timeout", format: "oet" });
