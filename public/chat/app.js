@@ -907,7 +907,9 @@ function toolChip(container, tool) {
         status.textContent =
             tool.status === "completed"
                 ? "Repository action completed. Save receipts and source readback determine verified completion."
-                : "Repository action did not complete. Read the diagnostic before retrying; do not assume a save occurred.";
+                : tool.failure?.stage === "approval"
+                  ? tool.failure.message
+                  : "Repository action did not complete. Read the diagnostic before retrying; do not assume a save occurred.";
         card.append(status);
         card.dataset.outcome = tool.status;
     }
@@ -1037,6 +1039,15 @@ function approval(event, target) {
     yes.onclick = () => decide(true);
     no.onclick = () => decide(false);
     card.prepend(h, p);
+    if (event.expiresAt) {
+        const deadline = document.createElement("p");
+        deadline.className = "approval-deadline";
+        deadline.textContent =
+            "Waiting for your confirmation. Review expires at " +
+            new Date(event.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+            ". No files are saved until you confirm.";
+        p.after(deadline);
+    }
     card.append(pre, yes, no);
     target.article.append(card);
     card.scrollIntoView({ behavior: "smooth", block: "nearest" });

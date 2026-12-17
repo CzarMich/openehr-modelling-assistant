@@ -42,3 +42,5 @@ Compact workspace actions retain native button semantics, readable labels, toolt
 Durable/local guidance checks cover task-execution restart evidence, selected authoring continuation, native OET routing through WorkspaceTools, honest inspection failure status, immediate action labels, and Leticia's local dialogue/guidance with no API requests. Existing ownership, confirmation, source-isolation, reduced-motion and mobile layout checks remain required.
 
 Family-selection recovery distinguishes rejected arguments from native compiler findings: a corrected selected-family build clears only the earlier selection rejection, while a genuine failed artifact remains unresolved if another artifact succeeds.
+
+Save review outcomes: `chat/test/approval-wait.test.mjs` verifies expiry, late-confirmation refusal and distinct cancellation/interruption before execution. HTTP confirmation tests verify zero writes after cancellation and persisted public diagnostics; browser package review shows the deadline. Waiting does not consume the active modelling-turn budget.

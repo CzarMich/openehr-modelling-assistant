@@ -120,3 +120,5 @@ not certify clinical completeness or approval.
 REQ-F15 chat continuity includes authenticated additions during active execution, ordinary-composer continuation, precise internal plan repair and retained user ordering. Additions invalidate pending write approval; they never authorize clinical decisions or replay completed writes.
 
 REQ-F15 continuation retains the active family, exact draft, stage, source cursor and save/readback receipts across provider contexts and process restart. Optional Leticia guidance stays local with immediate accessible icon labels; clinical authoring and approval remain with their existing workflows.
+
+REQ-F15 exact-change save reviews allow 15 minutes and display their deadline. Expired, declined and interrupted reviews are explicit pre-execution outcomes; retain drafts and never describe them as uncertain repository writes or replay them automatically.

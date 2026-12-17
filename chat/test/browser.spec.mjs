@@ -1565,6 +1565,7 @@ test("template package confirmation lists every dependency and escapes source co
                 JSON.stringify({
                     type: "approval",
                     id: "package-review",
+                    expiresAt: new Date(Date.now() + 900000).toISOString(),
                     tool: "personal_repository_save",
                     arguments: {
                         path: "AKI/templates/oet/renal.oet",
@@ -1591,6 +1592,7 @@ test("template package confirmation lists every dependency and escapes source co
         }),
     );
     await send(page, "Save the complete template package");
+    await expect(page.locator(".approval-deadline")).toContainText("No files are saved until you confirm.");
     await expect(page.locator(".package-files li")).toHaveCount(3);
     await expect(page.locator(".package-files")).toContainText("COMPOSITION.encounter.v1.adl · already present");
     await expect(page.locator(".approval pre")).toContainText("<script>");
@@ -2240,4 +2242,49 @@ test("Leticia explains current warnings and guides locally without sending model
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
     expect(box.y + box.height).toBeLessThanOrEqual(844);
+});
+
+test("expired save review explains no write occurred and removes stale confirmation", async ({ page }) => {
+    await login(page);
+    let finish;
+    const pending = new Promise((resolve) => {
+        finish = resolve;
+    });
+    await page.route("**/chat/api/conversations/*", async (route) => {
+        if (route.request().method() === "GET") await pending;
+        await route.fallback();
+    });
+    const message =
+        "The save review expired before confirmation. No repository write was attempted. The draft is retained; request a fresh save review when ready.";
+    await page.route("**/chat/api/conversations/*/messages", async (route) =>
+        route.fulfill({
+            contentType: "text/event-stream",
+            body: [
+                { type: "tool", id: "expired-save", name: "personal_repository_save", status: "running" },
+                {
+                    type: "approval",
+                    id: "expired-review",
+                    toolCallId: "expired-save",
+                    tool: "personal_repository_save",
+                    expiresAt: new Date().toISOString(),
+                    arguments: { path: "draft/templates/oet/test.oet" },
+                },
+                {
+                    type: "tool",
+                    id: "expired-save",
+                    name: "personal_repository_save",
+                    status: "failed",
+                    failure: { code: "APPROVAL_EXPIRED", stage: "approval", message },
+                },
+                { type: "done" },
+            ]
+                .map((event) => "data: " + JSON.stringify(event) + "\n\n")
+                .join(""),
+        }),
+    );
+    await send(page, "Review the retained draft save");
+    await expect(page.locator(".approval")).toContainText(message);
+    await expect(page.getByRole("button", { name: "Confirm save", exact: true })).toHaveCount(0);
+    await expect(page.locator(".approval")).not.toContainText("Applying");
+    finish();
 });

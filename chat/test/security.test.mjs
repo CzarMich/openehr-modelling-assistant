@@ -491,9 +491,15 @@ test("declined changes never reach the repository", async (t) => {
                 } catch {}
             }
     }
+    assert.ok(Date.parse(approval.expiresAt) - Date.now() > 14 * 60 * 1000);
     await f.request(base + "/approval", { method: "POST", data: { id: approval.id, approved: false } });
     while (!(await reader.read()).done) {}
     assert.equal(f.calls.length, 0);
+    const saved = await (await f.request(base)).json();
+    const failure = saved.messages.at(-1).tools.at(-1).failure;
+    assert.equal(failure.code, "APPROVAL_DECLINED");
+    assert.equal(failure.outcome, "rejected");
+    assert.match(failure.message, /No repository write was attempted/);
 });
 
 test("stop aborts a running response and concurrent turns do not race", async (t) => {

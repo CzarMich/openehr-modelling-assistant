@@ -22,10 +22,15 @@ export function toolFailure(error, tool) {
         code,
         message,
         ...(status ? { status } : {}),
-        stage: ["transport", "protocol", "tool-call", "timeout", "repository", "compiler"].includes(error?.stage)
+        stage: ["transport", "protocol", "tool-call", "timeout", "repository", "compiler", "approval"].includes(
+            error?.stage,
+        )
             ? error.stage
             : "tool-call",
         outcome: [
+            "APPROVAL_EXPIRED",
+            "APPROVAL_DECLINED",
+            "APPROVAL_INTERRUPTED",
             "AUTHORING_PLAN_INVALID",
             "AUTHORING_FAMILY_MISMATCH",
             "CHECKPOINT_NOT_FOUND",
