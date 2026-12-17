@@ -1,5 +1,5 @@
 import { LiveUpdates } from "./live-updates.mjs";
-import { toolFailure, resultFailure, BUILD_TOOLS } from "./tool-failures.mjs";
+import { toolFailure, returnedToolFailure, resultFailure, BUILD_TOOLS } from "./tool-failures.mjs";
 import { inspectModel } from "./model-viewer.mjs";
 import { exportModel } from "./model-exports.mjs";
 import { GLOBAL_IDENTITY, workspaceAccess, identityCanUseGlobal } from "./access.mjs";
@@ -163,6 +163,9 @@ export function createApplication(
                 "/chat/apple-touch-icon.png": ["apple-touch-icon.png", "image/png"],
                 "/": ["index.html", "text/html; charset=utf-8"],
                 "/chat/": ["index.html", "text/html; charset=utf-8"],
+                "/chat/michael.js": ["michael.js", "text/javascript"],
+                "/chat/michael.css": ["michael.css", "text/css"],
+                "/chat/companion-position.js": ["companion-position.js", "text/javascript"],
                 "/chat/workspace.js": ["workspace.js", "text/javascript"],
                 "/chat/workspace.css": ["workspace.css", "text/css"],
                 "/chat/app.js": ["app.js", "text/javascript"],
@@ -1436,10 +1439,16 @@ export function createApplication(
                         emit(event);
                     },
                     callTool: serialToolCalls(async (name, args) => {
-                        if (++toolCount > 64) controller.abort("TOOL_LIMIT");
+                        if (++toolCount > (config.maxToolCalls || 128)) controller.abort("TOOL_LIMIT");
                         controller.signal.throwIfAborted();
                         if (!names.has(name)) throw new Error("Tool is unavailable");
-                        const trace = { id: randomUUID(), name, status: "running" };
+                        const trace = {
+                            id: randomUUID(),
+                            name,
+                            status: "running",
+                            sequence: toolCount,
+                            itemId: execution.authoring?.selected()?.id || null,
+                        };
                         toolActivity.push(trace);
                         emit({ type: "tool", ...trace });
                         try {
@@ -1532,6 +1541,7 @@ export function createApplication(
                                     emit({
                                         type: "approval",
                                         id: approvalId,
+                                        toolCallId: trace.id,
                                         tool: name,
                                         arguments:
                                             name === PERSONAL_WRITE
@@ -1556,12 +1566,31 @@ export function createApplication(
                             const result = await workspace.call(name, args);
                             execution.task.drafts = workspace.checkpoints.summary().drafts;
                             execution.capture(name, args, result, workspace.lastCheckpoint);
-                            const buildFailure = BUILD_TOOLS.has(name) ? resultFailure(name, result) : null;
+                            const nativeCheck = [
+                                "model_inspect",
+                                "template_validate",
+                                "archetype_validate",
+                                "opt_validate",
+                                "model_validate",
+                            ].includes(name);
+                            const reportedFailure =
+                                BUILD_TOOLS.has(name) || nativeCheck ? resultFailure(name, result) : null;
+                            const buildFailure =
+                                returnedToolFailure(result, name) ||
+                                (reportedFailure && nativeCheck
+                                    ? {
+                                          ...reportedFailure,
+                                          code: "MODEL_VALIDATION_FAILED",
+                                          message:
+                                              "Native inspection or validation did not pass. Read its retained report; technical execution is not model conformance.",
+                                      }
+                                    : reportedFailure);
                             trace.status =
                                 result?.isError || result?.structuredContent?.success === false || buildFailure
                                     ? "failed"
                                     : "completed";
                             if (buildFailure) trace.failure = buildFailure;
+                            else if (trace.status === "failed") trace.failure = returnedToolFailure(result, name);
                             if (
                                 name === PERSONAL_WRITE &&
                                 trace.status === "completed" &&

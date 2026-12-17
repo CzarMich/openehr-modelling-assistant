@@ -483,7 +483,13 @@
         "chat/src/task-execution.mjs",
         "chat/src/project-moves.mjs",
         "public/chat/app.js",
-        "chat/src/live-updates.mjs"
+        "chat/src/live-updates.mjs",
+        "chat/src/context-budget.mjs",
+        "chat/src/workspace-tools.mjs",
+        "public/chat/workspace.js",
+        "public/chat/michael.js",
+        "public/chat/michael.css",
+        "public/chat/companion-position.js"
       ],
       "tests": [
         "chat/test/security.test.mjs",
@@ -504,7 +510,8 @@
         "chat/test/task-execution.test.mjs",
         "chat/test/project-moves.test.mjs",
         "chat/test/live-updates.test.mjs",
-        "chat/test/live-updates-http.test.mjs"
+        "chat/test/live-updates-http.test.mjs",
+        "chat/test/template-packages.test.mjs"
       ],
       "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md. Bulk inventory and DOCX checks are synthetic technical evidence, not clinical completeness or external-provider qualification.",
       "adr": [
@@ -513,7 +520,8 @@
         "0029",
         "0030",
         "0031",
-        "0032"
+        "0032",
+        "0033"
       ]
     },
     {

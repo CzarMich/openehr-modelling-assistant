@@ -76,3 +76,5 @@ referenced from [requirements.md](../requirements.md),
 - [0031: Bounded context and chat continuity](0031-bounded-context-and-chat-continuity.md)
 
 - [0032: Live chat additions and internal plan repair](0032-live-chat-and-autonomous-plan-repair.md)
+
+- [0033: Durable continuation and local guidance](0033-durable-continuation-and-local-guidance.md)

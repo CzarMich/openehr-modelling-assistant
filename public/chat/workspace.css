@@ -1226,3 +1226,23 @@ body:not([data-section="chat"]) #toggle-sidebar {
         height: 44px;
     }
 }
+
+#workspace-action-tooltip {
+    position: fixed;
+    z-index: 10000;
+    width: max-content;
+    max-width: min(260px, calc(100vw - 16px));
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: #19392d;
+    color: #fff;
+    box-shadow: 0 3px 12px #172b2226;
+    font:
+        500 12px/1.5 system-ui,
+        sans-serif;
+    pointer-events: none;
+    overflow-wrap: anywhere;
+}
+#workspace-action-tooltip[hidden] {
+    display: none;
+}

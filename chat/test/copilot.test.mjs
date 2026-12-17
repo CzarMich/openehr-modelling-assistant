@@ -166,7 +166,7 @@ test("Copilot receives bounded history and prepared images, while AQL can use an
     assert.equal(c.sent[0].attachments[0].contentUrl, "data:image/jpeg;base64,cHJlcGFyZWQ=");
     assert(c.sent[0].text.length < 65000);
     await assert.rejects(
-        copilotSession(client([]), args({ messages: [{ role: "user", content: "x".repeat(60010) }] })),
+        copilotSession(client([]), args({ messages: [{ role: "user", content: "x".repeat(100010) }] })),
         { code: "CONTEXT_INPUT_LIMIT" },
     );
 });

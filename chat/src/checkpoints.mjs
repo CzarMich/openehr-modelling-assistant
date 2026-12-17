@@ -1,4 +1,4 @@
-import { toolFailure } from "./tool-failures.mjs";
+import { toolFailure, returnedToolFailure } from "./tool-failures.mjs";
 import { validationDiagnostics } from "./validation-diagnostics.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
@@ -24,6 +24,7 @@ const RECOVERABLE = new Set([
     "template_validate",
     "archetype_validate",
     "model_validate",
+    "model_inspect",
     "model_generate_aql",
 ]);
 const digest = (value) => createHash("sha256").update(value).digest("hex");
@@ -102,7 +103,7 @@ export class Checkpoints {
         const entry = {
             id: previous?.id || randomUUID(),
             sha256,
-            name: String(name).slice(0, 240),
+            name: String(name === "template" && previous?.name ? previous.name : name).slice(0, 240),
             source,
             content,
             bytes: Buffer.byteLength(content),
@@ -194,7 +195,7 @@ export class Checkpoints {
                 result: response,
                 ...(failed
                     ? {
-                          failure: response.structuredContent?.failure || toolFailure(null, name),
+                          failure: returnedToolFailure(response, name) || toolFailure(null, name),
                           arguments:
                               Buffer.byteLength(JSON.stringify(args)) <= 2 * 1024 * 1024
                                   ? args

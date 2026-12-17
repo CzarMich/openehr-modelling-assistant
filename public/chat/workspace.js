@@ -293,3 +293,72 @@ fetch("/chat/api/session")
     .then(updateSession)
     .catch(() => status("Sign-in status could not be loaded. Refresh to retry."));
 navigateHash(true);
+
+// Immediate, local action labels; native title bubbles otherwise add a long browser delay.
+const actionTooltip = document.createElement("div");
+actionTooltip.id = "workspace-action-tooltip";
+actionTooltip.setAttribute("role", "tooltip");
+actionTooltip.hidden = true;
+document.body.append(actionTooltip);
+let tooltipControl = null;
+const tooltipSelector =
+    ".workspace-tabs button, .quiet-icon, #new-chat, #new-project, .leticia-header-actions button, .leticia-settings > summary";
+function hideActionTooltip() {
+    if (tooltipControl) {
+        const ids = (tooltipControl.getAttribute("aria-describedby") || "")
+            .split(" ")
+            .filter((id) => id && id !== actionTooltip.id);
+        if (ids.length) tooltipControl.setAttribute("aria-describedby", ids.join(" "));
+        else tooltipControl.removeAttribute("aria-describedby");
+    }
+    tooltipControl = null;
+    actionTooltip.hidden = true;
+}
+function showActionTooltip(control) {
+    if (!control) return;
+    if (tooltipControl !== control) hideActionTooltip();
+    const label =
+        control.title || control.dataset.actionHint || control.getAttribute("aria-label") || control.textContent.trim();
+    if (!label) return;
+    control.dataset.actionHint = label;
+    control.removeAttribute("title");
+    tooltipControl = control;
+    actionTooltip.textContent =
+        label +
+        (control.disabled
+            ? document.querySelector("#stop:not([hidden])")
+                ? " — available when the current operation finishes."
+                : " — currently unavailable; check sign-in and connection status."
+            : "");
+    actionTooltip.hidden = false;
+    const rect = control.getBoundingClientRect(),
+        box = actionTooltip.getBoundingClientRect();
+    const sidebar = control.closest(".sidebar, .application-navigation");
+    const x = sidebar ? rect.right + 8 : rect.left + rect.width / 2 - box.width / 2;
+    const y = sidebar ? rect.top + rect.height / 2 - box.height / 2 : rect.top - box.height - 8;
+    actionTooltip.style.left = Math.max(8, Math.min(innerWidth - box.width - 8, x)) + "px";
+    actionTooltip.style.top = Math.max(8, Math.min(innerHeight - box.height - 8, y)) + "px";
+    const ids = new Set((control.getAttribute("aria-describedby") || "").split(" ").filter(Boolean));
+    ids.add(actionTooltip.id);
+    control.setAttribute("aria-describedby", [...ids].join(" "));
+}
+document.addEventListener("pointerover", (event) => {
+    const control = event.target.closest?.(tooltipSelector);
+    if (control && !control.contains(event.relatedTarget)) showActionTooltip(control);
+});
+document.addEventListener("pointerout", (event) => {
+    if (tooltipControl && !tooltipControl.contains(event.relatedTarget)) hideActionTooltip();
+});
+document.addEventListener("focusin", (event) => showActionTooltip(event.target.closest?.(tooltipSelector)));
+document.addEventListener("focusout", hideActionTooltip);
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideActionTooltip();
+});
+document.addEventListener(
+    "scroll",
+    (event) => {
+        if (event.target === document || event.target.contains?.(tooltipControl)) hideActionTooltip();
+    },
+    true,
+);
+addEventListener("resize", hideActionTooltip);

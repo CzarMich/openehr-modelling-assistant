@@ -881,6 +881,36 @@ function toolChip(container, tool) {
         container.append(chip);
     }
     chip.dataset.status = tool.status;
+    chip.dataset.toolName = tool.name;
+    chip.dataset.itemId = tool.itemId || "";
+    chip.dataset.sequence = String(tool.sequence || 0);
+    chip.dataset.failureCode = tool.failure?.code || "";
+    if (tool.status === "completed" && tool.itemId) {
+        for (const prior of container.querySelectorAll('.tool-chip[data-status="failed"]')) {
+            if (
+                prior.dataset.toolName === tool.name &&
+                prior.dataset.itemId === tool.itemId &&
+                Number(prior.dataset.sequence) < Number(tool.sequence)
+            ) {
+                prior.dataset.recovery = "later-operation-completed";
+                prior.title =
+                    "A later operation for the same selected family completed. The original diagnostic remains in history; inspect the later result before claiming validation.";
+            }
+        }
+    }
+    const card = [...(container.closest(".message")?.querySelectorAll(".approval") || [])].find(
+        (node) => node.dataset.toolCallId === tool.id,
+    );
+    if (card && tool.status !== "running") {
+        card.replaceChildren();
+        const status = document.createElement("p");
+        status.textContent =
+            tool.status === "completed"
+                ? "Repository action completed. Save receipts and source readback determine verified completion."
+                : "Repository action did not complete. Read the diagnostic before retrying; do not assume a save occurred.";
+        card.append(status);
+        card.dataset.outcome = tool.status;
+    }
     chip.textContent =
         (tool.status === "completed" ? "✓ " : tool.status === "failed" ? "! " : "◌ ") +
         (toolLabels[tool.name] || tool.name.replaceAll("_", " "));
@@ -957,6 +987,7 @@ async function followResponse(id) {
 function approval(event, target) {
     const card = document.createElement("section");
     card.className = "approval";
+    card.dataset.toolCallId = event.toolCallId || "";
     const h = document.createElement("h3");
     h.textContent = toolLabels[event.tool] || "Review this model change";
     const p = document.createElement("p");
@@ -994,6 +1025,7 @@ function approval(event, target) {
                 method: "POST",
                 data: { id: event.id, approved },
             });
+            if (card.dataset.outcome) return;
             card.replaceChildren();
             const text = document.createElement("p");
             text.textContent = approved ? "Change confirmed. Applying the repository action…" : "Change cancelled.";

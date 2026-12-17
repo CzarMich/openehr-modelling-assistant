@@ -5,10 +5,10 @@ import { problem } from "./personal-http.mjs";
 export const estimateTokens = (value) =>
     Math.ceil(Buffer.byteLength(typeof value === "string" ? value : JSON.stringify(value) || "") / 3);
 export const DEFAULT_BUDGET = Object.freeze({
-    input: 12000,
+    input: 24000,
     history: 2000,
     result: 4000,
-    session: 48000,
+    session: 96000,
     turns: 8,
     idleMs: 30 * 60 * 1000,
 });

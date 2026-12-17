@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Continue longer modelling tasks from exact retained progress, improve diagnostics, and add interactive local guidance with immediate icon labels.
+
 - Use compact, flat workspace actions with quieter navigation and accessible touch targets.
 
 - Accept chat additions while modelling and repair routine authoring-plan errors internally.

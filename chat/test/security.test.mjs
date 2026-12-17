@@ -871,7 +871,7 @@ test("modelling can exceed sixteen tools but the bounded limit remains explicit"
     const f = await fixture(t, {
         provider: {
             run: async ({ callTool }) => {
-                for (let i = 0; i < 65; i++) await callTool("ckm_sources", {});
+                for (let i = 0; i < 129; i++) await callTool("ckm_sources", {});
             },
         },
     });
@@ -881,7 +881,7 @@ test("modelling can exceed sixteen tools but the bounded limit remains explicit"
         data: { content: "Start" },
     });
     assert.match(await response.text(), /tool limit/);
-    assert.equal(f.calls.length, 64);
+    assert.equal(f.calls.length, 128);
 });
 
 test("recovered draft downloads are private, excluded from shares and removed with the chat", async (t) => {
@@ -945,4 +945,67 @@ test("realm migration expires an old issuer session without deleting its private
     });
     assert.equal(auth.session({ headers: { cookie: "ModellingSession=legacy" } }), undefined);
     assert.equal(auth.sessions.has("legacy"), false);
+});
+
+test("native inspection failures have visible reasons and invalid reports never become green success", async (t) => {
+    for (const nativeError of [false, true]) {
+        const f = await fixture(t, {
+            mcp: {
+                tools: async () => [
+                    {
+                        name: "model_inspect",
+                        inputSchema: {
+                            type: "object",
+                            properties: { content: { type: "string" }, format: { type: "string" } },
+                        },
+                    },
+                ],
+                call: async () =>
+                    nativeError
+                        ? {
+                              isError: true,
+                              structuredContent: {
+                                  success: false,
+                                  error: { code: "SYNTHETIC_PARSE_ERROR", message: "private-engine-canary" },
+                              },
+                          }
+                        : {
+                              structuredContent: {
+                                  success: true,
+                                  result: {
+                                      valid: false,
+                                      findings: [
+                                          {
+                                              severity: "error",
+                                              code: "INVALID_SOURCE",
+                                              message: "Synthetic invalid model",
+                                          },
+                                      ],
+                                  },
+                              },
+                          },
+            },
+            provider: {
+                run: async ({ callTool }) => {
+                    await callTool("model_inspect", { content: "<operational_template/>", format: "opt14" });
+                    return "Inspection findings retained.";
+                },
+            },
+        });
+        const chat = await (await f.request("/chat/api/conversations", { method: "POST" })).json();
+        const response = await f.request("/chat/api/conversations/" + chat.id + "/messages", {
+            method: "POST",
+            data: { content: "Inspect this synthetic model" },
+        });
+        const text = await response.text();
+        const traces = text
+            .split("\n")
+            .filter((l) => l.startsWith("data: "))
+            .map((l) => JSON.parse(l.slice(6)))
+            .filter((e) => e.type === "tool" && e.name === "model_inspect");
+        assert.equal(traces.at(-1).status, "failed");
+        assert.equal(traces.at(-1).failure.code, nativeError ? "SYNTHETIC_PARSE_ERROR" : "MODEL_VALIDATION_FAILED");
+        assert.ok(traces.at(-1).failure.message.length > 20);
+        assert.ok(!text.includes("private-engine-canary"));
+    }
 });
