@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Recognise explicit planning corrections during source review without activating artifact creation or saves.
+
 - Wait for public route readiness before development deployment checks.
 
 - Reuse matching validated packages already on the current branch without repeating a save.

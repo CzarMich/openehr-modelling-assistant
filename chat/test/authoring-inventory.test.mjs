@@ -1004,3 +1004,51 @@ test("existing-package reuse preserves validation, coverage, history and decline
         else assert.equal(current.saved, undefined, mode);
     }
 });
+
+test("explicit planning correction during review resolves only the requested finding", (t) => {
+    const inv = fixture(t).open();
+    define(inv);
+    inv.call({
+        action: "block",
+        id: families[0],
+        code: "SOURCE_INCOMPLETE",
+        reason: "Concern assigned to the wrong requirement.",
+    });
+    inv.call({ action: "block", id: families[1], code: "SOURCE_INCOMPLETE", reason: "Separate source gap." });
+    const request = "Review the source and coverage, then resolve the wrongly scoped planning finding.";
+    inv.begin([{ role: "user", content: request }]);
+    const intent = authoringIntent([{ role: "user", content: request }]);
+    assert.equal(intent.planningRepair, true);
+    assert.equal(intent.author, false);
+    assert.equal(intent.deliver, false);
+    assert.throws(() => inv.call({ action: "select", id: families[0] }), { code: "AUTHORING_NOT_REQUESTED" });
+    assert.throws(() => inv.call({ action: "resolve", id: families[0], reason: "" }), /justification/);
+    inv.call({
+        action: "resolve",
+        id: families[0],
+        reason: "The inspected source and existing coverage place the finding under the other requirement.",
+    });
+    const rows = inv.status().items;
+    assert.equal(rows[0].block, undefined);
+    assert.equal(rows[0].resolvedFindings.length, 1);
+    assert.equal(rows[1].block.code, "SOURCE_INCOMPLETE");
+    assert.equal(rows[0].complete, false);
+    assert.equal(inv.status().clinicalApproval, false);
+});
+test("planning correction preserves explicit inspection, pause and negative instructions", () => {
+    for (const content of [
+        "Only review the finding, then resolve the planning blocker.",
+        "Keep this turn read-only. Then resolve the finding.",
+        "Pause. Then resolve the finding.",
+        "Review the finding and do not resolve the blocker.",
+        "Explain how to resolve the finding.",
+        "Why can you not resolve the finding?",
+        "Review the findings.",
+    ])
+        assert.equal(authoringIntent([{ role: "user", content }]).planningRepair, false, content);
+    for (const content of [
+        "Resolve the wrongly scoped inventory finding.",
+        "Review the source. If the finding belongs elsewhere, use workspace_authoring_plan resolve with the exact ID and a source-backed reason.",
+    ])
+        assert.equal(authoringIntent([{ role: "user", content }]).planningRepair, true, content);
+});
