@@ -11,6 +11,46 @@ const text = (value) =>
         .trim();
 const value = (response) => response?.structuredContent?.result || response?.structuredContent || {};
 const slug = /^[a-z][a-z0-9-]{0,63}$/;
+const LOCAL_FINDINGS = new Set(["SOURCE_INCOMPLETE", "CLINICAL_DECISION_REQUIRED"]);
+function findingOptions(block) {
+    if (!block) return undefined;
+    const local = LOCAL_FINDINGS.has(block.code);
+    return {
+        ...block,
+        scope: local ? "artifact" : "workspace",
+        resolutionOptions:
+            block.resolutionOptions ||
+            (local
+                ? [
+                      {
+                          label: "Verify the missing source",
+                          action: "Use available CKMs, saved models and authoritative source tools to verify the exact edition and definitions. Check instruments separately rather than assume identical licensing or definitions.",
+                      },
+                      {
+                          label: "Continue an editable draft",
+                          action: "Model verified portions and retain a clearly marked private draft. Leave unknown items, ranges and scoring unresolved; record missing requirements and continue the other families.",
+                      },
+                      {
+                          label: "Supply or choose the intended definition",
+                          action: "Request the specific missing edition, authorised item definitions or clinical choice only when available tools cannot resolve it. Explain exactly what is needed and how it will be used.",
+                      },
+                  ]
+                : [
+                      {
+                          label: "Restore required access or capability",
+                          action: "Explain the exact unavailable service or permission and its setup action. Do not bypass access, confirmation or clinical approval.",
+                      },
+                  ]),
+        recommendation:
+            block.recommendation ||
+            (local
+                ? "Try verified sources first, then continue a clearly marked draft and independent families while unresolved details remain open."
+                : "Restore the required access or capability before continuing affected operations."),
+    };
+}
+const needsDraftWork = (item) =>
+    item.block?.scope === "artifact" &&
+    (!item.draft || !item.validation?.valid || item.validation.sha256 !== item.draft.sha256);
 export function authoringIntent(messages = []) {
     const requests = messages
         .filter((m) => m.role === "user")
@@ -145,7 +185,13 @@ export class AuthoringInventory {
             requirements: i.requirements,
             complete: this.isComplete(i),
             stage: i.block
-                ? "blocked"
+                ? LOCAL_FINDINGS.has(i.block.code)
+                    ? i.draft && i.validation?.valid && i.validation.sha256 === i.draft.sha256
+                        ? "draft-review"
+                        : !i.draft
+                          ? "draft"
+                          : "validation"
+                    : "blocked"
                 : this.isComplete(i)
                   ? "verified"
                   : i.saved
@@ -162,10 +208,14 @@ export class AuthoringInventory {
             coverage: i.coverage,
             saved: i.saved,
             readback: i.readback,
-            block: i.block,
+            block: findingOptions(i.block),
+            resolvedFindings: i.resolvedFindings || [],
             terminology: i.terminology,
             openFindingCount: i.openFindingCount || 0,
         }));
+        const globalBlock = items.find((item) => item.block?.scope === "workspace");
+        const runnable = items.filter((item) => !item.complete && !item.block);
+        const draftWork = items.filter((item) => !item.complete && needsDraftWork(item));
         return {
             required: this.intent.bulk,
             deliveryRequired: this.deliveryRequired,
@@ -177,7 +227,16 @@ export class AuthoringInventory {
             sources: plan.sources,
             normalizations: plan.normalizations || [],
             selected: plan.selected,
-            next: items.find((i) => !i.complete)?.id || null,
+            next: globalBlock ? null : runnable[0]?.id || draftWork[0]?.id || null,
+            runnableOrder: globalBlock ? [] : [...runnable, ...draftWork].map((item) => item.id),
+            unresolved: items
+                .filter((item) => item.block)
+                .map((item) => ({
+                    id: item.id,
+                    name: item.name,
+                    draftId: item.draft?.id,
+                    ...item.block,
+                })),
             complete: items.every((i) => i.complete),
             completed: items.filter((i) => i.complete).length,
             total: items.length,
@@ -193,8 +252,10 @@ export class AuthoringInventory {
                 defined: false,
                 nextAction: "Define the source-pinned inventory from the attached modelling requirements.",
             };
+        const selected = status.items.find((i) => i.id === status.selected && !i.complete);
+        const globalBlock = status.items.find((i) => i.block?.scope === "workspace");
         const item =
-            status.items.find((i) => i.id === status.selected && !i.complete) || status.items.find((i) => !i.complete);
+            globalBlock || (selected && !selected.block ? selected : status.items.find((i) => i.id === status.next));
         const actions = {
             draft: "Retrieve exact dependencies and build this selected family using its inventory name.",
             validation:
@@ -206,7 +267,10 @@ export class AuthoringInventory {
             save: "Propose the retained validated draft at its declared path through the normal exact-change confirmation.",
             readback:
                 "Read the saved artifact at the returned revision and compare its exact hash; do not repeat the write.",
-            blocked: "Report the recorded external blocker without inventing clinical decisions.",
+            blocked:
+                "Explain the access/capability problem and its resolution options. Do not bypass permissions or confirmation.",
+            "draft-review":
+                "Present the retained draft and concrete resolution options. Missing source requirements remain open; this is not full design compliance.",
         };
         return {
             defined: true,
@@ -235,9 +299,17 @@ export class AuthoringInventory {
                 .filter((i) => i.complete)
                 .map((i) => ({ id: i.id, path: i.path, saved: i.saved, readback: i.readback })),
             remainingOrder: status.items.filter((i) => !i.complete).map((i) => i.id),
+            runnableOrder: status.runnableOrder,
+            unresolved: status.unresolved,
+            selectionRequired: !!item && status.selected !== item.id,
             nextAction: item
-                ? actions[item.stage] || "Read the exact inventory status and continue this artifact."
-                : "All inventory artifacts have verified completion evidence.",
+                ? (status.selected !== item.id ? "Select inventory item " + item.id + " first. " : "") +
+                  (item.block?.scope === "artifact"
+                      ? "Use verified portions to build and structurally validate a clearly marked private draft; keep unknown clinical details and scoring unfilled. Bind its exact draftId, explain resolution options, and continue independent families. Do not claim full coverage or repeat an uncertain save."
+                      : actions[item.stage] || "Read the exact inventory status and continue this artifact.")
+                : status.complete
+                  ? "All inventory artifacts have verified completion evidence."
+                  : "Retained drafts still have open findings. Present concrete options and the recommended next step for each; do not invent missing semantics or describe the full set as complete.",
             noReplay:
                 "Successful saves and completed families must not be replayed. Recheck access and current revisions before a new change. Technical progress is not clinical approval.",
         };
@@ -270,12 +342,23 @@ export class AuthoringInventory {
         return [
             {
                 tool: "authoring-inventory",
-                code: pending.some((i) => i.block) ? "AUTHORING_BLOCKED" : "AUTHORING_ITEMS_REMAIN",
-                message:
-                    "Required model families remain unfinished. Select the next incomplete item; a summary or one successful build is not completion.",
+                code: pending.some((i) => i.block?.scope === "workspace")
+                    ? "AUTHORING_BLOCKED"
+                    : status.next
+                      ? "AUTHORING_ITEMS_REMAIN"
+                      : "AUTHORING_OPEN_FINDINGS",
+                message: status.next
+                    ? "Continue the next runnable family (" +
+                      status.next +
+                      "). An artifact-specific source or clinical finding must not stop independent families. When only source-incomplete families remain, retain structurally valid private drafts from verified portions without inventing items or scoring; present concrete resolution options."
+                    : status.unresolved.length
+                      ? "Explain each remaining finding, concrete options and a recommended next step. Retained partial drafts are not complete or clinically approved. Access/capability restrictions remain enforced."
+                      : "Required model families remain unfinished.",
                 completed: status.completed,
                 total: status.total,
                 next: status.next,
+                runnableOrder: status.runnableOrder,
+                unresolved: status.unresolved,
                 pending: pending.map((i) => ({
                     id: i.id,
                     stage: i.stage,
@@ -292,6 +375,7 @@ export class AuthoringInventory {
                         i.coverage,
                         i.saved,
                         i.readback,
+                        i.block,
                     ]),
                 ),
             },
@@ -442,12 +526,35 @@ export class AuthoringInventory {
                     "This artifact is already verified. Select the next unfinished family; revision requires an explicit repair request.",
                 );
             plan.selected = item.id;
-            if (item.block) delete item.block;
+
             this.put(plan);
             return this.status();
         }
-        const item = this.selected(plan);
+        const item = args.id ? plan.items.find((entry) => entry.id === args.id) : this.selected(plan);
         if (!item) throw problem("Select the inventory item being modelled.");
+        if (args.action === "resolve") {
+            if (
+                !args.id ||
+                !item.block ||
+                typeof args.reason !== "string" ||
+                !text(args.reason) ||
+                args.reason.length > 700
+            )
+                throw problem(
+                    "Resolve an exact inventory item ID with a specific source-backed justification. This records a planning resolution, not clinical approval.",
+                );
+            item.resolvedFindings = [
+                ...(item.resolvedFindings || []),
+                {
+                    ...item.block,
+                    resolution: args.reason,
+                    resolvedAt: new Date().toISOString(),
+                },
+            ].slice(-12);
+            delete item.block;
+            this.put(plan);
+            return this.status();
+        }
         if (args.action === "bind") {
             const draft = this.checkpoints?.getDraft(args.draftId);
             if (!draft) throw problem("Choose a retained exact draft.");
@@ -500,7 +607,35 @@ export class AuthoringInventory {
                 args.reason.length > 700
             )
                 throw problem("Record a specific genuine blocker and the required action.");
-            item.block = { code: args.code, reason: args.reason };
+            if (
+                args.resolutionOptions !== undefined &&
+                (!Array.isArray(args.resolutionOptions) ||
+                    !args.resolutionOptions.length ||
+                    args.resolutionOptions.length > 5 ||
+                    args.resolutionOptions.some(
+                        (option) =>
+                            typeof option.label !== "string" ||
+                            !text(option.label) ||
+                            option.label.length > 120 ||
+                            typeof option.action !== "string" ||
+                            !text(option.action) ||
+                            option.action.length > 700,
+                    ))
+            )
+                throw problem("Provide 1–5 concrete resolution options with a short label and action.");
+            if (
+                args.recommendation !== undefined &&
+                (typeof args.recommendation !== "string" ||
+                    !text(args.recommendation) ||
+                    args.recommendation.length > 700)
+            )
+                throw problem("Provide a concise recommended next step.");
+            item.block = findingOptions({
+                code: args.code,
+                reason: args.reason,
+                ...(args.resolutionOptions ? { resolutionOptions: args.resolutionOptions } : {}),
+                ...(args.recommendation ? { recommendation: args.recommendation } : {}),
+            });
         } else throw problem("Unsupported authoring inventory action.");
         this.put(plan);
         return this.status();

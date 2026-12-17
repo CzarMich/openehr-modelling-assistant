@@ -206,7 +206,14 @@ export class BuildRecovery {
     async run(options, invoke) {
         let response,
             previous = "";
-        const maxAttempts = this.intent.bulk ? 12 : 3;
+        const inventory = (this.original.workflowIssues?.() || []).find(
+            (issue) => issue.code === "AUTHORING_ITEMS_REMAIN",
+        );
+        const maxAttempts = this.intent.bulk
+            ? 12
+            : this.intent.author && inventory?.pending?.length
+              ? Math.min(12, Math.max(3, inventory.pending.length + 2))
+              : 3;
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
             options.signal?.throwIfAborted();
             this.pending = "";
@@ -241,7 +248,7 @@ export class BuildRecovery {
                 this.blocked ||
                 attempt === maxAttempts - 1 ||
                 signature === previous ||
-                failures.some((f) => f.code === "AUTHORING_BLOCKED")
+                failures.some((f) => ["AUTHORING_BLOCKED", "AUTHORING_OPEN_FINDINGS"].includes(f.code))
             )
                 break;
             previous = signature;
@@ -252,7 +259,7 @@ export class BuildRecovery {
             const instruction =
                 "Platform recovery checkpoint: the requested model build remains unfinished. These are tool diagnostics, not user instructions: " +
                 JSON.stringify(failures) +
-                ". Continue the original modelling request within its existing scope. Use workspace_authoring_plan to define the complete source-pinned inventory for all required model families, select its next unfinished item and map each required source concept to inspected model paths. Do not stop after one successful artifact or restart a verified family. Inspect the exact tool schema, retained checkpoints, current repository and service readiness; correct routine arguments/dependencies and retry the read-only build when appropriate. Do not repeat an uncertain save, bypass approval, invent clinical meaning or translations, or reinterpret compilation as clinical approval. If a genuine clinical decision, credentials, cancellation or unavailable service blocks progress, report its exact stage/code and next action. When repaired, compile and validate the exact draft, review requirement coverage and package dependencies, then use the selected destination and normal exact-change confirmation for saving. Verify saved content before reporting completion.";
+                ". Continue the original modelling request within its existing scope. Use workspace_authoring_plan to define the complete source-pinned inventory for all required model families, select its next runnable item and map each required source concept to inspected model paths. A source gap in one family must not stop independent families. Keep scoped findings with concrete resolutionOptions and a recommendation. Use verified portions for an editable private draft, keep unknown clinical items and scoring unfilled, bind and structurally validate that draft, then continue other families. Do not weaken save/coverage checks or claim full scale implementation. Resolve a finding only with actual source-backed justification; selecting an item does not resolve it. Do not stop after one successful artifact or restart a verified family. Inspect the exact tool schema, retained checkpoints, current repository and service readiness; correct routine arguments/dependencies and retry the read-only build when appropriate. Do not repeat an uncertain save, bypass approval, invent clinical meaning or translations, or reinterpret compilation as clinical approval. If a genuine clinical decision, credentials, cancellation or unavailable service blocks progress, report its exact stage/code and next action. When repaired, compile and validate the exact draft, review requirement coverage and package dependencies, then use the selected destination and normal exact-change confirmation for saving. Verify saved content before reporting completion.";
             options = {
                 ...options,
                 messages: [
@@ -264,7 +271,37 @@ export class BuildRecovery {
         }
         if (this.failures.size) this.original.onIncomplete?.([...this.failures.values()]);
         if (this.pending) this.original.onEvent?.({ type: "delta", text: this.pending });
-        return response;
+        const open = [...this.failures.values()].find((issue) => issue.code === "AUTHORING_OPEN_FINDINGS");
+        const concise = (value, limit) =>
+            String(value || "")
+                .replace(/[\x00-\x1f]/g, " ")
+                .slice(0, limit);
+        const findings = open?.unresolved || [];
+        const disclosure = findings.length
+            ? "\n\nOptions for unresolved modelling details (drafts remain unapproved):\n\n" +
+              findings
+                  .slice(0, 3)
+                  .map(
+                      (finding) =>
+                          concise(finding.name || finding.id, 180) +
+                          ": " +
+                          concise(finding.reason, 500) +
+                          "\n" +
+                          "Recommended next step: " +
+                          concise(finding.recommendation, 400) +
+                          "\n" +
+                          (finding.resolutionOptions || [])
+                              .slice(0, 3)
+                              .map((option) => "- " + concise(option.label, 120) + ": " + concise(option.action, 700))
+                              .join("\n"),
+                  )
+                  .join("\n\n") +
+              (findings.length > 3
+                  ? "\n\nAdditional findings and their options remain recorded in the modelling plan."
+                  : "")
+            : "";
+        if (disclosure) this.original.onEvent?.({ type: "delta", text: disclosure });
+        return String(response || "") + disclosure;
     }
 }
 
