@@ -168,11 +168,54 @@
                         Help
                     </button>
                 </nav>
-                <button id="new-chat" class="new-chat" disabled>
-                    <span aria-hidden="true">+</span> New conversation
-                </button>
-                <button id="new-project" class="new-chat new-project" disabled>Create project</button>
-                <div class="sidebar-label">YOUR CHATS AND PROJECTS</div>
+                <div class="sidebar-project-toolbar">
+                    <div class="sidebar-label">Projects and chats</div>
+                    <div class="sidebar-create-actions">
+                        <button
+                            id="new-chat"
+                            aria-label="New conversation"
+                            title="New conversation"
+                            class="new-chat"
+                            disabled
+                        >
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.7"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M4 4h16v13H9l-5 4Z" />
+                                <path d="M12 7v7m-3-3.5h6" />
+                            </svg>
+                            New conversation
+                        </button>
+                        <button
+                            id="new-project"
+                            aria-label="Create project"
+                            title="Create project"
+                            class="new-chat new-project"
+                            disabled
+                        >
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.7"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path
+                                    d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"
+                                />
+                                <path d="M12 10v6m-3-3h6" /></svg
+                            >Create project
+                        </button>
+                    </div>
+                </div>
                 <nav id="conversations" aria-label="Your conversations">
                     <p class="empty-list">Your conversations will appear here.</p>
                 </nav>
