@@ -257,3 +257,49 @@ test("an explicit continuation retains the save goal, while a new no-save instru
     o.messages.push({ role: "user", content: "Build without saving." });
     assert.equal(new BuildRecovery(o).saveRequested, false);
 });
+
+test("invalid authoring-plan arguments are repaired internally without another user authorization", async () => {
+    let calls = 0,
+        passes = 0;
+    const recovery = new BuildRecovery({
+        ...options(async (name, args) => {
+            if (name === "workspace_authoring_plan" && ++calls === 1)
+                throw modellingError(
+                    "AUTHORING_PLAN_INVALID",
+                    "Artifact 1 requires an OUTPUT artifact path, such as templates/oet/Medication.oet.",
+                    { status: 400, stage: "protocol" },
+                );
+            return { structuredContent: { success: true } };
+        }),
+        messages: [
+            {
+                role: "user",
+                content:
+                    "Create drafts in the agreed order: treatment and medication, symptoms and assessments, investigations and adverse effects.",
+            },
+        ],
+    });
+    const answer = await recovery.run(recovery.wrap(), async (o) => {
+        passes++;
+        if (passes === 1) {
+            try {
+                await o.callTool("workspace_authoring_plan", {
+                    action: "define",
+                    items: [{ id: "Medication_Prescription", path: "T0062" }],
+                });
+            } catch {}
+            return "The plan is blocked.";
+        }
+        assert.match(o.messages.at(-1).content, /AUTHORING_PLAN_INVALID/);
+        assert.match(o.messages.at(-1).content, /existing scope/);
+        await o.callTool("workspace_authoring_plan", {
+            action: "define",
+            items: [{ id: "medication-prescription", path: "templates/oet/Medication.oet" }],
+        });
+        return "Plan repaired; proceeding in the chosen order.";
+    });
+    assert.equal(passes, 2);
+    assert.equal(calls, 2);
+    assert.equal(recovery.failures.size, 0);
+    assert.match(answer, /Plan repaired/);
+});

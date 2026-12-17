@@ -11,7 +11,18 @@ export class CodexProvider {
     constructor(config) {
         this.config = config;
     }
-    async run({ messages, images = [], tools, callTool, onEvent, signal, onLogin, instructions = INSTRUCTIONS }) {
+    async run({
+        messages,
+        images = [],
+        tools,
+        callTool,
+        onEvent,
+        signal,
+        onLogin,
+        steering,
+        accountSteering,
+        instructions = INSTRUCTIONS,
+    }) {
         if (!onLogin) messages = assertProviderContext(messages, this.config);
         let imageDirectory;
         const env = { PATH: process.env.PATH, LANG: "C.UTF-8", TOKIO_WORKER_THREADS: "2", RAYON_NUM_THREADS: "2" };
@@ -99,6 +110,44 @@ export class CodexProvider {
                 pending.set(id, { resolve, reject });
                 send({ id, method, params });
             });
+        let threadId = null,
+            turnId = null,
+            delivering = null,
+            steeringUnavailable = false;
+        const pump = () => {
+            if (steeringUnavailable || delivering || !threadId || !turnId || finished || !steering?.pending().length)
+                return;
+            delivering = (async () => {
+                while (turnId && !finished && steering.pending().length) {
+                    const updates = steering.pending();
+                    accountSteering?.(updates);
+                    try {
+                        await rpc("turn/steer", {
+                            threadId,
+                            expectedTurnId: turnId,
+                            input: [
+                                {
+                                    type: "text",
+                                    text:
+                                        "Additional user instructions for the current task:\n" +
+                                        JSON.stringify(updates),
+                                },
+                            ],
+                        });
+                        steering.deliver(updates, "live");
+                    } catch {
+                        steeringUnavailable = true;
+                        break;
+                    } // Keep additions for the next safe boundary.
+                }
+            })().finally(() => {
+                delivering = null;
+            });
+            delivering.catch((error) => {
+                if (!signal.aborted) fail(error);
+            });
+        };
+        const unsubscribe = steering?.subscribe(pump);
         const lines = createInterface({ input: child.stdout });
         // Do not log provider stderr: it can contain request data and account diagnostics.
         child.stderr.on("data", () => {});
@@ -185,8 +234,13 @@ export class CodexProvider {
                 onEvent({ type: "delta", text: delta });
             } else if (message.method === "turn/completed") {
                 if (data.turn?.status === "completed") {
-                    finished = true;
-                    settle.resolve(text);
+                    const delivery = delivering;
+                    turnId = null;
+                    Promise.resolve(delivery).finally(() => {
+                        if (finished) return;
+                        finished = true;
+                        settle.resolve(text);
+                    });
                 } else fail(new Error("Chat provider could not complete the response"));
             } else if (message.method === "error" && !data.willRetry)
                 fail(new Error("Chat provider unavailable. Please retry."));
@@ -238,13 +292,17 @@ export class CodexProvider {
                     );
                 }
             }
-            await rpc("turn/start", {
-                threadId: thread.thread.id,
+            threadId = thread.thread.id;
+            const started = await rpc("turn/start", {
+                threadId,
                 input,
                 effort: "low",
             });
+            turnId = started.turn.id;
+            pump();
             return await completion;
         } finally {
+            unsubscribe?.();
             signal.removeEventListener("abort", abort);
             lines.close();
             stop();

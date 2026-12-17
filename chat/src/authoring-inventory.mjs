@@ -20,13 +20,17 @@ export function authoringIntent(messages = []) {
     const diagnostic =
         /^\s*(why|what|where|which|explain|show|list|tell me|does|is |are )/i.test(plain) &&
         !/\b(then|also)\s+(fix|build|create|continue|proceed)/i.test(plain);
-    const continuation = /^\s*(continue|resume|yes|proceed|finish)\b/i.test(plain);
+    const continuation = /^\s*(continue|resume|yes|proceed|finish|start|follow|use (?:this|that|the))\b/i.test(plain);
     const request = continuation ? requests.slice(-4).join(" ") : latest;
     const author =
         !diagnostic &&
         /\b(create|build|generat\w*|proceed|continue|resume|finish|complete|model\w*|repair|fix|reprocess)\b/i.test(
             plain,
         );
+    const inheritedAuthoring =
+        continuation &&
+        requests.slice(0, -1).some((r) => /\b(create|build|generate|finish|remaining templates)\b/i.test(r)) &&
+        !diagnostic;
     const noSave = /\b(do not|don.t|without)\s+(save|saving|commit|committing|store|storing)\b/i.test(latest);
     const deliver =
         !diagnostic &&
@@ -34,14 +38,14 @@ export function authoringIntent(messages = []) {
         (/\b(save|commit|store|persist|deliver|upload)\b/i.test(request) ||
             /\b(on|in|into|to)\s+(?:(?:the|my|our|your)\s+)?(?:repo(?:sitory)?|git\s*hub)\b/i.test(request));
     const bulk =
-        author &&
+        (author || inheritedAuthoring) &&
         /\b(all|every|rest|remaining|others?|one at a time|non.?stop|none stop)\b/i.test(request) &&
         /\b(art[ei]facts?|templates?|models?|famil(?:y|ies)|others?|rest|remaining)\b/i.test(request);
     const fhirOnly =
         /\b(fhir|structuredefinitions?|profiles?|valuesets?|implementation guide)\b/i.test(request) &&
         !/\b(openehr|archetypes?|oet|opt)\b/i.test(request);
     return {
-        author: author && !fhirOnly,
+        author: (author || inheritedAuthoring) && !fhirOnly,
         deliver,
         bulk: bulk && !fhirOnly,
         noSave,
@@ -171,6 +175,7 @@ export class AuthoringInventory {
             repository: plan.repository,
             folder: plan.folder,
             sources: plan.sources,
+            normalizations: plan.normalizations || [],
             selected: plan.selected,
             next: items.find((i) => !i.complete)?.id || null,
             complete: items.every((i) => i.complete),
@@ -264,22 +269,58 @@ export class AuthoringInventory {
                 )
             )
                 throw problem("Pin each source to this conversation's exact attachment ID and SHA-256.");
-            const items = args.items.map((i) => {
+            const normalizations = [];
+            const canonicalId = (id) =>
+                typeof id === "string"
+                    ? id
+                          .normalize("NFKD")
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]+/g, "-")
+                          .replace(/^-+|-+$/g, "")
+                    : id;
+            const items = args.items.map((supplied, index) => {
+                const i = { ...supplied };
+                if (typeof i.id === "string" && !slug.test(i.id) && slug.test(canonicalId(i.id))) {
+                    normalizations.push({ item: index, field: "id", from: i.id, to: canonicalId(i.id) });
+                    i.id = canonicalId(i.id);
+                }
+
+                const errors = [];
+                if (!slug.test(i.id))
+                    errors.push(
+                        "id needs a lowercase letter followed by lowercase letters, digits or hyphens, at most 64 characters, e.g. medication-prescription",
+                    );
+                if (typeof i.name !== "string" || !text(i.name) || i.name.length > 180)
+                    errors.push("name needs a non-empty modelling title of at most 180 characters");
                 if (
-                    !slug.test(i.id) ||
-                    typeof i.name !== "string" ||
-                    !text(i.name) ||
-                    i.name.length > 180 ||
                     typeof i.path !== "string" ||
                     i.path.length > 240 ||
+                    !/^[A-Za-z0-9_-][A-Za-z0-9_./-]*$/.test(i.path) ||
+                    i.path.split("/").some((part) => !part || part.startsWith(".")) ||
                     i.path.includes("..") ||
-                    !/\.(oet|adlt|adl|adls|adlf)$/i.test(i.path)
+                    /^(?:\/|.*\\)|[\x00-\x1f]/.test(i.path) ||
+                    !(i.standard === "FHIR" ? /\.(fsh|json)$/i : /\.(oet|adlt|adl|adls|adlf)$/i).test(i.path)
                 )
-                    throw problem("Each artifact needs a stable ID, modelling name and safe exact source path.");
-                requireFolderPath(i.path, this.conversation.folder || "");
+                    errors.push(
+                        "path is the OUTPUT artifact filename (.oet/.adl/.adlt, or FHIR .fsh/.json), not the document or table locator; use templates/oet/Medication_prescription.oet inside the selected folder",
+                    );
+                if (errors.length)
+                    throw Object.assign(problem("Authoring item " + (index + 1) + ": " + errors.join("; ")), {
+                        code: "AUTHORING_PLAN_INVALID",
+                        retryable: true,
+                    });
+                const folder = this.conversation.folder || "";
+                if (folder && !i.path.startsWith(folder + "/")) {
+                    const before = i.path;
+                    i.path = folder + "/" + i.path;
+                    normalizations.push({ item: index, field: "path", from: before, to: i.path });
+                }
+                requireFolderPath(i.path, folder);
                 const organised = artifactPath(i.path, this.conversation.folder || "");
-                if (organised !== i.path)
-                    throw problem("Use the organised artifact path before defining this item: " + organised);
+                if (organised !== i.path) {
+                    normalizations.push({ item: index, field: "path", from: i.path, to: organised });
+                    i.path = organised;
+                }
                 if (
                     !Array.isArray(i.requirements) ||
                     !i.requirements.length ||
@@ -327,6 +368,7 @@ export class AuthoringInventory {
                     createdAt: new Date().toISOString(),
                 }),
                 items: all,
+                normalizations: [...(plan?.normalizations || []), ...normalizations],
             };
             this.put(plan);
             return this.status();

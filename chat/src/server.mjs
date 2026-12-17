@@ -1,3 +1,4 @@
+import { LiveUpdates } from "./live-updates.mjs";
 import { toolFailure, resultFailure, BUILD_TOOLS } from "./tool-failures.mjs";
 import { inspectModel } from "./model-viewer.mjs";
 import { exportModel } from "./model-exports.mjs";
@@ -936,7 +937,7 @@ export function createApplication(
                 }
             }
             const route = path.match(
-                /^\/chat\/api\/conversations\/([a-f0-9-]{36})(?:\/(messages|stop|approval|choice|settings|share|attachments|drafts|move-preview|move)(?:\/([a-f0-9-]{36}))?(?:\/(preview))?)?$/,
+                /^\/chat\/api\/conversations\/([a-f0-9-]{36})(?:\/(messages|updates|stop|approval|choice|settings|share|attachments|drafts|move-preview|move)(?:\/([a-f0-9-]{36}))?(?:\/(preview))?)?$/,
             );
             if (!route) throw Object.assign(new Error("Not found"), { status: 404 });
             const [, id, action, attachmentId, preview] = route,
@@ -1175,6 +1176,52 @@ export function createApplication(
                 active.get(key)?.controller.abort("USER_STOP");
                 return json(res, 200, { success: true });
             }
+            if (action === "updates" && req.method === "POST") {
+                const input = await body(req, ["content", "id"]);
+                if (typeof input.content !== "string" || !input.content.trim() || input.content.length > 8000)
+                    throw Object.assign(new Error("Enter an update of up to 8,000 characters."), { status: 400 });
+                const existing = conversation.messages.find((m) => m.id === input.id && m.steering);
+                if (existing) {
+                    if (existing.content !== input.content.trim())
+                        throw Object.assign(new Error("Update ID already used."), { status: 409 });
+                    return json(res, 200, { accepted: true, message: existing });
+                }
+                const turn = active.get(key);
+                if (!turn?.updates || turn.controller.signal.aborted)
+                    return json(res, 409, {
+                        error: "This response has finished. Send your information as the next message.",
+                        code: "TURN_FINISHED",
+                    });
+                if (turn.conversation.messages.length >= 79)
+                    throw Object.assign(new Error("Start a new conversation for more messages."), { status: 429 });
+                const item = turn.updates.add(input.content, input.id);
+                const message = {
+                    id: item.id,
+                    role: "user",
+                    content: item.content,
+                    steering: true,
+                    delivery: "queued",
+                    createdAt: new Date().toISOString(),
+                    turnMessageId: turn.reply.id,
+                };
+                const position = turn.conversation.messages.indexOf(turn.reply);
+                turn.conversation.messages.splice(position, 0, message);
+                if (turn.execution?.task) {
+                    turn.execution.task.clarifications ||= [];
+                    turn.execution.task.clarifications.push({
+                        messageId: message.id,
+                        text: message.content,
+                        source: "live-user-input",
+                    });
+                    turn.execution.persist();
+                }
+                turn.approval?.resolve(false);
+                turn.choice?.supersede?.();
+                turn.checkpoint();
+                turn.emit({ type: "user_update", message });
+                turn.updates.notify();
+                return json(res, 202, { accepted: true, message });
+            }
             if (action === "approval" && req.method === "POST") {
                 const input = await body(req),
                     turn = active.get(key);
@@ -1249,6 +1296,8 @@ export function createApplication(
                 turn = {
                     controller,
                     identity,
+                    conversation,
+                    updates: new LiveUpdates(),
                     approval: null,
                     provider: conversation.provider || "codex",
                     credentialIdentity:
@@ -1275,6 +1324,8 @@ export function createApplication(
             resumeBudget();
             const reply = { id: randomUUID(), role: "assistant", content: "", tools: [] };
             conversation.messages.push(reply);
+            turn.reply = reply;
+            const initialMessages = conversation.messages.filter((message) => message !== reply);
             conversation.run = { status: "running", messageId: reply.id, startedAt: new Date().toISOString() };
             store.save(identity, conversation);
             res.writeHead(200, {
@@ -1298,6 +1349,12 @@ export function createApplication(
             }, 15000);
             heartbeat.unref();
             let mcp, execution;
+            turn.emit = emit;
+            turn.checkpoint = checkpoint;
+            turn.updates.onDelivery = (ids, mode) => {
+                for (const message of conversation.messages) if (ids.includes(message.id)) message.delivery = mode;
+                emit({ type: "user_update_applied", ids, mode });
+            };
             let content = "",
                 toolCount = 0,
                 toolActivity = reply.tools;
@@ -1313,6 +1370,7 @@ export function createApplication(
                 emit({ type: "status", text: "Connecting to modelling tools…" });
                 mcp = mcpFactory(controller.signal);
                 execution = new TaskOrchestrator(config, store, identity, conversation);
+                turn.execution = execution;
                 const workspace = new WorkspaceTools(
                     mcp,
                     connections,
@@ -1325,7 +1383,7 @@ export function createApplication(
                     execution,
                 );
                 const messages = execution.prepare(
-                    conversation.messages.filter((message) => message !== reply),
+                    initialMessages,
                     { ...workspace.metadata(), repositoryState: await workspace.repositoryState() },
                     input,
                     {
@@ -1335,10 +1393,26 @@ export function createApplication(
                         access,
                     },
                 );
+                execution.task.clarifications ||= [];
+                for (const item of turn.updates.items)
+                    if (!execution.task.clarifications.some((c) => c.messageId === item.id))
+                        execution.task.clarifications.push({
+                            messageId: item.id,
+                            text: item.content,
+                            source: "live-user-input",
+                        });
+                execution.persist();
                 const tools = await workspace.tools(),
                     names = new Set(tools.map((t) => t.name));
                 checkpoint();
                 const result = await provider.run({
+                    steering: turn.updates,
+                    onSteeringResume: async () =>
+                        execution.resume(
+                            conversation.messages.filter((message) => message !== reply),
+                            { ...workspace.metadata(), repositoryState: await workspace.repositoryState() },
+                            { reason: "user_update", cursors: [] },
+                        ),
                     workflowIssues: () => execution.authoring.issues(),
                     onIncomplete: (issues) => {
                         execution.task.authoringIssues = issues;
@@ -1412,7 +1486,20 @@ export function createApplication(
                                     timer = setTimeout(cancel, 120000);
                                     timer.unref();
                                     controller.signal.addEventListener("abort", cancel, { once: true });
-                                    turn.choice = { id: choiceId, question, resolve: finish, cancel };
+                                    turn.choice = {
+                                        id: choiceId,
+                                        question,
+                                        resolve: finish,
+                                        cancel,
+                                        supersede: () =>
+                                            finish({
+                                                ...question,
+                                                selected: [],
+                                                text: "",
+                                                cancelled: true,
+                                                superseded: true,
+                                            }),
+                                    };
                                     emit({ type: "choice", id: choiceId, ...question });
                                 });
                                 trace.status = "completed";
@@ -1423,6 +1510,7 @@ export function createApplication(
                                 };
                             }
                             if (WRITE_TOOLS.has(name) || name === PERSONAL_WRITE) {
+                                const writeRevision = turn.updates.revision;
                                 workspace.checkWrite(name, args);
                                 const packagePlan = await workspace.prepareWrite(name, args);
                                 pauseBudget();
@@ -1456,6 +1544,13 @@ export function createApplication(
                                     });
                                 });
                                 turn.approval = null;
+                                if (writeRevision !== turn.updates.revision)
+                                    throw Object.assign(
+                                        new Error(
+                                            "New user information superseded this proposal. Reconcile the requirements and prepare a fresh exact change.",
+                                        ),
+                                        { code: "USER_UPDATE_REVIEW_REQUIRED", userSafe: true, status: 409 },
+                                    );
                                 if (!approved || controller.signal.aborted) throw new Error("Change was not confirmed");
                             }
                             const result = await workspace.call(name, args);
@@ -1514,13 +1609,13 @@ export function createApplication(
                     reason === "CONTEXT_INPUT_LIMIT"
                         ? "The current instructions and attachments exceed the input budget. Shorten the instructions, remove unneeded images, or ask your administrator to increase the context budget."
                         : reason === "CONTEXT_LIMIT"
-                          ? "This task reached its context budget. Continue from saved progress to start a fresh session with retained project state."
+                          ? "This response reached its context limit. Add a message to continue with retained project state."
                           : reason === "TIME_LIMIT"
                             ? "This response reached its time limit. Continue from saved progress to reuse retained drafts and completed modelling evidence."
                             : reason === "TOOL_LIMIT"
                               ? "This response reached its tool limit. Continue from saved progress to reuse completed work."
                               : reason === "USER_STOP"
-                                ? "Response stopped. Continue from saved progress when ready."
+                                ? "Response stopped. Add a message whenever you want to continue."
                                 : "The assistant was interrupted. Continue from saved progress to reuse retained drafts and completed modelling evidence.";
                 content = content ? content + "\n\n" + message : message;
                 reply.error = true;

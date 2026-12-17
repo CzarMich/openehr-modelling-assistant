@@ -116,3 +116,5 @@ readback per item; preserve incomplete status and precise blockers. DOCX inputs
 retain logical table coordinates and actual extraction limitations; refresh
 legacy derived text without modifying original bytes. Technical delivery does
 not certify clinical completeness or approval.
+
+REQ-F15 chat continuity includes authenticated additions during active execution, ordinary-composer continuation, precise internal plan repair and retained user ordering. Additions invalidate pending write approval; they never authorize clinical decisions or replay completed writes.

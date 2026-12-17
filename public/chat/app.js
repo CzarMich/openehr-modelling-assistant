@@ -81,6 +81,11 @@ let workspaceLoaded = false,
     editingProject = null,
     movingConversation = null,
     movePreview = null;
+let updateSubmitting = false,
+    updateRequest = null,
+    activeReply = null,
+    nextMessage = null,
+    finishingResponse = false;
 const expandedProjects = new Set();
 const toolLabels = {
     request_user_choice: "Your modelling choice",
@@ -194,9 +199,21 @@ function controls() {
     document
         .querySelectorAll(".conversation-row button, .project-actions button")
         .forEach((button) => (button.disabled = busy));
-    $("message").disabled = !ready || running;
+    $("message").disabled = !ready;
     $("task-context-mode").disabled = !ready || running;
-    $("send").disabled = !ready || !connected || busy || unsavedRepository || !$("message").value.trim();
+    $("send").disabled =
+        !ready ||
+        !connected ||
+        uploading ||
+        repositorySaving ||
+        projectSaving ||
+        updateSubmitting ||
+        unsavedRepository ||
+        !$("message").value.trim();
+    $("send").setAttribute("aria-label", running ? "Send update" : "Send message");
+    $("message").placeholder = running
+        ? "Add information while the agent works…"
+        : "Ask about an archetype, describe a model, or paste a draft…";
     $("new-chat").disabled = !ready || busy;
     $("new-project").disabled = !ready || busy;
     $("save-chat-project").disabled = !ready || busy;
@@ -768,6 +785,7 @@ function format(container, text) {
 function bubble(message) {
     const article = document.createElement("article");
     article.className = "message " + message.role;
+    if (message.id) article.dataset.messageId = message.id;
     const title = document.createElement("div");
     title.className = "message-header";
     title.textContent = message.role === "user" ? (sharedView ? "Participant" : "You") : "Modelling Assistant";
@@ -778,6 +796,12 @@ function bubble(message) {
     tools.className = "tool-list";
     for (const tool of message.tools || []) toolChip(tools, tool);
     article.append(title, tools, content);
+    if (message.steering) {
+        const status = document.createElement("p");
+        status.className = "live-update-status";
+        status.textContent = message.delivery === "queued" ? "Information received" : "Sent to the active agent";
+        article.append(status);
+    }
     if (message.attachments?.length && !sharedView) {
         const files = document.createElement("div");
         files.className = "attachment-list message-attachments";
@@ -800,18 +824,6 @@ function bubble(message) {
         actions.className = "message-actions";
         actions.append(copy);
         article.append(actions);
-        if ((message.error || message.needsAttention) && !sharedView && message === current?.messages?.at(-1)) {
-            const resume = document.createElement("button");
-            resume.type = "button";
-            resume.className = "resume-button";
-            resume.textContent = "Continue from saved progress";
-            resume.disabled = running || !!current?.running;
-            resume.onclick = () =>
-                send(
-                    "Continue the unfinished task from saved progress. Inspect retained drafts and completed modelling evidence first. Reuse the correct draft instead of rebuilding it; check current repository contents before retrying any save.",
-                ).catch((error) => notice(error.message));
-            actions.prepend(resume);
-        }
     }
     $("thread").append(article);
     return { article, content, tools, text: message.content || "" };
@@ -1027,12 +1039,63 @@ function completeChoice(event) {
     heading.id = "choice-" + event.id;
     heading.textContent = event.answer.question;
     result.textContent = event.answer.cancelled
-        ? "Question skipped."
+        ? event.answer.superseded
+            ? "Question updated by your latest information."
+            : "Question skipped."
         : "Your answer: " + [...event.answer.selected, event.answer.text].filter(Boolean).join("; ");
     card.replaceChildren(heading, result);
 }
+function showUserUpdate(message) {
+    if (document.querySelector('[data-message-id="' + message.id + '"]')) return;
+    if (!current.messages.some((m) => m.id === message.id)) current.messages.push(message);
+    const item = bubble(message);
+    const target = activeReply?.article?.isConnected
+        ? activeReply.article
+        : [...$("thread").children].reverse().find((e) => e.classList.contains("assistant"));
+    if (target) target.before(item.article);
+    for (const card of document.querySelectorAll(".approval"))
+        if (card.querySelector("button:not(:disabled)"))
+            card.textContent = "This proposal is being reviewed against your latest information.";
+}
+async function sendUpdate(text) {
+    if (updateSubmitting || !current || !text.trim()) return;
+    if (!updateRequest || updateRequest.content !== text.trim() || updateRequest.chat !== current.id)
+        updateRequest = { id: crypto.randomUUID(), content: text.trim(), chat: current.id };
+    const request = updateRequest;
+    updateSubmitting = true;
+    controls();
+    try {
+        const response = await fetch("/chat/api/conversations/" + request.chat + "/updates", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": session.csrf },
+            body: JSON.stringify({ id: request.id, content: request.content }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            if (data.code === "TURN_FINISHED") {
+                updateRequest = null;
+                if (running || finishingResponse) nextMessage = text;
+                else {
+                    updateSubmitting = false;
+                    queueMicrotask(() => send(text).catch((e) => notice(e.message)));
+                }
+                return;
+            }
+            throw new Error(data.error || "Your addition was not confirmed. It remains in the message box.");
+        }
+        showUserUpdate(data.message);
+        if ($("message").value.trim() === request.content) $("message").value = "";
+        updateRequest = null;
+        $("activity").textContent = "Information added. The agent will incorporate it as it continues…";
+    } finally {
+        updateSubmitting = false;
+        controls();
+        $("message").focus();
+    }
+}
 async function send(text) {
-    if (running || uploading || repositorySaving || projectSaving || sharedView || !text.trim()) return;
+    if (running) return sendUpdate(text);
+    if (uploading || repositorySaving || projectSaving || sharedView || !text.trim()) return;
     if (destinationChanged()) {
         notice("Press Save repository selection before sending your message.");
         return;
@@ -1047,12 +1110,13 @@ async function send(text) {
     await ensureConversation();
     $("welcome").hidden = true;
     $("thread").hidden = false;
-    $("message").value = "";
+    if ($("message").value.trim() === text.trim()) $("message").value = "";
     const message = { role: "user", content: text, attachments: pendingAttachments() };
     current.messages.push(message);
     bubble(message);
     renderAttachments();
     const target = bubble({ role: "assistant", content: "" });
+    activeReply = target;
     chatFollow.reset();
     running = true;
     chatSettings(false);
@@ -1095,6 +1159,12 @@ async function send(text) {
                     if (event.type === "delta") {
                         target.text += event.text;
                         format(target.content, target.text);
+                    } else if (event.type === "user_update") showUserUpdate(event.message);
+                    else if (event.type === "user_update_applied") {
+                        for (const id of event.ids) {
+                            const status = document.querySelector('[data-message-id="' + id + '"] .live-update-status');
+                            if (status) status.textContent = "Sent to the active agent";
+                        }
                     } else if (event.type === "status") $("activity").textContent = event.text;
                     else if (event.type === "choice") {
                         choiceCard(event, target);
@@ -1134,6 +1204,7 @@ async function send(text) {
     } catch (error) {
         if (error.name !== "AbortError") sendError = error.message;
     } finally {
+        finishingResponse = true;
         running = false;
         controller = null;
         $("activity").textContent = "";
@@ -1141,6 +1212,12 @@ async function send(text) {
         await open(current.id);
         if (sendError) notice(sendError);
         $("message").focus();
+        finishingResponse = false;
+        if (nextMessage) {
+            const pending = nextMessage;
+            nextMessage = null;
+            await send(pending);
+        }
     }
 }
 $("chat-form").onsubmit = (event) => {

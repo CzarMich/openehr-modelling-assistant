@@ -497,3 +497,46 @@ test("automatic context continuation is bounded and user cancellation wins", asy
     );
     assert.equal(resumes, 3);
 });
+
+test("a provider without native steering incorporates pending additions before final completion", async (t) => {
+    const { store } = fixture(t);
+    store.set("alice", "claude", "fixture-key");
+    const { LiveUpdates } = await import("../src/live-updates.mjs");
+    const steering = new LiveUpdates();
+    let runs = 0,
+        resumes = 0;
+    const providers = new Providers(
+        {},
+        {
+            store,
+            claude: () => ({
+                run: async (input) => {
+                    if (++runs === 1) {
+                        steering.add("Use the additional requirement");
+                        return "Original progress";
+                    }
+                    assert.match(input.messages.at(-1).content, /additional requirement/);
+                    return "Updated result";
+                },
+            }),
+        },
+    );
+    const output = await providers.run({
+        identity: "alice",
+        provider: "claude",
+        steering,
+        messages: [{ role: "user", content: "Inspect this fixture" }],
+        tools: [],
+        signal: new AbortController().signal,
+        onEvent() {},
+        callTool: async () => ({}),
+        onSteeringResume: async ({ updates }) => {
+            resumes++;
+            return [{ role: "user", content: "Continue the original task: " + updates[0].content }];
+        },
+    });
+    assert.equal(output, "Updated result");
+    assert.equal(runs, 2);
+    assert.equal(resumes, 1);
+    assert.equal(steering.pending().length, 0);
+});

@@ -174,15 +174,40 @@ export class Attachments {
         }
     }
     read(identity, conversation, args) {
-        const item = this.get(conversation, args.attachment),
-            offset = args.offset ?? 0;
+        const item = this.get(conversation, args.attachment);
+        let offset = args.offset ?? 0;
+        let search;
         if (!Number.isInteger(offset) || offset < 0 || offset > item.characters)
             throw problem("Choose a valid text offset.");
         const text = readFileSync(join(this.directory(identity, conversation.id), item.id + ".txt"), "utf8");
+        if (args.find !== undefined) {
+            if (
+                typeof args.find !== "string" ||
+                !args.find.trim() ||
+                args.find.length > 200 ||
+                /[\x00-\x1f]/.test(args.find)
+            )
+                throw problem("Use a source search or declared table/paragraph locator of up to 200 characters.");
+            const escaped = [...args.find.trim()].map((c) => (/[a-z0-9]/i.test(c) ? c : "\\" + c)).join("");
+            const pattern = new RegExp(escaped, "gi"),
+                matches = [];
+            let match;
+            while ((match = pattern.exec(text)) && matches.length < 20) matches.push(match.index);
+            if (!matches.length)
+                throw problem("No matching source text. Check the source locator or read by offset.", 404);
+            search = {
+                query: args.find.trim(),
+                offsets: matches,
+                hasMore: !!match,
+                scope: "matching source-text window, not complete document review",
+            };
+            if (args.offset === undefined) offset = matches[0];
+        }
         return {
             ...item,
             offset,
             text: text.slice(offset, offset + 12000),
+            ...(search ? { search } : {}),
             nextOffset: offset + 12000 < text.length ? offset + 12000 : null,
         };
     }

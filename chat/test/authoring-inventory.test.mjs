@@ -456,3 +456,67 @@ test("an explicit unresolved blocker prevents completion even after technical re
     assert.equal(inv.status().items[0].complete, false);
     assert.equal(inv.issues()[0].code, "AUTHORING_BLOCKED");
 });
+
+test("routine internal IDs and relative output layout are canonicalised with explicit evidence", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    const plan = inv.call({
+        action: "define",
+        sources: f.conversation.attachments.map(({ id, sha256 }) => ({ attachment: id, sha256 })),
+        items: [
+            {
+                id: "Medication_Prescription",
+                name: "Medication prescription",
+                path: "templates/Medication_prescription.oet",
+                requirements: [{ id: "medication", text: "Medication evidence", locator: "table T0062 row 2" }],
+            },
+        ],
+    });
+    assert.equal(plan.items[0].id, "medication-prescription");
+    assert.equal(plan.items[0].path, "bank/templates/oet/Medication_prescription.oet");
+    assert.ok(plan.normalizations.some((n) => n.field === "id"));
+    assert.ok(plan.normalizations.some((n) => n.field === "path"));
+});
+test("a follow-up ordering instruction preserves existing authoring permission", () => {
+    const intent = authoringIntent([
+        { role: "user", content: "Create all remaining templates" },
+        { role: "assistant", content: "Which first?" },
+        { role: "user", content: "Start with treatment, then assessment." },
+    ]);
+    assert.equal(intent.author, true);
+    assert.equal(intent.bulk, true);
+    assert.equal(
+        authoringIntent([
+            { role: "user", content: "Create all templates" },
+            { role: "user", content: "Why did that fail?" },
+        ]).author,
+        false,
+    );
+});
+test("invalid output paths produce field-specific planner diagnostics rather than an unconfirmed tool result", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    assert.throws(
+        () =>
+            inv.call({
+                action: "define",
+                sources: f.conversation.attachments.map(({ id, sha256 }) => ({ attachment: id, sha256 })),
+                items: [{ id: "medication", name: "Medication", path: "source.docx#T0062", requirements: [] }],
+            }),
+        (error) => error.code === "AUTHORING_PLAN_INVALID" && /OUTPUT artifact/.test(error.message),
+    );
+});
+
+test("source headings and table locators can be read directly without replaying earlier pages", async (t) => {
+    const f = fixture(t),
+        attachments = new Attachments(f.store);
+    const text = "earlier section ".repeat(1200) + "\nTABLE T0062\nMedication and treatment inventory\n";
+    f.conversation.attachments = [];
+    const item = await attachments.add("alice", f.conversation, "synthetic.txt", Buffer.from(text));
+    const page = attachments.read("alice", f.conversation, { attachment: item.id, find: "T0062" });
+    assert.ok(page.offset > 12000);
+    assert.match(page.text, /Medication and treatment/);
+    assert.doesNotMatch(page.text, /earlier section/);
+    assert.equal(page.search.scope, "matching source-text window, not complete document review");
+    assert.equal(page.sha256, sha(text));
+});

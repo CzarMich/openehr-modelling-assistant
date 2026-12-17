@@ -161,9 +161,20 @@ export class Providers {
         const original = options;
         const run = async (invoke) => {
             let input = options.messages && options.tools ? executionContext(this.config, options) : options;
-            for (let rotation = 0; ; rotation++) {
+            let rotation = 0,
+                followups = 0;
+            while (true) {
                 try {
-                    return await (recovery ? recovery.run(input, invoke) : invoke(input));
+                    const response = await (recovery ? recovery.run(input, invoke) : invoke(input));
+                    if (!original.steering?.pending().length || !original.onSteeringResume) return response;
+                    if (++followups > 8)
+                        throw Object.assign(new Error("Further user information remains queued."), {
+                            code: "USER_UPDATE_LIMIT",
+                        });
+                    const updates = original.steering.take();
+                    const messages = await original.onSteeringResume({ updates, response });
+                    input = executionContext(this.config, { ...original, messages, contextState: input.contextState });
+                    continue;
                 } catch (error) {
                     const contextLimited = input.signal?.reason === "CONTEXT_LIMIT" || error?.code === "CONTEXT_LIMIT";
                     if (!contextLimited || original.signal?.aborted) throw error;
@@ -171,7 +182,7 @@ export class Providers {
                     await input.settleTools?.();
                     original.signal?.throwIfAborted();
                     const messages = await original.onContextResume({
-                        rotation: rotation + 1,
+                        rotation: ++rotation,
                         cursors: input.contextProgress?.() || [],
                     });
                     original.onEvent?.({

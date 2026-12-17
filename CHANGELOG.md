@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Accept chat additions while modelling and repair routine authoring-plan errors internally.
+
 - Continue long modelling tasks from retained context, move chats without relocating files by default, and follow new chat responses automatically.
 
 - Rename the product to Modivara and support a realm rename without changing saved-work ownership.
