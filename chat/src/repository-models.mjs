@@ -282,6 +282,8 @@ export class RepositoryModels {
         if (args.expectedSha256 !== undefined && !/^[a-f0-9]{64}$/.test(args.expectedSha256))
             throw problem("Use the exact SHA-256 from the saved receipt.");
         const primary = await this.get(args);
+        const connection = this.connections.get(this.identity, args.repository);
+        const branchHead = await this.authorise(connection);
         if (!primary.exists) throw problem("The saved artifact is missing at this exact revision.", 404);
         if (args.expectedSha256 && primary.sha256 !== args.expectedSha256)
             throw Object.assign(problem("The saved artifact does not match the expected SHA-256.", 409), {
@@ -299,6 +301,8 @@ export class RepositoryModels {
             },
             path: args.path,
             ref: primary.ref,
+            branchHead,
+            currentBranchVerified: primary.ref === branchHead,
             revision: primary.revision,
             sha256: primary.sha256,
             scope: "Saved byte integrity only; not semantic validation or clinical approval.",

@@ -908,3 +908,99 @@ test("technical draft-status labels preserve the selected identity and unresolve
         code: "AUTHORING_FAMILY_MISMATCH",
     });
 });
+
+test("a verified existing current package establishes delivery without inventing a write", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    finish(inv, families[0]);
+    inv.observe(
+        "template_compile",
+        { content: "<template>" + families[0] + "</template>" },
+        result({ valid: true, output: { content: "current compiled OPT" } }),
+    );
+    const plan = inv.get(),
+        item = plan.items[0];
+    delete item.saved;
+    delete item.readback;
+    inv.put(plan);
+    const args = { repository: "repo", path: item.path };
+    const data = {
+        verified: true,
+        exists: true,
+        currentBranchVerified: true,
+        repository: "repo",
+        path: item.path,
+        ref: "a".repeat(40),
+        sha256: item.draft.sha256,
+        generatedOutputsVerified: true,
+        manifest: { schema: "openehr-template-package/2" },
+        fileCount: 6,
+        files: [{ kind: "opt", sha256: sha("current compiled OPT") }],
+    };
+    inv.observe("personal_repository_get", args, result(data));
+    assert.equal(inv.status().items[0].saved, undefined, "ordinary reads cannot fabricate delivery evidence");
+    inv.observe("personal_repository_verify", args, result(data));
+    const verified = inv.status().items[0];
+    assert.equal(verified.complete, true);
+    assert.equal(verified.saved.origin, "verified_existing_package");
+    assert.equal(verified.saved.writePerformed, false);
+    assert.equal(verified.readback.packageVerified, true);
+});
+test("existing-package reuse preserves validation, coverage, history and declined-review boundaries", (t) => {
+    for (const mode of [
+        "historical",
+        "hash",
+        "validation",
+        "coverage",
+        "declined",
+        "outputs",
+        "native-output",
+        "missing-native-output",
+        "clinical",
+    ]) {
+        const f = fixture(t),
+            inv = f.open();
+        define(inv);
+        finish(inv, families[0]);
+        inv.observe(
+            "template_compile",
+            { content: "<template>" + families[0] + "</template>" },
+            result({ valid: true, output: { content: "current compiled OPT" } }),
+        );
+        const plan = inv.get(),
+            item = plan.items[0];
+        delete item.saved;
+        delete item.readback;
+        if (mode === "validation") item.validation.valid = false;
+        if (mode === "missing-native-output") delete item.validation.outputSha256;
+        if (mode === "coverage") item.coverage = {};
+        if (mode === "declined") item.pendingSave = { code: "APPROVAL_DECLINED" };
+        if (mode === "clinical")
+            item.block = { code: "SOURCE_INCOMPLETE", scope: "artifact", reason: "Edition is unresolved" };
+        inv.put(plan);
+        inv.observe(
+            "personal_repository_verify",
+            { repository: "repo", path: item.path },
+            result({
+                verified: true,
+                exists: true,
+                currentBranchVerified: mode !== "historical",
+                repository: "repo",
+                path: item.path,
+                ref: "a".repeat(40),
+                sha256: mode === "hash" ? "f".repeat(64) : item.draft.sha256,
+                manifest: { schema: "openehr-template-package/2" },
+                generatedOutputsVerified: mode !== "outputs",
+                fileCount: 6,
+                files: [
+                    { kind: "opt", sha256: mode === "native-output" ? "e".repeat(64) : sha("current compiled OPT") },
+                ],
+            }),
+        );
+        const current = inv.status().items[0];
+        assert.equal(current.complete, false, mode);
+        if (mode === "clinical") assert.equal(current.block.code, "SOURCE_INCOMPLETE");
+        else assert.equal(current.saved, undefined, mode);
+    }
+});

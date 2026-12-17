@@ -478,3 +478,29 @@ test("legacy manifests keep missing output declarations explicit", async (t) => 
     assert.equal(result.validationPerformed, false);
     assert.match(result.limitation, /does not declare/);
 });
+
+test("current-branch verification pins the head and never reuses a moving branch receipt", async (t) => {
+    const { state, args, connections } = fixture(t);
+    const workspace = new WorkspaceTools(
+        { tools: async () => [] },
+        connections,
+        null,
+        "alice",
+        { id: "current" },
+        AbortSignal.timeout(10000),
+        false,
+    );
+    await workspace.tools();
+    const current = { repository: args.repository, path: args.path };
+    const first = (await workspace.call("personal_repository_verify", current)).structuredContent;
+    assert.equal(first.currentBranchVerified, true);
+    assert.equal(first.branchHead, ref);
+    const before = state.requests.length;
+    const second = (await workspace.call("personal_repository_verify", current)).structuredContent;
+    assert.equal(second.reused, undefined);
+    assert(state.requests.length > before, "current access and head must be checked again");
+    state.ref = "c".repeat(40);
+    const historical = (await workspace.call("personal_repository_verify", { ...current, ref })).structuredContent;
+    assert.equal(historical.currentBranchVerified, false);
+    assert.equal(historical.branchHead, state.ref);
+});
