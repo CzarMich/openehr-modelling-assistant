@@ -807,3 +807,38 @@ test("live continuation refreshes intent while a status question preserves activ
     inv.updateIntent([...active, { role: "user", content: "Stop for now" }]);
     assert.equal(inv.intent.author, false);
 });
+
+test("bulk builds align an exact unique runnable family without changing requirements", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    inv.call({ action: "select", id: families[0] });
+    const before = structuredClone(inv.get().items);
+    inv.assertBuild("template_build_oet", { name: families[1] });
+    assert.equal(inv.status().selected, families[1]);
+    assert.deepEqual(inv.get().items, before);
+    assert.deepEqual(inv.get().normalizations.at(-1), {
+        field: "selected",
+        from: families[0],
+        to: families[1],
+        reason: "Exact build name uniquely identifies an unfinished runnable inventory item.",
+    });
+});
+test("automatic family alignment cannot rebuild completion, guess names or override a single-family request", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    finish(inv, families[1]);
+    inv.call({ action: "select", id: families[0] });
+    assert.throws(() => inv.assertBuild("template_build_oet", { name: families[1] }), {
+        code: "AUTHORING_FAMILY_MISMATCH",
+    });
+    assert.throws(() => inv.assertBuild("template_build_oet", { name: "unlisted clinical model" }), {
+        code: "AUTHORING_FAMILY_MISMATCH",
+    });
+    inv.begin([{ role: "user", content: "Build the selected assessment draft" }]);
+    assert.throws(() => inv.assertBuild("template_build_oet", { name: families[2] }), {
+        code: "AUTHORING_FAMILY_MISMATCH",
+    });
+    assert.equal(inv.status().selected, families[0]);
+});

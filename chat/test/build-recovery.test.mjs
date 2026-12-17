@@ -418,3 +418,44 @@ test("recovery follows authenticated request updates rather than stale inspectio
     assert.equal(recovery.blocked, true);
     assert.equal(recovery.saveRequested, false);
 });
+
+test("selecting the intended existing family retires its name mismatch while preserving a real service failure", async () => {
+    const recovery = new BuildRecovery({
+        ...options(async (name, args) => {
+            if (name === "workspace_authoring_plan")
+                return {
+                    structuredContent: {
+                        selected: "investigation-results",
+                        items: [{ id: "investigation-results", name: "Investigation results" }],
+                    },
+                };
+            if (args.phase === "before-selection")
+                throw modellingError("AUTHORING_FAMILY_MISMATCH", "Selected inventory item is Adverse effects", {
+                    status: 400,
+                });
+            throw modellingError("MCP_SERVER_INTERNAL_ERROR", "The service failed internally", {
+                status: 503,
+                stage: "protocol",
+            });
+        }),
+        messages: [{ role: "user", content: "Build all remaining templates" }],
+    });
+    const text = await recovery.run(recovery.wrap(), async (o) => {
+        try {
+            await o.callTool("template_build_oet", { name: "Investigation results", phase: "before-selection" });
+        } catch {}
+        await o.callTool("workspace_authoring_plan", { action: "select", id: "investigation-results" });
+        try {
+            await o.callTool("template_build_oet", { name: "Investigation results" });
+        } catch {}
+        return "Service repair remains necessary.";
+    });
+    assert.equal(recovery.failures.has("authoring-selection"), false);
+    assert.equal(recovery.failures.get("template_build_oet:Investigation results").code, "MCP_SERVER_INTERNAL_ERROR");
+    assert.doesNotMatch(text, /Selected inventory item is Adverse effects/);
+    assert.match(text, /service failed internally/i);
+    assert.equal(
+        toolFailure(modellingError("MCP_SERVER_INTERNAL_ERROR", "Internal failure", { status: 503 })).retryable,
+        false,
+    );
+});

@@ -225,3 +225,18 @@ test("model reports use a bounded larger envelope while ordinary calls keep thei
     await assert.rejects(client.rpc("tools/call", { name: "template_build_oet" }), { code: "MCP_RESPONSE_LIMIT" });
     assert.equal(cancelled, true);
 });
+
+test("server internal errors remain distinct from invalid arguments and compiler findings", async (t) => {
+    const original = globalThis.fetch;
+    t.after(() => (globalThis.fetch = original));
+    globalThis.fetch = async () =>
+        new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: -32603, message: "An error occurred." } }));
+    const client = new McpClient({ mcpUrl: "https://modelling.example/mcp" }, new AbortController().signal);
+    await assert.rejects(client.rpc("tools/call", { name: "template_build_oet", arguments: {} }), (error) => {
+        assert.equal(error.code, "MCP_SERVER_INTERNAL_ERROR");
+        assert.equal(error.status, 500);
+        assert.match(error.message, /failed internally/);
+        assert.doesNotMatch(error.message, /rejected the tool request/);
+        return true;
+    });
+});

@@ -12,6 +12,17 @@ def update(source,images):
         source,count=re.subn(pattern,lambda match:match[1]+image,source)
         if count!=1: raise ValueError('Expected exactly one '+service+' container')
     return source
+def model_report_memory(primary):
+    from decimal import Decimal
+    limits=primary.setdefault('resources',{}).setdefault('limits',{})
+    value=str(limits.get('memory','0'))
+    match=re.fullmatch(r'((?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(Ki|Mi|Gi|Ti|Pi|Ei|[kKMGTPE]|m)?',value)
+    if not match:raise ValueError('Unsupported application memory quantity')
+    units={'':1,'m':Decimal('0.001'),'k':1000,'K':1000}
+    units.update({unit:1000**power for power,unit in enumerate(['M','G','T','P','E'],2)})
+    units.update({unit+'i':1024**power for power,unit in enumerate(['K','M','G','T','P','E'],1)})
+    if Decimal(match[1])*units[match[2] or '']<1073741824:limits['memory']='1Gi'
+
 def application_http(source,caddy):
     # The infrastructure validator already requires PyYAML on the delivery runner.
     import yaml
@@ -22,6 +33,7 @@ def application_http(source,caddy):
     targets=[container for container in containers if container.get('name')=='app']
     if len(targets)!=1:raise ValueError('Exactly one primary application container required')
     primary=targets[0]
+    model_report_memory(primary)
     primary.pop('command',None);primary.pop('args',None)
     environment=primary.setdefault('env',[])
     if len({entry['name'] for entry in environment})!=len(environment):raise ValueError('Duplicate runtime environment setting')

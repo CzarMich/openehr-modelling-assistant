@@ -1149,3 +1149,64 @@ test("the exact upload request can resume the same HTTP authoring plan without i
     }
     assert.ok(selected);
 });
+
+test("automatic bulk-family alignment records the actual built inventory item in HTTP traces", async (t) => {
+    const f = await fixture(t, {
+        mcp: {
+            tools: async () => [{ name: "template_build_oet", inputSchema: { type: "object" } }],
+            call: async () => ({
+                structuredContent: {
+                    success: true,
+                    result: {
+                        content: "<template/>",
+                        native_compile_check: { valid: true, status: "PASS", findings: [], inspection: { paths: [] } },
+                    },
+                },
+            }),
+        },
+        provider: {
+            run: async ({ callTool }) => {
+                await callTool("workspace_authoring_plan", {
+                    action: "define",
+                    items: [
+                        {
+                            id: "adverse-effects",
+                            name: "Adverse effects",
+                            path: "templates/oet/Adverse_effects.oet",
+                            requirements: [{ id: "source-a", text: "Synthetic source a", locator: "request" }],
+                        },
+                        {
+                            id: "investigation-results",
+                            name: "Investigation results",
+                            path: "templates/oet/Investigation_results.oet",
+                            requirements: [{ id: "source-b", text: "Synthetic source b", locator: "request" }],
+                        },
+                    ],
+                });
+                await callTool("workspace_authoring_plan", { action: "select", id: "adverse-effects" });
+                await callTool("template_build_oet", {
+                    name: "Investigation results",
+                    composition: "openEHR-EHR-COMPOSITION.encounter.v1",
+                    entries: [],
+                });
+                const status = await callTool("workspace_authoring_plan", { action: "status" });
+                assert.equal(status.structuredContent.selected, "investigation-results");
+                return "Inventory alignment retained.";
+            },
+        },
+    });
+    const c = await (await f.request("/chat/api/conversations", { method: "POST" })).json();
+    const response = await f.request("/chat/api/conversations/" + c.id + "/messages", {
+        method: "POST",
+        data: { content: "Continue authoring all remaining templates" },
+    });
+    const text = await response.text();
+    const traces = text
+        .split("\n")
+        .filter((l) => l.startsWith("data: "))
+        .map((l) => JSON.parse(l.slice(6)))
+        .filter((e) => e.type === "tool" && e.name === "template_build_oet");
+    assert.equal(traces.at(-1).status, "completed");
+    assert.equal(traces.at(-1).itemId, "investigation-results");
+    assert.doesNotMatch(text, /AUTHORING_FAMILY_MISMATCH/);
+});

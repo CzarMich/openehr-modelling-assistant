@@ -744,15 +744,32 @@ export class AuthoringInventory {
         }
         const item = this.selected(plan);
         if (!item) throw problem("Select the next incomplete workspace_authoring_plan item before building.");
-        if (name === "template_build_oet" && text(args.name || args.title) !== text(item.name))
+        if (name === "template_build_oet" && text(args.name || args.title) !== text(item.name)) {
+            const matches = plan.items.filter((row) => text(row.name) === text(args.name || args.title));
+            const candidate = matches.length === 1 ? matches[0] : null;
+            if (this.intent.bulk && candidate && this.status().runnableOrder.includes(candidate.id)) {
+                plan.normalizations ||= [];
+                plan.normalizations.push({
+                    field: "selected",
+                    from: plan.selected,
+                    to: candidate.id,
+                    reason: "Exact build name uniquely identifies an unfinished runnable inventory item.",
+                });
+                plan.selected = candidate.id;
+                this.put(plan);
+                return;
+            }
             throw Object.assign(
                 problem(
-                    "Build the selected model family using its inventory name: " +
+                    'Build request "' +
+                        text(args.name || args.title).slice(0, 200) +
+                        '" does not match selected inventory item "' +
                         item.name +
-                        ". Do not restart the earlier clinical-assessment draft.",
+                        '". Select the intended existing item or use its exact name; completed and blocked items are not retargeted automatically.',
                 ),
                 { code: "AUTHORING_FAMILY_MISMATCH", retryable: true },
             );
+        }
     }
     source(args) {
         if (typeof args.content === "string") return args.content;

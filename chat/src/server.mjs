@@ -1566,6 +1566,11 @@ export function createApplication(
                                 requireApproval(approvalOutcome, controller.signal);
                             }
                             const result = await workspace.call(name, args);
+                            if (
+                                BUILD_TOOLS.has(name) ||
+                                (name === "workspace_authoring_plan" && args.action === "select")
+                            )
+                                trace.itemId = execution.authoring?.selected()?.id || trace.itemId;
                             execution.task.drafts = workspace.checkpoints.summary().drafts;
                             execution.capture(name, args, result, workspace.lastCheckpoint);
                             const nativeCheck = [
@@ -1612,6 +1617,8 @@ export function createApplication(
                             emit({ type: "tool", ...trace });
                             return result;
                         } catch (error) {
+                            if (BUILD_TOOLS.has(name))
+                                trace.itemId = execution.authoring?.selected()?.id || trace.itemId;
                             trace.status = "failed";
                             const failure = toolFailure(error, name);
                             execution.authoring.observeFailure(name, args, failure);
