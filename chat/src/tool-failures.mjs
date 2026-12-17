@@ -1,5 +1,44 @@
 import { authoringIntent } from "./authoring-inventory.mjs";
 export function recoveryGuidance(code, tool) {
+    if (code === "AUTHORING_FAMILY_MISMATCH")
+        return {
+            automaticRecovery: true,
+            recommendation:
+                "Read the current inventory, align the intended existing item and exact build name, then retry. Routine planner arguments do not need new user authorization.",
+            options: [
+                {
+                    label: "Align inventory and build",
+                    action: "Select the exact existing intended item before building; preserve its source requirements.",
+                },
+                {
+                    label: "Use the selected family",
+                    action: "If the proposed name was wrong, use the actual selected inventory name without changing clinical content.",
+                },
+                {
+                    label: "Continue independent work",
+                    action: "Keep real source findings open and continue another authorised runnable item.",
+                },
+            ],
+        };
+    if (code === "MCP_SERVER_INTERNAL_ERROR")
+        return {
+            recommendation:
+                "The service failed internally; this is not a compiler finding or a request for user authorization. Retain the full source and inspect runtime diagnostics before retrying the same build.",
+            options: [
+                {
+                    label: "Inspect the service",
+                    action: "Check service health, bounded report and memory budgets, and the retained request diagnostic.",
+                },
+                {
+                    label: "Continue independent work",
+                    action: "Keep this build unverified while unaffected artifacts continue.",
+                },
+                {
+                    label: "Request an operator repair",
+                    action: "Provide the exact tool, checkpoint and internal-error code; retry after the service condition changes.",
+                },
+            ],
+        };
     if (["BUILD_NOT_VALID", "BUILD_REPORTED_FAILURE", "MODEL_VALIDATION_FAILED"].includes(code))
         return {
             recommendation:
@@ -113,7 +152,9 @@ export function toolFailure(error, tool) {
         ].includes(code)
             ? "rejected"
             : "unconfirmed",
-        retryable: error?.retryable === true || timeout || status === 429 || status >= 500,
+        retryable:
+            code !== "MCP_SERVER_INTERNAL_ERROR" &&
+            (error?.retryable === true || timeout || status === 429 || status >= 500),
         evidenceOnly: true,
         recovery: recoveryGuidance(code, tool),
     };
@@ -177,6 +218,7 @@ export class BuildRecovery {
         this.pending = "";
         this.built = false;
         this.saved = null;
+        this.selectionRequest = null;
         this.pendingReviews = new Map();
         this.savedFiles = new Map();
         this.verifiedFiles = new Set();
@@ -209,10 +251,28 @@ export class BuildRecovery {
                         result?.structuredContent?.success !== false
                     )
                         this.failures.delete("authoring-plan");
+                    if (
+                        name === "workspace_authoring_plan" &&
+                        args.action === "select" &&
+                        !result?.isError &&
+                        result?.structuredContent?.success !== false
+                    ) {
+                        const plan = result?.structuredContent?.result || result?.structuredContent;
+                        const selected = plan?.items?.find((item) => item.id === args.id && plan.selected === args.id);
+                        if (
+                            selected &&
+                            typeof this.selectionRequest === "string" &&
+                            selected.name === this.selectionRequest
+                        ) {
+                            this.failures.delete("authoring-selection");
+                            this.selectionRequest = null;
+                        }
+                    }
                     if (result?.structuredContent?.cancelled && !result?.structuredContent?.superseded)
                         this.blocked = true;
                     if (BUILD_TOOLS.has(name)) {
                         this.failures.delete("authoring-selection");
+                        this.selectionRequest = null;
                         const failure = resultFailure(name, result);
                         if (failure) {
                             this.failures.set(key, failure);
@@ -283,6 +343,8 @@ export class BuildRecovery {
                         this.buffering = true;
                     }
                     if (BUILD_TOOLS.has(name)) {
+                        if (error?.code === "AUTHORING_FAMILY_MISMATCH")
+                            this.selectionRequest = args.name || args.title;
                         this.failures.set(
                             error?.code === "AUTHORING_FAMILY_MISMATCH" ? "authoring-selection" : key,
                             toolFailure(error, name),

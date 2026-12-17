@@ -182,15 +182,24 @@ export class McpClient {
             );
         if (result.error) {
             const invalid = result.error.code === -32602,
-                missing = result.error.code === -32601;
+                missing = result.error.code === -32601,
+                internal = result.error.code === -32603;
             throw modellingError(
-                invalid ? "MCP_INVALID_ARGUMENTS" : missing ? "MCP_TOOL_UNAVAILABLE" : "MCP_TOOL_REQUEST_FAILED",
+                invalid
+                    ? "MCP_INVALID_ARGUMENTS"
+                    : missing
+                      ? "MCP_TOOL_UNAVAILABLE"
+                      : internal
+                        ? "MCP_SERVER_INTERNAL_ERROR"
+                        : "MCP_TOOL_REQUEST_FAILED",
                 invalid
                     ? "The modelling tool rejected its arguments. Read its current schema, correct the inputs and rebuild."
                     : missing
                       ? "The requested modelling tool is unavailable. Refresh the tool catalogue and check the configured service."
-                      : "The modelling service rejected the tool request. Inspect the retained failure checkpoint and service status.",
-                { status: invalid ? 400 : missing ? 404 : 503, stage: "protocol" },
+                      : internal
+                        ? "The modelling service failed internally before returning a confirmed result. Retain the full source and inspect service diagnostics and resource budgets; this is not a compiler finding."
+                        : "The modelling service rejected the tool request. Inspect the retained failure checkpoint and service status.",
+                { status: invalid ? 400 : missing ? 404 : internal ? 500 : 503, stage: "protocol" },
             );
         }
         return result.result;

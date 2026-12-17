@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Align bulk model builds with retained inventory and provision memory for complete model reports.
+
 - Resume retained authoring for upload requests and authenticated mid-run continuations.
 
 - Recover scoped authoring failures with retained full drafts and actionable review choices.

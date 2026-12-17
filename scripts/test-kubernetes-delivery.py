@@ -18,7 +18,7 @@ def baseline():
     return docs
 class ProductionTests(unittest.TestCase):
     def test_existing_identity_storage_credentials_and_dependencies_are_preserved(self):
-        before=baseline();caddy=(ROOT/'.docker/Caddyfile').read_text()
+        before=baseline();next(d for d in before if d['kind']=='Deployment' and d['metadata']['name']=='app')['spec']['template']['spec']['containers'][0]['resources']={'limits':{'memory':'256Mi','cpu':'1'},'requests':{'memory':'64Mi'}};caddy=(ROOT/'.docker/Caddyfile').read_text()
         text=G['application_http'](G['update'](yaml.safe_dump_all(before),IMAGES),caddy)
         after=list(yaml.safe_load_all(text))
         self.assertEqual(next(d for d in after if d['kind']=='PersistentVolumeClaim'),before[0])
@@ -31,6 +31,7 @@ class ProductionTests(unittest.TestCase):
         for name in ['cache','governance-db']:self.assertEqual(a[name],b[name])
         app=a['app']['spec']['template']['spec']['containers'][0]
         self.assertNotIn('command',app);self.assertNotIn('args',app)
+        self.assertEqual(app['resources'],{'limits':{'memory':'1Gi','cpu':'1'},'requests':{'memory':'64Mi'}})
         for name in ['app','ingress']:
             self.assertEqual(a[name]['metadata']['annotations']['argocd.argoproj.io/sync-options'],'Replace=true')
         self.assertNotIn('annotations',a['chat']['metadata'])
@@ -39,6 +40,11 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(app['readinessProbe']['httpGet']['httpHeaders'],[{'name':'Host','value':'127.0.0.1'}])
         self.assertEqual(next(d for d in after if d['kind']=='ConfigMap')['data']['Caddyfile'],caddy)
         self.assertEqual(G['application_http'](G['update'](text,IMAGES),caddy),text)
+    def test_larger_operator_report_memory_is_preserved(self):
+        for quantity in ['1536Mi','2Gi','2G']:
+            primary={'resources':{'limits':{'memory':quantity,'cpu':'2'},'requests':{'memory':'128Mi'}}}
+            before=copy.deepcopy(primary);G['model_report_memory'](primary)
+            self.assertEqual(primary,before)
     def test_wrong_registry_missing_component_and_duplicate_container_fail_closed(self):
         source=yaml.safe_dump_all(baseline())
         for bad in [{**IMAGES,'app':'evil.example/app:latest'},{k:v for k,v in IMAGES.items() if k!='engine'}]:
