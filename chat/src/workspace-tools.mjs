@@ -462,6 +462,28 @@ export class WorkspaceTools {
     async call(name, args) {
         if (["template_build_oet", "template_compile"].includes(name))
             this.execution?.authoring?.assertBuild(name, args);
+        // A retained OET is a template source, never an ADL archetype.
+        const requestedInspection = name === "model_inspect";
+        if (requestedInspection && args?.draftId && this.execution?.task?.mode === "independent")
+            throw problem(
+                "Generator drafts are unavailable in independent review. Read the current repository artifact.",
+                403,
+            );
+        const inspectionSource = requestedInspection
+            ? args?.draftId
+                ? this.checkpoints.getDraft(args.draftId).content
+                : args?.content
+            : null;
+        const templateInspection =
+            requestedInspection &&
+            typeof inspectionSource === "string" &&
+            /<(?:[A-Za-z_][\w.-]*:)?template(?:\s|>)/.test(inspectionSource) &&
+            /openEHR\/v1\/Template/.test(inspectionSource);
+        if (templateInspection) {
+            name = "template_compile";
+            const { format, ...sourceArgs } = args;
+            args = sourceArgs;
+        }
         let recoveredProvenance;
         if (this.draftTools?.has(name) && args?.draftId) {
             const draft = this.checkpoints.getDraft(args.draftId);

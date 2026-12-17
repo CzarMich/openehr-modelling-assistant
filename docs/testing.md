@@ -38,3 +38,5 @@ limitations remain open findings.
 Live additions and planner recovery: run the live-updates, codex, providers, authoring-inventory and build-recovery Node tests. Browser acceptance verifies an enabled composer during execution, delivery receipts, no automatic Stop, and no repeated saved-progress button. These are synthetic workflow checks; clinical review and exact save confirmation remain separate.
 
 Compact workspace actions retain native button semantics, readable labels, tooltips and visible keyboard focus. Verify desktop/mouse and mobile/touch layouts, project actions and composer operation.
+
+Durable/local guidance checks cover task-execution restart evidence, selected authoring continuation, native OET routing through WorkspaceTools, honest inspection failure status, immediate action labels, and Leticia's local dialogue/guidance with no API requests. Existing ownership, confirmation, source-isolation, reduced-motion and mobile layout checks remain required.

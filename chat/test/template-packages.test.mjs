@@ -708,3 +708,49 @@ test("a shared source changed between compilation and save is rejected before an
         assert.equal(f.state.writes.length, 0);
     }
 });
+
+test("retained OET inspection uses native template compilation instead of the ADL parser", async (t) => {
+    const f = fixture(t);
+    f.chat.repository = null;
+    const calls = [],
+        content = '<template xmlns="openEHR/v1/Template"><name>Adapter fixture</name></template>';
+    const schema = {
+        type: "object",
+        properties: { content: { type: "string" }, dependencies: { type: "array" }, format: { type: "string" } },
+        required: ["content"],
+    };
+    f.mcp.tools = async () => ["model_inspect", "template_compile"].map((name) => ({ name, inputSchema: schema }));
+    f.mcp.call = async (name, args) => {
+        calls.push({ name, args });
+        assert.equal(name, "template_compile");
+        assert.equal(args.content, content);
+        assert.equal(args.format, undefined);
+        return envelope({
+            valid: true,
+            content_sha256: hash(content),
+            findings: [],
+            inspection: { paths: [{ path: "/content", rm_type: "ENTRY" }] },
+        });
+    };
+    const workspace = f.makeWorkspace();
+    await workspace.tools();
+    const draftId = workspace.checkpoints.draft(content, "adapter.oet", "fixture");
+    const inspected = await workspace.call("model_inspect", { draftId, format: "adl2" });
+    assert.equal(inspected.structuredContent.result.valid, true);
+    assert.equal(calls.length, 1);
+    assert.equal(workspace.checkpoints.getDraft(draftId).name, "adapter.oet");
+    assert.ok(workspace.checkpoints.summary().steps.some((s) => s.tool === "template_compile"));
+});
+
+test("independent inspection cannot retrieve generator draft bytes", async (t) => {
+    const f = fixture(t),
+        workspace = f.makeWorkspace();
+    workspace.execution = { task: { mode: "independent" } };
+    workspace.checkpoints.getDraft = () => {
+        throw Error("Generator bytes must not be read");
+    };
+    await assert.rejects(
+        workspace.call("model_inspect", { draftId: "private-generator-draft" }),
+        (e) => e.status === 403,
+    );
+});

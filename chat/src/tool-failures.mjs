@@ -25,7 +25,14 @@ export function toolFailure(error, tool) {
         stage: ["transport", "protocol", "tool-call", "timeout", "repository", "compiler"].includes(error?.stage)
             ? error.stage
             : "tool-call",
-        outcome: ["AUTHORING_PLAN_INVALID", "USER_UPDATE_REVIEW_REQUIRED"].includes(code) ? "rejected" : "unconfirmed",
+        outcome: [
+            "AUTHORING_PLAN_INVALID",
+            "AUTHORING_FAMILY_MISMATCH",
+            "CHECKPOINT_NOT_FOUND",
+            "USER_UPDATE_REVIEW_REQUIRED",
+        ].includes(code)
+            ? "rejected"
+            : "unconfirmed",
         retryable: error?.retryable === true || timeout || status === 429 || status >= 500,
         evidenceOnly: true,
     };
@@ -250,4 +257,40 @@ export class BuildRecovery {
         if (this.pending) this.original.onEvent?.({ type: "delta", text: this.pending });
         return response;
     }
+}
+
+export function returnedToolFailure(response, tool) {
+    if (!response?.isError && response?.structuredContent?.success !== false) return null;
+    const data = response.structuredContent || {};
+    if (data.failure?.code) return data.failure;
+    const code =
+        typeof data.error?.code === "string" && /^[A-Z][A-Z0-9_]{1,99}$/.test(data.error.code)
+            ? data.error.code
+            : tool === "model_inspect"
+              ? "MODEL_INSPECTION_FAILED"
+              : "TOOL_REPORTED_FAILURE";
+    return {
+        tool,
+        code,
+        message:
+            tool === "model_inspect"
+                ? "Native model inspection failed (" +
+                  code +
+                  "). Read its retained report; inspect an OET through template compilation, not the ADL archetype parser."
+                : "The operation reported failure (" +
+                  code +
+                  "). Read the retained diagnostic report before continuing.",
+        outcome: [
+            "model_inspect",
+            "template_compile",
+            "template_validate",
+            "archetype_validate",
+            "opt_validate",
+            "model_validate",
+        ].includes(tool)
+            ? "rejected"
+            : "unconfirmed",
+        retryable: false,
+        evidenceOnly: true,
+    };
 }

@@ -1,0 +1,647 @@
+.michael-companion {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    z-index: 24;
+    width: 86px;
+    color: #183747;
+    font:
+        14px/1.5 system-ui,
+        sans-serif;
+    --michael-gaze-x: 0px;
+    --michael-gaze-y: 0px;
+}
+.michael-companion[hidden],
+.michael-companion [hidden] {
+    display: none !important;
+}
+.michael-character {
+    display: block;
+    width: 86px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #294052;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.michael-character:hover {
+    background: transparent;
+    transform: none;
+}
+.michael-character svg {
+    display: block;
+    width: 78px;
+    height: 106px;
+    overflow: visible;
+    filter: drop-shadow(0 2px 2px #173b5015);
+}
+.michael-character:focus-visible {
+    outline: 3px solid #007e87;
+    outline-offset: 4px;
+    border-radius: 16px;
+}
+.michael-name {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    background: #fffffff0;
+    border: 1px solid #dce5eb;
+    padding: 0 8px;
+    border-radius: 20px;
+}
+.michael-pupil {
+    transform: translate(var(--michael-gaze-x), var(--michael-gaze-y));
+    transition: transform 0.12s ease-out;
+}
+.michael-panel {
+    position: absolute;
+    right: 0;
+    bottom: 132px;
+    width: min(320px, calc(100vw - 2rem));
+    box-sizing: border-box;
+    padding: 22px 20px 14px;
+    background: #fff;
+    border: 1px solid #dce5d8;
+    border-radius: 18px 18px 6px 18px;
+    box-shadow: 0 10px 40px #173b5024;
+    text-align: left;
+}
+.michael-panel::after {
+    content: "";
+    position: absolute;
+    bottom: -9px;
+    right: 35px;
+    width: 14px;
+    height: 14px;
+    background: white;
+    border-right: 1px solid #dce5d8;
+    border-bottom: 1px solid #dce5d8;
+    transform: rotate(45deg);
+}
+.michael-panel .michael-kicker {
+    margin: 0 20px 10px 0;
+    color: #52727e;
+    font-size: 10px;
+    letter-spacing: 0.11em;
+    font-weight: 700;
+}
+.michael-panel .michael-heading {
+    font-size: 19px;
+    line-height: 1.25;
+    margin: 0 0 9px;
+    color: #183747;
+}
+.michael-panel .michael-copy {
+    margin: 0 0 15px;
+    font-size: 13px;
+    color: #3b5663;
+}
+.michael-panel button {
+    font-family: inherit;
+    min-height: 30px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: none;
+}
+.michael-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #56707c;
+    font-size: 22px !important;
+}
+.michael-topics {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+.michael-topics button {
+    padding: 5px 10px;
+    background: #eef7f7;
+    color: #17636b;
+    border: 1px solid #c9e3e4;
+}
+.michael-panel-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 13px;
+    padding-top: 9px;
+    border-top: 1px solid #edf1f3;
+    font-size: 10px;
+    color: #4e6672;
+}
+.michael-hide {
+    padding: 0 2px;
+    background: transparent;
+    color: #4f6c79;
+    border: 0;
+    text-decoration: underline;
+}
+.michael-panel button:focus-visible {
+    outline: 3px solid #007e87;
+    outline-offset: 2px;
+}
+.michael-arriving {
+    animation: michael-arrive 4.4s cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+.michael-arriving .michael-body {
+    transform-origin: 50% 90%;
+    animation: michael-jog 0.2s ease-in-out infinite alternate;
+}
+.michael-arriving .michael-foot-left {
+    transform-origin: 30px 115px;
+    animation: michael-step 0.2s ease-in-out infinite alternate;
+}
+.michael-arriving .michael-foot-right {
+    transform-origin: 65px 115px;
+    animation: michael-step 0.2s ease-in-out infinite alternate-reverse;
+}
+.michael-eye,
+.michael-brow {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.michael-blink .michael-eye {
+    animation: michael-blink 0.2s ease-in-out;
+}
+.michael-curious .michael-brow-left {
+    animation: michael-curious 1s ease-in-out;
+}
+@keyframes michael-arrive {
+    0% {
+        transform: translateX(calc(-100vw - 110px));
+    }
+    87% {
+        transform: translateX(5px);
+    }
+    100% {
+        transform: translateX(0);
+    }
+}
+@keyframes michael-jog {
+    from {
+        transform: translateY(0) rotate(-3deg);
+    }
+    to {
+        transform: translateY(-3px) rotate(3deg);
+    }
+}
+@keyframes michael-step {
+    from {
+        transform: rotate(-16deg);
+    }
+    to {
+        transform: rotate(16deg);
+    }
+}
+@keyframes michael-blink {
+    50% {
+        transform: scaleY(0.1);
+    }
+}
+@keyframes michael-curious {
+    40%,
+    65% {
+        transform: translateY(-4px) rotate(-8deg);
+    }
+}
+@media (max-width: 719px) {
+    .michael-companion {
+        width: 58px;
+        right: 10px;
+        bottom: 10px;
+    }
+    .michael-character {
+        width: 58px;
+    }
+    .michael-character svg {
+        width: 52px;
+        height: 71px;
+    }
+    .michael-panel {
+        bottom: 96px;
+        right: 0;
+        max-height: calc(100dvh - 125px);
+        overflow: auto;
+    }
+    .michael-name {
+        font-size: 10px;
+    }
+}
+
+.michael-looking .michael-pupil {
+    animation: michael-look 1s ease-in-out;
+}
+@keyframes michael-look {
+    25% {
+        transform: translate(-2px, -3px);
+    }
+    60% {
+        transform: translate(2px, -3px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .michael-companion,
+    .michael-companion * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+/* The chat composer has fixed controls near the corner: keep the parked guide below them. */
+body[data-section="chat"] .michael-companion {
+    width: 58px;
+    right: 10px;
+    bottom: 10px;
+}
+body[data-section="chat"] .michael-character {
+    width: 58px;
+}
+body[data-section="chat"] .michael-character svg {
+    width: 52px;
+    height: 71px;
+}
+body[data-section="chat"] .michael-panel {
+    bottom: 104px;
+}
+
+/* Keep restoration outside the hidden companion and every tab panel. */
+.michael-restore {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    z-index: 24;
+    min-height: 44px;
+    padding: 10px 14px;
+    margin: 0;
+    border: 1px solid var(--ui-control-border, #7b8e7c);
+    border-radius: var(--ui-radius, 8px);
+    background: var(--ui-surface, #fff);
+    color: var(--ui-primary, #23614e);
+    font: 600 13px/1.5 var(--ui-font, system-ui, sans-serif);
+    cursor: pointer;
+}
+.michael-restore:hover {
+    background: var(--ui-primary-soft, #edf4ee);
+}
+.michael-restore[hidden] {
+    display: none !important;
+}
+
+/* Character movement is direct manipulation; tips stay within the viewport. */
+.michael-character {
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.michael-dragging .michael-character {
+    cursor: grabbing;
+}
+.michael-dragging {
+    animation: none;
+}
+.michael-companion .michael-panel {
+    position: fixed;
+    right: auto;
+    bottom: auto;
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+}
+.michael-companion .michael-panel::after {
+    display: none;
+}
+.michael-move-hint {
+    color: #4e6672;
+    font-size: 12px;
+    margin: 12px 0;
+}
+.michael-panel-footer {
+    flex-wrap: wrap;
+}
+.michael-reset {
+    border: 1px solid #c9d8e4;
+    background: #fafbf7;
+    color: #24392f;
+    padding: 5px 8px;
+}
+
+.michael-companion .michael-panel {
+    margin: 0;
+}
+.integration-page .michael-character,
+.integration-page .michael-character:not(:disabled):hover {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    min-height: 0;
+    box-shadow: none;
+}
+
+/* A compact local conversation, with secondary preferences out of the way. */
+.michael-companion {
+    width: 64px;
+    --leticia-surface: #fff;
+    --leticia-ink: #172b22;
+    --leticia-soft: #edf4ee;
+}
+.michael-character {
+    width: 64px;
+}
+.michael-character svg {
+    width: 62px;
+    height: 84px;
+}
+.michael-name {
+    font-size: 10px;
+    color: #174734;
+}
+.michael-panel {
+    width: min(340px, calc(100vw - 24px));
+    max-height: min(520px, calc(100dvh - 120px));
+    bottom: 108px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    background: var(--leticia-surface);
+    color: var(--leticia-ink);
+    border: 1px solid #cbd9ce;
+    border-radius: 14px;
+    box-shadow: 0 12px 40px #172b2226;
+    font:
+        13px/1.5 "Modeller Inter",
+        system-ui,
+        sans-serif;
+}
+.michael-panel::after {
+    display: none;
+}
+.leticia-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #dce4d9;
+}
+.michael-panel .michael-kicker {
+    margin: 0;
+    color: var(--leticia-ink);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+}
+.leticia-presence {
+    font-size: 11px;
+    color: var(--leticia-ink);
+}
+.leticia-presence i {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #32715d;
+    margin-right: 4px;
+}
+.leticia-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+.michael-panel .leticia-header-actions button,
+.leticia-settings > summary {
+    position: static;
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    min-height: 28px;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--leticia-ink);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    list-style: none;
+}
+.leticia-settings > summary::-webkit-details-marker {
+    display: none;
+}
+.leticia-header-actions button:hover,
+.leticia-settings > summary:hover {
+    background: var(--leticia-soft);
+}
+.leticia-settings {
+    position: relative;
+}
+.leticia-settings > div {
+    position: absolute;
+    right: 0;
+    top: 34px;
+    z-index: 3;
+    display: grid;
+    gap: 6px;
+    width: 220px;
+    padding: 12px;
+    background: var(--leticia-surface);
+    border: 1px solid #cbd9ce;
+    border-radius: 8px;
+    box-shadow: 0 6px 24px #172b2226;
+}
+.leticia-settings label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+.leticia-settings button {
+    min-height: 30px;
+    text-align: left;
+    border: 0;
+    background: var(--leticia-soft);
+    color: var(--leticia-ink);
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+.leticia-body {
+    min-height: 0;
+    overflow: auto;
+    padding: 12px 14px;
+}
+.michael-panel .michael-heading {
+    font-size: 16px;
+    line-height: 1.35;
+    margin: 0 0 8px;
+    color: var(--leticia-ink);
+}
+.michael-panel .michael-copy {
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0 0 10px;
+    color: var(--leticia-ink);
+}
+.michael-panel .michael-topics {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin: 0 0 10px;
+}
+.michael-panel .michael-topics button {
+    min-height: 30px;
+    margin: 0;
+    padding: 4px 7px;
+    font: inherit;
+    font-size: 11px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--leticia-soft);
+    color: var(--leticia-ink);
+}
+.leticia-dialogue {
+    max-height: 180px;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.leticia-dialogue p {
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-line;
+    margin: 8px 0;
+    padding: 7px 9px;
+    border-radius: 7px;
+    color: var(--leticia-ink);
+}
+.leticia-question {
+    background: var(--leticia-soft);
+    margin-left: 20px !important;
+}
+.leticia-answer {
+    border-left: 2px solid #a64b18;
+    padding-left: 9px !important;
+}
+.leticia-ask {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    border-top: 1px solid #dce4d9;
+}
+.leticia-input-label {
+    display: block;
+    font-size: 11px;
+    margin-bottom: 4px;
+    color: var(--leticia-ink);
+}
+.leticia-ask > div {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.leticia-ask input {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    padding: 6px 8px;
+    border: 1px solid #94aa9b;
+    border-radius: 6px;
+    background: var(--leticia-surface);
+    color: var(--leticia-ink);
+    font: inherit;
+}
+.leticia-ask button {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: #23614e;
+    color: white;
+    font-size: 20px;
+}
+.michael-panel .michael-panel-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin: 0;
+    padding: 0 14px 10px;
+    border: 0;
+    font-size: 10px;
+    color: var(--leticia-ink);
+}
+.michael-panel-footer button {
+    border: 0;
+    background: transparent;
+    color: var(--leticia-ink);
+    font: inherit;
+    padding: 4px;
+}
+.leticia-highlight {
+    outline: 3px solid #a64b18 !important;
+    outline-offset: 3px;
+}
+.leticia-responding .michael-body {
+    animation: leticia-nod 0.65s ease;
+}
+.leticia-working .leticia-presence i {
+    background: #a64b18;
+}
+@keyframes leticia-nod {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    40% {
+        transform: translateY(3px) rotate(2deg);
+        transform-origin: center;
+    }
+}
+html[data-theme="dark"] .michael-companion {
+    --leticia-surface: #182b24;
+    --leticia-ink: #edf5ee;
+    --leticia-soft: #294237;
+}
+@media (max-width: 600px), (pointer: coarse) {
+    .michael-character {
+        width: 56px;
+    }
+    .michael-character svg {
+        width: 52px;
+        height: 70px;
+    }
+    .michael-panel {
+        max-height: calc(100dvh - 110px);
+    }
+    .michael-panel .leticia-header-actions button,
+    .leticia-settings > summary,
+    .michael-panel .michael-topics button,
+    .leticia-ask button,
+    .leticia-settings button {
+        min-height: 44px;
+        min-width: 44px;
+        height: auto;
+    }
+    .leticia-ask input {
+        min-height: 44px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .leticia-responding .michael-body {
+        animation: none;
+    }
+}

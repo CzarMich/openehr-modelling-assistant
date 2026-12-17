@@ -520,3 +520,25 @@ test("source headings and table locators can be read directly without replaying 
     assert.equal(page.search.scope, "matching source-text window, not complete document review");
     assert.equal(page.sha256, sha(text));
 });
+
+test("the critical continuation checkpoint retains selected family, exact draft and verified saves", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    finish(inv, families[0]);
+    inv.call({ action: "select", id: families[1] });
+    inv.observe(
+        "template_build_oet",
+        {},
+        result({ content: "<template>treatment</template>", draftId: "retained-treatment" }),
+    );
+    const restarted = f.open(),
+        focus = restarted.continuation();
+    assert.equal(focus.selected.id, families[1]);
+    assert.equal(focus.selected.draft.id, "retained-treatment");
+    assert.equal(focus.selected.stage, "validation");
+    assert.match(focus.nextAction, /Validate the retained draftId/);
+    assert.ok(focus.completed.some((i) => i.id === families[0] && i.saved && i.readback));
+    assert.ok(!focus.remainingOrder.includes(families[0]));
+    assert.match(focus.noReplay, /must not be replayed/);
+});

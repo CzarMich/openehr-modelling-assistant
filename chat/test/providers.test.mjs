@@ -482,8 +482,8 @@ test("automatic context continuation is bounded and user cancellation wins", asy
         }),
         { code: "CONTEXT_LIMIT" },
     );
-    assert.equal(runs, 4);
-    assert.equal(resumes, 3);
+    assert.equal(runs, 7);
+    assert.equal(resumes, 6);
     const cancelled = new AbortController();
     cancelled.abort("USER_STOP");
     await assert.rejects(
@@ -495,7 +495,7 @@ test("automatic context continuation is bounded and user cancellation wins", asy
             },
         }),
     );
-    assert.equal(resumes, 3);
+    assert.equal(resumes, 6);
 });
 
 test("a provider without native steering incorporates pending additions before final completion", async (t) => {

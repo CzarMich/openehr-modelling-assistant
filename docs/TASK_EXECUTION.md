@@ -34,7 +34,7 @@ Logical sessions retain bounded context affinity across short follow-ups. Every 
 
 The message API additionally accepts `sessionMode` (`auto`, `fresh`, `independent`), an extensible uppercase `taskType`, and `completeTask: true` to close a milestone. Classification selects context, not authorization. Task families cover existing openEHR, AQL, terminology and repository operations and can identify FHIR work without claiming new FHIR profile/IG validation support.
 
-Failures preserve task receipts and exact drafts. A restart marks an abandoned task failed when its conversation is reopened; the next turn uses a fresh context cohort. Recovery is user-requested through continuation and never silently retries writes with uncertain outcomes. Different conversations have different task records; no task rewrites another task's history. Shared repository writes still use existing Git concurrency guards.
+Failures preserve task receipts and exact drafts. A restart marks an abandoned task failed when its conversation is reopened; the next turn uses a fresh context cohort. An explicit continuation keeps the original task ID/objective and completed evidence for the same conversation and destination. Context thresholds can rotate automatically up to six times with a critical checkpoint naming the selected family, draft, source cursor and next action. Recovery never silently retries writes with uncertain outcomes. Different conversations have different task records; no task rewrites another task's history. Shared repository writes still use existing Git concurrency guards.
 
 ## Persistence and privacy
 
@@ -48,10 +48,11 @@ Connection secrets never enter task context; project configuration contains only
 
 | Variable | Default | Meaning |
 |---|---:|---|
-| `CHAT_CONTEXT_INPUT_TOKENS` | 12000 | Approximate initial provider input, including instructions, schemas and image allowance |
+| `CHAT_CONTEXT_INPUT_TOKENS` | 24000 | Approximate initial provider input, including instructions, schemas and image allowance |
 | `CHAT_CONTEXT_HISTORY_TOKENS` | 2000 | Maximum historical conversation contribution |
 | `CHAT_TOOL_RESULT_TOKENS` | 4000 | Approximate maximum tool-result page |
-| `CHAT_CONTEXT_SESSION_TOKENS` | 48000 | Execution/context threshold, with an 8192-token reserve |
+| `CHAT_CONTEXT_SESSION_TOKENS` | 96000 | Execution/context threshold, with an 8192-token reserve |
+| `CHAT_TURN_MAX_TOOL_CALLS` | 128 | Bounded tool operations per browser turn |
 | `CHAT_SESSION_MAX_TURNS` | 8 | Maximum turns in a logical context cohort |
 | `CHAT_SESSION_IDLE_SECONDS` | 1800 | Maximum idle age before rotation |
 
@@ -77,8 +78,7 @@ their exact attempted arguments within the 2 MiB source limit (larger attempts r
 safe reasons and checkpoint references. A later successful build resolves that
 operation; an unresolved build leaves the task needing attention, not completed.
 
-The provider can receive at most two bounded recovery continuations, with an
-unchanged failure stopping after the first continuation. User cancellation,
+Build recovery uses at most three provider passes for an ordinary request or twelve for bulk authoring, with an unchanged failure stopping after the first continuation. Context rotation is separately bounded to six automatic continuations. User cancellation,
 expired access and an uncertain or declined write stop continuation. Recovery
 uses the existing provider/tool budgets and approval handlers; it never replays
 a write or invents clinical meaning. Source/coverage review, exact dependency

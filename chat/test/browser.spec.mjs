@@ -2180,3 +2180,64 @@ test("information can be added while the agent works without pressing Stop or sh
     expect(stops).toBe(0);
     await expect(page.getByRole("button", { name: "Continue from saved progress", exact: true })).toHaveCount(0);
 });
+
+test("icon action labels appear immediately on hover and keyboard focus, including disabled actions", async ({
+    page,
+}) => {
+    await page.goto("/chat/");
+    const models = page.getByRole("tab", { name: "Models", exact: true }),
+        tooltip = page.getByRole("tooltip");
+    await models.hover();
+    await expect(tooltip).toBeVisible({ timeout: 500 });
+    await expect(tooltip).toContainText("Models");
+    await models.focus();
+    await expect(models).toHaveAttribute("aria-describedby", /workspace-action-tooltip/);
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toBeHidden();
+    await page.locator("#new-chat").hover();
+    await expect(tooltip).toContainText("New conversation", { timeout: 500 });
+    await expect(tooltip).toContainText("currently unavailable");
+});
+
+test("Leticia explains current warnings and guides locally without sending model or API requests", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("modeller.michael.seen", "true"));
+    await login(page);
+    const character = page.getByRole("button", { name: "Ask Leticia for prompt and token tips", exact: true });
+    await character.click();
+    const panel = page.getByRole("region", { name: "Leticia's guidance", exact: true });
+    await expect(panel).toBeVisible();
+    await page.evaluate(() => {
+        const message = document.createElement("article"),
+            tool = document.createElement("span");
+        message.className = "message assistant";
+        tool.className = "tool-chip";
+        tool.dataset.status = "failed";
+        tool.dataset.toolName = "model_inspect";
+        tool.dataset.failureCode = "MODEL_INSPECTION_FAILED";
+        tool.textContent = "Model inspection failed";
+        message.append(tool);
+        document.getElementById("thread").append(message);
+    });
+    await panel.getByLabel("Leticia settings", { exact: true }).click();
+    await panel.getByLabel("Reduce Leticia’s motion", { exact: true }).check();
+    await panel.getByLabel("Leticia settings", { exact: true }).click();
+    const requests = [];
+    page.on("request", (r) => {
+        if (r.method() !== "GET") requests.push(r.url());
+    });
+    await panel.getByRole("button", { name: "Explain warnings", exact: true }).click();
+    await expect(panel.getByRole("log")).toContainText("Template sources need native compilation");
+    await panel.getByLabel("Ask Leticia about this workspace").fill("How many tokens do you use?");
+    await panel.getByRole("button", { name: "Ask Leticia", exact: true }).click();
+    await expect(panel.getByRole("log")).toContainText("without model calls");
+    await panel.getByRole("button", { name: "Guide me", exact: true }).click();
+    await expect(page.locator("#message")).toHaveClass(/leticia-highlight/);
+    expect(requests).toEqual([]);
+    await expect(page.locator("#michael-companion")).not.toHaveClass(/leticia-responding/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const box = await panel.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+});

@@ -178,7 +178,7 @@ export class Providers {
                 } catch (error) {
                     const contextLimited = input.signal?.reason === "CONTEXT_LIMIT" || error?.code === "CONTEXT_LIMIT";
                     if (!contextLimited || original.signal?.aborted) throw error;
-                    if (!original.onContextResume || rotation >= 3) throw contextLimit();
+                    if (!original.onContextResume || rotation >= 6) throw contextLimit();
                     await input.settleTools?.();
                     original.signal?.throwIfAborted();
                     const messages = await original.onContextResume({

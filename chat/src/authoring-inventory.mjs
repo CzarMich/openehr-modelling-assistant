@@ -16,7 +16,7 @@ export function authoringIntent(messages = []) {
         .filter((m) => m.role === "user")
         .map((m) => String(m.content || "").split("\n\nWorkspace context")[0]);
     const latest = requests.at(-1) || "",
-        plain = latest.replace(/^\s*now[,\s]+/i, "");
+        plain = latest.replace(/^\s*(?:now[,\s]+|please\s+)/i, "");
     const diagnostic =
         /^\s*(why|what|where|which|explain|show|list|tell me|does|is |are )/i.test(plain) &&
         !/\b(then|also)\s+(fix|build|create|continue|proceed)/i.test(plain);
@@ -184,6 +184,62 @@ export class AuthoringInventory {
             items,
             clinicalApproval: false,
             coverageScope: "Proposed source requirements mapped to real model paths; not clinical approval.",
+        };
+    }
+    continuation() {
+        const status = this.status();
+        if (!status.defined)
+            return {
+                defined: false,
+                nextAction: "Define the source-pinned inventory from the attached modelling requirements.",
+            };
+        const item =
+            status.items.find((i) => i.id === status.selected && !i.complete) || status.items.find((i) => !i.complete);
+        const actions = {
+            draft: "Retrieve exact dependencies and build this selected family using its inventory name.",
+            validation:
+                "Validate the retained draftId. Repair this exact draft only if findings require it; do not rebuild completed families.",
+            coverage:
+                "Compile or inspect the retained draft for actual model paths, then map only its missing source requirements.",
+            terminology:
+                "Qualify this exact artifact against the configured terminology server; keep unresolved findings explicit.",
+            save: "Propose the retained validated draft at its declared path through the normal exact-change confirmation.",
+            readback:
+                "Read the saved artifact at the returned revision and compare its exact hash; do not repeat the write.",
+            blocked: "Report the recorded external blocker without inventing clinical decisions.",
+        };
+        return {
+            defined: true,
+            inventoryId: status.id,
+            revision: status.revision,
+            selected: item
+                ? {
+                      id: item.id,
+                      name: item.name,
+                      standard: item.standard,
+                      path: item.path,
+                      stage: item.stage,
+                      draft: item.draft,
+                      validation: item.validation
+                          ? { valid: item.validation.valid, sha256: item.validation.sha256 }
+                          : null,
+                      missingCoverage: item.requirements
+                          .filter((r) => !item.coverage?.[r.id]?.length)
+                          .map((r) => ({ id: r.id, locator: r.locator })),
+                      saved: item.saved,
+                      readback: item.readback,
+                      block: item.block,
+                  }
+                : null,
+            completed: status.items
+                .filter((i) => i.complete)
+                .map((i) => ({ id: i.id, path: i.path, saved: i.saved, readback: i.readback })),
+            remainingOrder: status.items.filter((i) => !i.complete).map((i) => i.id),
+            nextAction: item
+                ? actions[item.stage] || "Read the exact inventory status and continue this artifact."
+                : "All inventory artifacts have verified completion evidence.",
+            noReplay:
+                "Successful saves and completed families must not be replayed. Recheck access and current revisions before a new change. Technical progress is not clinical approval.",
         };
     }
     issues() {
@@ -462,10 +518,13 @@ export class AuthoringInventory {
         const item = this.selected(plan);
         if (!item) throw problem("Select the next incomplete workspace_authoring_plan item before building.");
         if (name === "template_build_oet" && text(args.name || args.title) !== text(item.name))
-            throw problem(
-                "Build the selected model family using its inventory name: " +
-                    item.name +
-                    ". Do not restart the earlier clinical-assessment draft.",
+            throw Object.assign(
+                problem(
+                    "Build the selected model family using its inventory name: " +
+                        item.name +
+                        ". Do not restart the earlier clinical-assessment draft.",
+                ),
+                { code: "AUTHORING_FAMILY_MISMATCH", retryable: true },
             );
     }
     source(args) {
@@ -523,7 +582,13 @@ export class AuthoringInventory {
         if (
             item.draft &&
             (["template_build_oet"].includes(name) ||
-                (["template_compile", "template_validate", "archetype_validate", "model_validate"].includes(name) &&
+                ([
+                    "template_compile",
+                    "template_validate",
+                    "archetype_validate",
+                    "model_validate",
+                    "model_inspect",
+                ].includes(name) &&
                     sourceHash === item.draft.sha256)) &&
             typeof report.valid === "boolean"
         ) {
@@ -539,7 +604,11 @@ export class AuthoringInventory {
                 item.derivedHashes = [...new Set([...(item.derivedHashes || []), hash(report.output.content)])];
             changed = true;
         }
-        if (name === "model_inspect" && item.derivedHashes?.includes(sourceHash) && report.valid === true) {
+        if (
+            name === "model_inspect" &&
+            (item.derivedHashes?.includes(sourceHash) || item.draft?.sha256 === sourceHash) &&
+            report.valid === true
+        ) {
             item.paths = (report.inspection?.paths || []).map((p) => p.path);
             changed = true;
         }

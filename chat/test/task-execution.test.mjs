@@ -119,7 +119,7 @@ test("deduplication preserves distinct warnings and errors, and budget failure c
         ],
     };
     assert.deepEqual(compactToolResult(result).content, [{ type: "text", text: "Useful warning" }]);
-    assert.throws(() => executionContext({}, { messages: [user("x".repeat(50000))], tools: [] }), {
+    assert.throws(() => executionContext({}, { messages: [user("x".repeat(100000))], tools: [] }), {
         code: "CONTEXT_INPUT_LIMIT",
     });
     const run = executionContext(
@@ -431,4 +431,34 @@ test("fresh context keeps the same task, current project instructions, source cu
     assert.match(content, /private-page/);
     assert.match(content, /never repeat an uncertain write/i);
     assert.equal(fresh.length, 1);
+});
+
+test("an explicit continuation after process restart keeps the original task and completed evidence", (t) => {
+    const f = fixture(t),
+        first = new TaskOrchestrator(f.config, f.store, "alice", f.chat);
+    const original = user("Create the remaining treatment and assessment templates using the selected repository.");
+    first.prepare([original], metadata, {}, "alice");
+    first.capture(
+        "personal_repository_save",
+        { path: "treatment.oet" },
+        { structuredContent: { saved: true, sha256: "source-hash", revision: "saved-revision" } },
+    );
+    first.handoff({ result: "Treatment saved", nextActions: ["Validate the retained assessment draft."] });
+    first.task.status = "needs_attention";
+    first.persist();
+    const id = first.task.id,
+        next = new TaskOrchestrator(f.config, f.store, "alice", f.chat);
+    const prepared = next.prepare(
+        [original, user("Please continue and complete the templates")],
+        metadata,
+        {},
+        "alice",
+    );
+    assert.equal(next.task.id, id);
+    assert.equal(next.task.objective, original.content);
+    assert.equal(next.task.evidence.length, 1);
+    assert.equal(next.task.evidence[0].saved, true);
+    assert.match(prepared.at(-1).content, /Create the remaining treatment and assessment/);
+    assert.match(prepared.at(-1).content, /authoringCheckpoint/);
+    assert.equal(next.ledger.get(id).evidence[0].revision, "saved-revision");
 });
