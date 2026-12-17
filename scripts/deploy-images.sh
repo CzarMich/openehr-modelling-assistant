@@ -99,6 +99,11 @@ PY
 trap rollback ERR
 if [[ "$storage" == true ]]; then scripts/prepare-postgres.sh "$state_dir" "${compose[@]}"; fi
 "${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 180
+# Container health can precede the proxy's registration of the replacement route.
+# Wait only on a public read-only health endpoint; never replay an MCP operation.
+curl --fail --silent --show-error --connect-timeout 2 --max-time 5 \
+  --retry 12 --retry-delay 2 --retry-max-time 60 --retry-all-errors \
+  "$origin/health" > /dev/null
 python3 - "$config/runtime.env" "$origin" "$state_dir/deployment/evidence/$revision.json" <<'PY'
 import os,subprocess,sys
 from pathlib import Path
