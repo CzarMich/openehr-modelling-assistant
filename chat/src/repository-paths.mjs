@@ -94,3 +94,11 @@ export function artifactPath(path, folder = "") {
     const name = prefix ? relative.slice(prefix.length + 1) : relative;
     return (folder ? folder + "/" : "") + category + "/" + name;
 }
+
+// Generated outputs can exceed editable source documents; neither budget is unbounded.
+export function modelFileLimit(path = "") {
+    return /\.(?:opt(?:\.xml)?|webtemplate\.json)$/i.test(path) ||
+        /(?:^|\/)data\/json\/web-templates\/[^/]+\.json$/i.test(path)
+        ? 8 * 1024 * 1024
+        : 2 * 1024 * 1024;
+}

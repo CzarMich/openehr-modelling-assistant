@@ -3,7 +3,7 @@ import { randomUUID, createHash } from "node:crypto";
 import { join } from "node:path";
 import { ProviderStore } from "./provider-store.mjs";
 import { httpsUrl, personalRequest, problem } from "./personal-http.mjs";
-import { artifactKind } from "./repository-paths.mjs";
+import { artifactKind, modelFileLimit } from "./repository-paths.mjs";
 import { ProjectMoves } from "./project-moves.mjs";
 
 export const CKM_SOURCE_LIMIT = 5;
@@ -333,7 +333,11 @@ export class PersonalConnections {
                   "?ref=" +
                   encodeURIComponent(ref || repo.branch)
                 : "/repository/files/" + encodeURIComponent(path) + "?ref=" + encodeURIComponent(ref || repo.branch);
-        const response = await this.remote(this.repoApi(repo), suffix, { signal });
+        const fileLimit = modelFileLimit(path);
+        const response = await this.remote(this.repoApi(repo), suffix, {
+            signal,
+            maxResponseBytes: Math.max(4 * 1048576, Math.ceil(fileLimit * 1.4) + 65536),
+        });
         if (response.status === 404) return { exists: false, revision: null, path, repository: visible(repo) };
         let data;
         try {
@@ -351,21 +355,22 @@ export class PersonalConnections {
         ) {
             const { RepositoryModels } = await import("./repository-models.mjs");
             const reader = new RepositoryModels(this, identity, signal);
-            const content = await reader.readBlob(repo, data.sha);
+            const content = await reader.readBlob(repo, data.sha, fileLimit);
             return { exists: true, revision: data.sha, path, content, repository: visible(repo) };
         }
         if (
             (data.type && data.type !== "file") ||
             data.encoding !== "base64" ||
             typeof data.content !== "string" ||
-            data.size > 2 * 1024 * 1024
+            data.size > fileLimit
         )
             throw problem("The repository file is unavailable or too large.", 413);
         const revision = repo.kind === "github" ? data.sha : data.last_commit_id;
         if (typeof revision !== "string" || !/^[a-f0-9]{40,64}$/.test(revision))
             throw problem("Invalid repository revision.", 503);
         const content = Buffer.from(data.content, "base64").toString("utf8");
-        if (Buffer.byteLength(content) > 2 * 1024 * 1024) throw problem("The repository file exceeds 2 MiB.", 413);
+        if (Buffer.byteLength(content) > fileLimit)
+            throw problem("The repository file exceeds its source/generated-output size budget.", 413);
         return {
             exists: true,
             revision,
@@ -413,6 +418,17 @@ export class PersonalConnections {
             new Set(files.map((file) => file.path)).size !== files.length
         )
             throw problem("Invalid template package or commit message.");
+        if (
+            files.reduce(
+                (total, file) => total + Buffer.byteLength(typeof file.content === "string" ? file.content : ""),
+                0,
+            ) >
+            32 * 1024 * 1024
+        )
+            throw problem(
+                "The template package exceeds its 32 MiB review budget. Preserve required coverage and review a supported package split or a larger operator-approved budget.",
+                413,
+            );
         const git = new ProjectMoves(null, this, true, signal);
         const base = await git.head(repo);
         const { RepositoryModels } = await import("./repository-models.mjs");
@@ -423,7 +439,7 @@ export class PersonalConnections {
             if (
                 typeof file.content !== "string" ||
                 !file.content.trim() ||
-                Buffer.byteLength(file.content) > 2 * 1024 * 1024
+                Buffer.byteLength(file.content) > modelFileLimit(file.path)
             )
                 throw problem("A template package file is empty or too large.", 413);
             await reader.assertUniqueArchetypePath(repo.id, file.path, file.content, base);

@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Recover scoped authoring failures with retained full drafts and actionable review choices.
+
 - Continue modelling with scoped findings, editable drafts and concrete resolution options.
 
 - Keep save reviews active until their tools settle and clear stale confirmation controls.

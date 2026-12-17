@@ -1,3 +1,4 @@
+import { modelFileLimit } from "./repository-paths.mjs";
 import { toolFailure, returnedToolFailure } from "./tool-failures.mjs";
 import { validationDiagnostics } from "./validation-diagnostics.mjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -96,7 +97,8 @@ export class Checkpoints {
         };
     }
     draft(content, name = "draft", source = "personal_repository_save") {
-        if (typeof content !== "string" || !content.trim() || Buffer.byteLength(content) > 2 * 1024 * 1024) return null;
+        if (typeof content !== "string" || !content.trim() || Buffer.byteLength(content) > modelFileLimit(name))
+            return null;
         const data = this.data(),
             sha256 = digest(content);
         const previous = data.drafts.find((entry) => entry.sha256 === sha256);

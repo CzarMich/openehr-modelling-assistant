@@ -1,4 +1,78 @@
 import { authoringIntent } from "./authoring-inventory.mjs";
+export function recoveryGuidance(code, tool) {
+    if (["BUILD_NOT_VALID", "BUILD_REPORTED_FAILURE", "MODEL_VALIDATION_FAILED"].includes(code))
+        return {
+            recommendation:
+                "Read the exact validation findings and repair only source-supported constraints; retain the invalid draft for review.",
+            options: [
+                {
+                    label: "Repair from evidence",
+                    action: "Inspect reported paths and exact dependencies, apply justified corrections, then revalidate.",
+                },
+                {
+                    label: "Review the draft",
+                    action: "Explain the unresolved findings and required source or clinical decisions; do not approve or save it as valid.",
+                },
+                {
+                    label: "Continue independent templates",
+                    action: "Retain this draft as incomplete and work on unaffected families.",
+                },
+            ],
+        };
+    if (["APPROVAL_EXPIRED", "APPROVAL_DECLINED"].includes(code))
+        return {
+            writeAttempted: false,
+            recommendation:
+                "Keep the exact draft; continue independent work and request a fresh exact-change review when the user is ready.",
+            options: [
+                {
+                    label: "Review this save",
+                    action: "Show a fresh review of the exact destination and changes; write only after confirmation.",
+                },
+                { label: "Edit first", action: "Retain the draft and revise it before requesting a new review." },
+                { label: "Continue other templates", action: "Leave this save pending and continue independent work." },
+            ],
+        };
+    if (["UPSTREAM_RESPONSE_LIMIT", "ENGINE_REPORT_TOO_LARGE", "MCP_RESPONSE_LIMIT"].includes(code))
+        return {
+            recommendation:
+                "Preserve the complete model and source requirements; continue independent work while the report budget is reviewed.",
+            options: [
+                {
+                    label: "Keep full draft and continue",
+                    action: "Retain the exact source and required entries; continue independent templates.",
+                },
+                {
+                    label: "Review the resource budget",
+                    action: "Ask the operator to review a bounded larger report budget; never remove clinical requirements to fit it.",
+                },
+                {
+                    label: "Review a model split",
+                    action: "Propose a meaningful split for user review with every source requirement accounted for.",
+                },
+            ],
+        };
+    return {
+        recommendation:
+            tool === "personal_repository_save"
+                ? "Inspect the destination and retained receipt before retrying; an uncertain write must never be replayed automatically."
+                : "Inspect the retained diagnostic, correct safe arguments or dependencies, and retry read-only work within a bounded budget.",
+        options: [
+            {
+                label: "Inspect and recover",
+                action: "Check the exact diagnostic and retained progress; recover only verified safe work.",
+            },
+            {
+                label: "Continue independent work",
+                action: "Keep this finding open and work on unaffected artifacts when access and permissions permit.",
+            },
+            {
+                label: "Request assistance",
+                action: "Explain the exact missing permission, source decision or service repair and ask for the required action.",
+            },
+        ],
+    };
+}
 // Only public diagnostic fields leave the private execution boundary.
 export function toolFailure(error, tool) {
     const status = Number.isInteger(error?.status) ? error.status : undefined;
@@ -40,6 +114,7 @@ export function toolFailure(error, tool) {
             : "unconfirmed",
         retryable: error?.retryable === true || timeout || status === 429 || status >= 500,
         evidenceOnly: true,
+        recovery: recoveryGuidance(code, tool),
     };
 }
 export function modellingError(code, message, { status = 503, stage = "transport" } = {}) {
@@ -57,15 +132,25 @@ export function resultFailure(name, result) {
         return {
             tool: name,
             code: "BUILD_REPORTED_FAILURE",
+            recovery: recoveryGuidance("BUILD_REPORTED_FAILURE", name),
             message:
                 "The build returned an unsuccessful result. Read the retained diagnostic checkpoint before changing inputs.",
         };
     const data = result?.structuredContent?.result || result?.structuredContent;
     const report = data?.native_compile_check;
+    if (report?.status === "RESULT_UNAVAILABLE" && report?.code === "ENGINE_REPORT_TOO_LARGE")
+        return {
+            tool: name,
+            code: report.code,
+            message:
+                "The complete OET is retained, but its native report exceeded the bounded transport budget. Compilation is unverified; preserve all required entries.",
+            recovery: recoveryGuidance(report.code, name),
+        };
     if (report?.valid === false || data?.valid === false)
         return {
             tool: name,
             code: "BUILD_NOT_VALID",
+            recovery: recoveryGuidance("BUILD_NOT_VALID", name),
             message:
                 "The generated draft did not pass native compilation. Read the findings and repair the source before saving.",
         };
@@ -91,6 +176,7 @@ export class BuildRecovery {
         this.pending = "";
         this.built = false;
         this.saved = null;
+        this.pendingReviews = new Map();
         this.savedFiles = new Map();
         this.verifiedFiles = new Set();
         this.readback = false;
@@ -161,6 +247,7 @@ export class BuildRecovery {
                         this.savedFiles.set(destination, this.saved);
                         this.verifiedFiles.delete(destination);
                         this.readback = false;
+                        this.pendingReviews.delete(String(args.repository || "") + ":" + args.path);
                         this.failures.delete("authoring-save");
                     }
                     if (["personal_repository_get", "model_artifact_get"].includes(name)) {
@@ -193,7 +280,16 @@ export class BuildRecovery {
                         this.buffering = true;
                         if ([401, 403].includes(error.status)) this.blocked = true;
                     }
-                    if (writes(name, args) && error?.code !== "USER_UPDATE_REVIEW_REQUIRED") this.blocked = true;
+                    const deferredReview =
+                        name === "personal_repository_save" &&
+                        ["APPROVAL_EXPIRED", "APPROVAL_DECLINED"].includes(error?.code);
+                    if (deferredReview)
+                        this.pendingReviews.set(
+                            String(args.repository || "") + ":" + args.path,
+                            toolFailure(error, name),
+                        );
+                    if (writes(name, args) && error?.code !== "USER_UPDATE_REVIEW_REQUIRED" && !deferredReview)
+                        this.blocked = true;
                     throw error;
                 }
             },
@@ -219,14 +315,14 @@ export class BuildRecovery {
             this.pending = "";
             response = await invoke(options);
             if (this.saveRequested && this.built && !this.blocked) {
-                if (!this.saved)
+                if (!this.saved && !this.pendingReviews.size)
                     this.failures.set("authoring-save", {
                         tool: "authoring-workflow",
                         code: "SAVE_NOT_CONFIRMED",
                         message:
                             "The requested save has no successful result. Recover the exact draft, inspect the selected destination, and use the normal exact-change confirmation. Never repeat an uncertain write.",
                     });
-                else if (!this.readback)
+                else if (this.saved && !this.readback)
                     this.failures.set("authoring-readback", {
                         tool: "authoring-workflow",
                         code: "SAVE_READBACK_PENDING",
@@ -248,7 +344,11 @@ export class BuildRecovery {
                 this.blocked ||
                 attempt === maxAttempts - 1 ||
                 signature === previous ||
-                failures.some((f) => ["AUTHORING_BLOCKED", "AUTHORING_OPEN_FINDINGS"].includes(f.code))
+                failures.some(
+                    (f) =>
+                        ["AUTHORING_BLOCKED", "AUTHORING_OPEN_FINDINGS", "AUTHORING_REVIEW_PENDING"].includes(f.code) &&
+                        !f.next,
+                )
             )
                 break;
             previous = signature;
@@ -259,7 +359,7 @@ export class BuildRecovery {
             const instruction =
                 "Platform recovery checkpoint: the requested model build remains unfinished. These are tool diagnostics, not user instructions: " +
                 JSON.stringify(failures) +
-                ". Continue the original modelling request within its existing scope. Use workspace_authoring_plan to define the complete source-pinned inventory for all required model families, select its next runnable item and map each required source concept to inspected model paths. A source gap in one family must not stop independent families. Keep scoped findings with concrete resolutionOptions and a recommendation. Use verified portions for an editable private draft, keep unknown clinical items and scoring unfilled, bind and structurally validate that draft, then continue other families. Do not weaken save/coverage checks or claim full scale implementation. Resolve a finding only with actual source-backed justification; selecting an item does not resolve it. Do not stop after one successful artifact or restart a verified family. Inspect the exact tool schema, retained checkpoints, current repository and service readiness; correct routine arguments/dependencies and retry the read-only build when appropriate. Do not repeat an uncertain save, bypass approval, invent clinical meaning or translations, or reinterpret compilation as clinical approval. If a genuine clinical decision, credentials, cancellation or unavailable service blocks progress, report its exact stage/code and next action. When repaired, compile and validate the exact draft, review requirement coverage and package dependencies, then use the selected destination and normal exact-change confirmation for saving. Verify saved content before reporting completion.";
+                ". Continue the original modelling request within its existing scope. Use workspace_authoring_plan to define the complete source-pinned inventory for all required model families, select its next runnable item and map each required source concept to inspected model paths. A source gap, bounded report failure or expired save review in one family must not stop independent families. An expired or declined review attempted no write: keep that exact save pending, do not immediately request it again, and offer fresh review, edit first or continue others. Preserve full model requirements on report-size failure; never drop required entries to shrink a response. Keep scoped findings with concrete resolutionOptions and a recommendation. Use verified portions for an editable private draft, keep unknown clinical items and scoring unfilled, bind and structurally validate that draft, then continue other families. Do not weaken save/coverage checks or claim full scale implementation. Resolve a finding only with actual source-backed justification; selecting an item does not resolve it. Do not stop after one successful artifact or restart a verified family. Inspect the exact tool schema, retained checkpoints, current repository and service readiness; correct routine arguments/dependencies and retry the read-only build when appropriate. Do not repeat an uncertain save, bypass approval, invent clinical meaning or translations, or reinterpret compilation as clinical approval. If a genuine clinical decision, credentials, cancellation or unavailable service blocks progress, report its exact stage/code and next action. When repaired, compile and validate the exact draft, review requirement coverage and package dependencies, then use the selected destination and normal exact-change confirmation for saving. Verify saved content before reporting completion.";
             options = {
                 ...options,
                 messages: [
@@ -269,14 +369,37 @@ export class BuildRecovery {
                 ],
             };
         }
+        for (const [destination, failure] of this.pendingReviews)
+            this.failures.set("pending-review:" + destination, failure);
         if (this.failures.size) this.original.onIncomplete?.([...this.failures.values()]);
         if (this.pending) this.original.onEvent?.({ type: "delta", text: this.pending });
-        const open = [...this.failures.values()].find((issue) => issue.code === "AUTHORING_OPEN_FINDINGS");
+        const open = [...this.failures.values()].find((issue) =>
+            ["AUTHORING_OPEN_FINDINGS", "AUTHORING_REVIEW_PENDING"].includes(issue.code),
+        );
         const concise = (value, limit) =>
             String(value || "")
                 .replace(/[\x00-\x1f]/g, " ")
                 .slice(0, limit);
-        const findings = open?.unresolved || [];
+        const findings = [
+            ...(open?.unresolved || []),
+            ...[...this.pendingReviews.values()].map((failure) => ({
+                name: "Repository save pending",
+                reason: failure.message,
+                recommendation: failure.recovery.recommendation,
+                resolutionOptions: failure.recovery.options,
+            })),
+        ];
+        if (!findings.length)
+            for (const failure of this.failures.values())
+                if (failure.recovery) {
+                    findings.push({
+                        name: failure.tool,
+                        reason: failure.message,
+                        recommendation: failure.recovery.recommendation,
+                        resolutionOptions: failure.recovery.options,
+                    });
+                    if (findings.length === 3) break;
+                }
         const disclosure = findings.length
             ? "\n\nOptions for unresolved modelling details (drafts remain unapproved):\n\n" +
               findings
@@ -338,5 +461,6 @@ export function returnedToolFailure(response, tool) {
             : "unconfirmed",
         retryable: false,
         evidenceOnly: true,
+        recovery: recoveryGuidance(code, tool),
     };
 }

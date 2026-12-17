@@ -44,8 +44,12 @@ export function personalRequest(
         allowedHosts = [],
         accept = "application/json",
         timeoutMs = 20000,
+        maxResponseBytes = 4 * 1024 * 1024,
     } = {},
 ) {
+    const responseLimit = Number.isSafeInteger(maxResponseBytes)
+        ? Math.min(12 * 1024 * 1024, Math.max(1024, maxResponseBytes))
+        : 4 * 1024 * 1024;
     const target = new URL(url);
     httpsUrl(target.origin + target.pathname);
     const explicitlyAllowed = allowedHosts.includes(target.hostname);
@@ -87,7 +91,7 @@ export function personalRequest(
                 let size = 0;
                 response.on("data", (chunk) => {
                     size += chunk.length;
-                    if (size > 4 * 1024 * 1024) request.destroy(problem("The remote response is too large.", 413));
+                    if (size > responseLimit) request.destroy(problem("The remote response is too large.", 413));
                     else chunks.push(chunk);
                 });
                 response.on("error", () =>

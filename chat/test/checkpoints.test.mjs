@@ -113,3 +113,14 @@ test("failed draft calls retain encrypted arguments and readable diagnostics acr
     assert.equal(summary.drafts.length, 0);
     assert.throws(() => new Checkpoints(c, "bob", "failed-build").read({ id }), /not found/);
 });
+
+test("retained generated outputs have a bounded budget distinct from authoring sources", (t) => {
+    const c = config(t),
+        journal = new Checkpoints(c, "alice", "large-model");
+    const content = "x".repeat(3 * 1048576);
+    assert.equal(journal.draft(content, "source.oet"), null);
+    const id = journal.draft(content, "templates/opt/model.opt");
+    assert.ok(id);
+    assert.equal(new Checkpoints(c, "alice", "large-model").getDraft(id).content, content);
+    assert.equal(journal.draft("x".repeat(8 * 1048576 + 1), "large.opt"), null);
+});

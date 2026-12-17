@@ -333,3 +333,62 @@ test("correcting a rejected family name clears only that selection failure", asy
     assert.deepEqual(attempts, ["Earlier assessment", "Medication use and administration"]);
     assert.equal(recovery.failures.size, 0);
 });
+
+test("expired exact save reviews defer one write while independent work proceeds", async () => {
+    const seen = [];
+    const recovery = new BuildRecovery(
+        options(async (name, args) => {
+            seen.push([name, args.path]);
+            if (name === "personal_repository_save" && args.path === "first.oet")
+                throw modellingError("APPROVAL_EXPIRED", "The review expired. No write was attempted.", {
+                    stage: "approval",
+                    status: 409,
+                });
+            return {
+                structuredContent:
+                    name === "personal_repository_save"
+                        ? { saved: true, sha256: "hash", commit: "rev" }
+                        : name === "personal_repository_get"
+                          ? { sha256: "hash", ref: "rev" }
+                          : { native_compile_check: { valid: true } },
+            };
+        }),
+    );
+    let passes = 0;
+    const answer = await recovery.run(recovery.wrap(), async (o) => {
+        passes++;
+        await o.callTool("template_build_oet", { name: "First" });
+        try {
+            await o.callTool("personal_repository_save", { repository: "repo", path: "first.oet" });
+        } catch {}
+        await o.callTool("template_build_oet", { name: "Second" });
+        await o.callTool("personal_repository_save", { repository: "repo", path: "second.oet" });
+        await o.callTool("personal_repository_get", { repository: "repo", path: "second.oet" });
+        return "Second saved; first pending.";
+    });
+    assert.equal(passes, 1);
+    assert.equal(recovery.blocked, false);
+    assert.equal(recovery.pendingReviews.size, 1);
+    assert.equal(seen.filter(([name, path]) => name === "personal_repository_save" && path === "first.oet").length, 1);
+    assert.match(answer, /Review this save/);
+    assert.match(answer, /Continue other templates/);
+    assert.equal(recovery.pendingReviews.values().next().value.recovery.writeAttempted, false);
+});
+test("oversized reports retain technical recovery choices rather than a compiler rejection", async () => {
+    const recovery = new BuildRecovery(
+        options(async () => ({
+            structuredContent: {
+                content: "<complete-template/>",
+                native_compile_check: { valid: false, status: "RESULT_UNAVAILABLE", code: "ENGINE_REPORT_TOO_LARGE" },
+            },
+        })),
+    );
+    const answer = await recovery.run(recovery.wrap(), async (o) => {
+        await o.callTool("template_build_oet", { name: "Full" });
+        return "Needs technical review.";
+    });
+    assert.equal(recovery.failures.get("template_build_oet:Full").code, "ENGINE_REPORT_TOO_LARGE");
+    assert.match(answer, /Preserve the complete model/);
+    assert.match(answer, /Review the resource budget/);
+    assert.doesNotMatch(answer, /did not pass native compilation/);
+});

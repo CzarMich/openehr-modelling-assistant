@@ -181,7 +181,7 @@ for (const kind of ["github", "gitlab"])
     test(`${kind} saves linked form outputs at stable paths in separate folders`, async (t) => {
         const f = fixture(t, kind);
         f.state.generated = {
-            opt: "<template>" + "x".repeat(1080000) + "</template>",
+            opt: "<template>" + "x".repeat(3 * 1048576) + "</template>",
             web: '{"templateId":"Synthetic","tree":{}}',
         };
         const workspace = f.makeWorkspace();

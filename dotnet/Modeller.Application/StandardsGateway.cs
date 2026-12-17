@@ -7,7 +7,10 @@ namespace Modeller.Application;
 
 public sealed class StandardsGateway:IDisposable
 {
-    private readonly HttpClient http=Network.Client(TimeSpan.FromSeconds(650));
+    public const int ModelReportLimit = 16 * 1048576;
+    private readonly HttpClient http;
+    public StandardsGateway():this(Network.Client(TimeSpan.FromSeconds(650))){}
+    public StandardsGateway(HttpClient client){http=client;}
     public void Dispose()=>http.Dispose();
     public async Task<JsonObject> Native(string operation,string content,JsonArray? dependencies,CancellationToken cancellation) {
         if(string.IsNullOrWhiteSpace(content)||System.Text.Encoding.UTF8.GetByteCount(content)>2097152||content.Contains('\0'))throw new ProcessingException("ENGINE_INVALID_DOCUMENT");
@@ -20,7 +23,10 @@ public sealed class StandardsGateway:IDisposable
         using var request=new HttpRequestMessage(HttpMethod.Post,url.TrimEnd('/')+"/v1/"+operation){Content=JsonContent.Create(new{content,dependencies=items})};
         request.Headers.Add("X-Engine-Key",Network.Key(Environment.GetEnvironmentVariable("OPENEHR_ENGINE_KEY_FILE")??""));
         using var response=await Network.Compute(http,request,cancellation);if(!response.IsSuccessStatusCode)throw new ProcessingException("ENGINE_UNAVAILABLE");
-        var result=Network.NativeData(await Network.Object(response,cancellation));
+        JsonObject envelope;
+        try { envelope=await Network.Object(response,cancellation,operation is "compile/template" or "inspect/opt" or "inspect/archetype" ? ModelReportLimit : 5*1048576); }
+        catch(ProcessingException error) when(error.Code=="UPSTREAM_RESPONSE_LIMIT") { throw new ProcessingException("ENGINE_REPORT_TOO_LARGE"); }
+        var result=Network.NativeData(envelope);
         if(result["operation"]?.GetValue<string>()!=operation||result["content_sha256"]?.GetValue<string>()!=Data.Hash(content)||result["clinical_approval"]?.GetValue<bool>()!=false||result["valid"] is not JsonValue||result["findings"] is not JsonArray)throw new ProcessingException("ENGINE_RESPONSE_INVALID");
         foreach(var field in new[]{"output","web_template","form_schema","composition"})if(result[field] is JsonObject output&&output["sha256"]?.GetValue<string>()!=Data.Hash(Data.Required(output,"content")))throw new ProcessingException("ENGINE_OUTPUT_HASH_MISMATCH");
         if(result["dependencies"] is JsonArray manifest&&result["valid"]?.GetValue<bool>()==true&&Data.Canonical(new JsonArray(manifest.OfType<JsonObject>().OrderBy(d=>d["identifier"]!.GetValue<string>(),StringComparer.Ordinal).Select(d=>(JsonNode)new JsonObject{["identifier"]=d["identifier"]!.DeepClone(),["sha256"]=d["sha256"]!.DeepClone()}).ToArray()))!=Data.Canonical(new JsonArray(items.OfType<JsonObject>().Select(d=>(JsonNode)new JsonObject{["identifier"]=d["identifier"]!.DeepClone(),["sha256"]=d["sha256"]!.DeepClone()}).ToArray())))throw new ProcessingException("ENGINE_DEPENDENCY_MANIFEST_INVALID");
