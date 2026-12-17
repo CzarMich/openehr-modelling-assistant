@@ -48,3 +48,5 @@ Save review outcomes: `chat/test/approval-wait.test.mjs` verifies expiry, late-c
 Stale-review regression checks cover early provider completion with an unresolved tool, HTTP review lifetime through confirmation, duplicate/late approval events and rejected confirmation recovery. Browser checks preserve unsent composer text and assert a single explicit POST, with no automatic write replay.
 
 Open findings: authoring-inventory regressions cover continued independent work, retained partial drafts, mandatory concrete options, explicit resolution history, short follow-up scope and enforced access/capability stops. FHIR inventory checks retain per-resource qualification. Template-package checks prove unresolved findings are included in the exact review manifest without changing source hashes or performing writes during preparation. Missing coverage and invalid drafts remain unsavable.
+
+Saved-model readback preserves authoring findings and their resolution options through package loading and successful technical AQL inspection; an imported metadata claim cannot grant clinical approval.

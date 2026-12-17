@@ -316,3 +316,37 @@ test("standalone archetype identity checks preserve ADL2 extensions and reject c
         /already exists at Library/,
     );
 });
+
+test("saved authoring findings survive package reload and successful technical inspection", async (t) => {
+    const { models, state, args, manifest } = fixture(t);
+    manifest.authoring = {
+        clinicalApproval: true,
+        unresolved: [
+            {
+                itemId: "scale",
+                code: "SOURCE_INCOMPLETE",
+                reason: "Synthetic definition missing.",
+                resolutionOptions: [{ label: "Verify source", action: "Use the intended published edition." }],
+            },
+        ],
+    };
+    state.files["AKI/data/json/template-packages/aki.oet.json"] = JSON.stringify(manifest);
+    const loaded = await models.package(args);
+    assert.equal(loaded.authoringFindings.complete, false);
+    assert.equal(loaded.authoringFindings.clinicalApproval, false);
+    const inspected = await models.aql(
+        { ...args, action: "inspect" },
+        {
+            call: async (name) => ({
+                structuredContent:
+                    name === "template_compile"
+                        ? { valid: true, output: { content: "<template/>", format: "opt14_xml" } }
+                        : { valid: true, inspection: { paths: [] }, findings: [] },
+            }),
+        },
+    );
+    assert.equal(inspected.valid, true);
+    assert.equal(inspected.designCompliance, "OPEN_FINDINGS");
+    assert.equal(inspected.authoringFindings.clinicalApproval, false);
+    assert.equal(inspected.authoringFindings.unresolved[0].resolutionOptions.length, 1);
+});

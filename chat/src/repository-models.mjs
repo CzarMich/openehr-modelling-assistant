@@ -325,6 +325,15 @@ export class RepositoryModels {
                     path: this.connections.validatePath(dep.repository_path || folder + dep.path),
                 };
             });
+            if (Array.isArray(manifest.authoring?.unresolved) && manifest.authoring.unresolved.length) {
+                result.authoringFindings = {
+                    status: "DRAFT_WITH_OPEN_FINDINGS",
+                    complete: false,
+                    clinicalApproval: false,
+                    unresolved: manifest.authoring.unresolved,
+                    evidenceOnly: true,
+                };
+            }
             result.dependencySource = "verified_manifest";
         } else {
             // Older projects have no manifest. Use only their own archetype
@@ -435,6 +444,12 @@ export class RepositoryModels {
             ref: source.ref,
             source_sha256: digest(source.content),
             dependencySource: source.dependencySource,
+            ...(source.authoringFindings
+                ? {
+                      authoringFindings: source.authoringFindings,
+                      designCompliance: "OPEN_FINDINGS",
+                  }
+                : {}),
             archetypes: source.dependencies.map(({ content, ...dep }) => dep),
         };
         const invoke = async (name, input) => {
@@ -478,7 +493,14 @@ export class RepositoryModels {
         });
         if (args.action === "generate") {
             const { inspection, source_sha256: modelHash, ...draft } = result;
-            return { ...provenance, ...draft, model_sha256: modelHash };
+            return {
+                ...provenance,
+                ...draft,
+                model_sha256: modelHash,
+                ...(source.authoringFindings
+                    ? { authoringFindings: source.authoringFindings, designCompliance: "OPEN_FINDINGS" }
+                    : {}),
+            };
         }
         const allPaths = result.inspection?.paths || [];
         const paths = allPaths.filter(
