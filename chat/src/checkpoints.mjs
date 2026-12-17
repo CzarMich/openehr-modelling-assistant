@@ -20,6 +20,8 @@ const RECOVERABLE = new Set([
     "personal_ckm_get",
     "attachment_read",
     "workspace_authoring_plan",
+    "archetype_draft",
+    "model_draft_revise",
     "template_build_oet",
     "template_compile",
     "template_validate",
@@ -156,6 +158,8 @@ export class Checkpoints {
         if (!RECOVERABLE.has(name)) return;
         const failed = response?.isError || response?.structuredContent?.success === false;
         const result = modelResult(response);
+        if (!failed && name === "archetype_draft" && result?.content)
+            this.draft(result.content, result.filename || "local-archetype.adl", name);
         if (!failed && name === "template_build_oet" && result?.content)
             this.draft(result.content, "template.oet", name);
         if (!failed && name === "template_compile") {

@@ -78,3 +78,5 @@ referenced from [requirements.md](../requirements.md),
 - [0032: Live chat additions and internal plan repair](0032-live-chat-and-autonomous-plan-repair.md)
 
 - [0033: Durable continuation and local guidance](0033-durable-continuation-and-local-guidance.md)
+
+- [0034 — Original local archetypes and draft revision UUIDs](0034-original-local-archetypes-and-draft-uuids.md)

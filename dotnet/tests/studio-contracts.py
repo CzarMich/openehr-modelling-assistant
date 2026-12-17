@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Actual C# browser proof and native-worker contracts using only synthetic form values."""
-import argparse,base64,hashlib,hmac,http.server,json,os,socket,subprocess,tempfile,threading,time,urllib.request,urllib.error
+import argparse,runpy,uuid,base64,hashlib,hmac,http.server,json,os,socket,subprocess,tempfile,threading,time,urllib.request,urllib.error
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 p=argparse.ArgumentParser();p.add_argument("--sdk-image",required=True);p.add_argument("--classpath",required=True);p.add_argument("--export-fixture",type=Path);args=p.parse_args()
@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory(prefix="studio-native-contracts-") as directory
         def do_GET(self):
             self.send_response(200);self.send_header("Content-Type","application/json");self.end_headers();self.wfile.write(b'{"status":"alive"}')
         def do_POST(self):
-            assert self.path in ["/v1/validate/form","/v1/inspect/archetype","/v1/compile/template"]
+            assert self.path in ["/v1/validate/form","/v1/inspect/archetype","/v1/compile/template","/v1/validate/archetype"]
             assert self.headers.get("X-Engine-Key")==key
             length=int(self.headers["Content-Length"]);assert length<=6291456
             request=json.loads(self.rfile.read(length));request["operation"]=self.path[len("/v1/"):]
@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(prefix="studio-native-contracts-") as directory
     native=http.server.ThreadingHTTPServer(("127.0.0.1",0),Native);threading.Thread(target=native.serve_forever,daemon=True).start()
     port=freeport();origin="https://synthetic-browser.example.invalid";issuer="https://synthetic-identity.example.invalid";base=f"http://127.0.0.1:{port}"
     env={"MODELLER_APPLICATION_ENABLED":"true","MODELLER_RESOURCE_ROOT":str(ROOT/"resources"),"AUTH_MODE":"api_key","AUTH_API_KEY":key,"APP_ENV":"testing",
-        "MODEL_REPOSITORY_PATH":str(temporary/"models"),"FHIR_REPOSITORY_PATH":str(temporary/"fhir"),"MODEL_REPOSITORY_WRITE_ENABLED":"false","PROJECT_RBAC_ENABLED":"true",
+        "MODELLER_DRAFT_UID_PATH":str(temporary/"draft-uids"),"MODEL_REPOSITORY_PATH":str(temporary/"models"),"FHIR_REPOSITORY_PATH":str(temporary/"fhir"),"MODEL_REPOSITORY_WRITE_ENABLED":"false","PROJECT_RBAC_ENABLED":"true",
         "GOVERNANCE_DATABASE_DRIVER":"sqlite","GOVERNANCE_DATABASE_PATH":str(temporary/"audit.sqlite"),"GOVERNANCE_ENABLED":"true",
         "GOVERNANCE_BROWSER_KEYS":compact({"fixture":signing}),"GOVERNANCE_BROWSER_ORIGIN":origin,"GOVERNANCE_LOCAL_IDENTITY_ISSUER":issuer,
         "CDR_ENABLED":"false","SOURCE_DATABASE_ENABLED":"false","ASPNETCORE_URLS":base,"OPENEHR_ENGINE_URL":f"http://127.0.0.1:{native.server_port}","OPENEHR_ENGINE_KEY_FILE":str(keyfile)}
@@ -122,10 +122,16 @@ with tempfile.TemporaryDirectory(prefix="studio-native-contracts-") as directory
             first=saved["artifact"];assert first["sha256"]==body["sourceSha256"]
             changed={**generated["CLUSTER"],"content":generated["CLUSTER"]["content"].replace("Synthetic authoring shell; no clinical meaning or approval.","Edited synthetic source; no clinical approval.")}
             changed["sha256"]=digest(changed["content"])
+            reused=source_body(changed,first["revision"],first["sha256"])
+            refused=post(reused,proof(reused,target=save_target,**writes),400,path=save_target)
+            assert "DRAFT_UUID_REUSED" in compact(refused);checks+=1
+            changed["uid"]=str(uuid.uuid4())
+            changed["content"]=changed["content"].replace(generated["CLUSTER"]["uid"],changed["uid"])
+            changed["sha256"]=digest(changed["content"])
             update=source_body(changed,first["revision"],first["sha256"])
             second=post(update,proof(update,target=save_target,**writes),200,path=save_target)["artifact"];checks+=1
             assert second["revision"]!=first["revision"] and second["sha256"]==changed["sha256"]
-            assert generated["CLUSTER"]["uid"] in second["content"]
+            assert generated["CLUSTER"]["uid"] not in second["content"] and changed["uid"] in second["content"]
             post(update,proof(update,target=save_target,**writes),409,path=save_target);checks+=1
             duplicate_source=source_body(changed,path="archetypes/duplicate.adl")
             post(duplicate_source,proof(duplicate_source,target=save_target,**writes),400,path=save_target);checks+=1
@@ -140,6 +146,12 @@ with tempfile.TemporaryDirectory(prefix="studio-native-contracts-") as directory
             assert "Synthetische Gruppe" in patched["content"] and "Synthetic cluster" in patched["content"]
             assert digest(patched["content"])==patched["sha256"]
             assert patched["report"]["original_ontology"]["termBindings"]["fixture"]["items"]["at0001"]["terminologyVersion"]=="2026"
+            smoke=runpy.run_path(str(ROOT/"scripts/mcp-smoke.py"))
+            mcp=smoke["Client"](base+"/mcp")
+            mcp.headers={"Accept":"application/json, text/event-stream","Content-Type":"application/json","X-API-Key":key}
+            mcp.rpc("initialize",{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"original-draft-release-contract","version":"1"}})
+            mcp.rpc("notifications/initialized",notify=True)
+            assert smoke["verify_original_draft"](mcp)["reused_uuid_rejection"]=="PASS";checks+=1
             if args.export_fixture:
                 data={"schema":"modeller-studio-native-browser-fixture/1","generated_archetypes":generated,"generated_template":response,"binding_patch":{"input":patch,"result":patched}}
                 # response was the actual template-draft response before source-write checks.

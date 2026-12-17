@@ -8,6 +8,13 @@ import { RepositoryModels } from "./repository-models.mjs";
 import { Checkpoints } from "./checkpoints.mjs";
 import { ProjectMoves } from "./project-moves.mjs";
 
+const authoredOpenEhr = (content) =>
+    typeof content === "string" &&
+    (/^\ufeff?(?:\s|--[^\r\n]*(?:\r?\n|$))*(?:archetype|template)\b/.test(content) ||
+        /<(?:[\w.-]+:)?template\b[^>]*xmlns(?::[\w.-]+)?=["']openEHR\/v1\/Template["']/.test(content));
+const hasSourceUuid = (content) =>
+    authoredOpenEhr(content) &&
+    /(?:\buid\s*=\s*|<(?:[\w.-]+:)?id>\s*)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i.test(content);
 const string = { type: "string" };
 const tool = (name, description, properties, required = Object.keys(properties)) => ({
     name,
@@ -85,12 +92,13 @@ export class WorkspaceTools {
                       ...item,
                       description:
                           item.description +
-                          " In a selected personal repository, current project archetypes take precedence automatically. Use full openEHR identifiers. ckmUpgrades is only for an explicitly requested upgrade verified against CKM version/revision evidence, never just a different hash. A new versioned identifier can coexist with the older version. Read an existing template before regeneration and save at its same path.",
+                          " In a selected personal repository, current project archetypes take precedence automatically. Use full openEHR identifiers. ckmUpgrades is only for an explicitly requested upgrade verified against CKM version/revision evidence, never just a different hash. A new versioned identifier can coexist with the older version. Read an existing template before regeneration and save at its same path. Use archetypeDraftIds for retained local ADL drafts from archetype_draft; exact bytes and provenance are hydrated automatically.",
                       inputSchema: {
                           ...item.inputSchema,
                           properties: {
                               ...item.inputSchema.properties,
                               ckmUpgrades: { type: "array", maxItems: 31, uniqueItems: true, items: string },
+                              archetypeDraftIds: { type: "array", maxItems: 31, uniqueItems: true, items: string },
                           },
                       },
                   },
@@ -283,8 +291,13 @@ export class WorkspaceTools {
             personal.push(
                 tool(
                     "workspace_draft_save",
-                    "Retain exact generated modelling artefact bytes as a private, unapproved draft before finishing a task. This does not publish to a repository or grant clinical approval. Use the returned draftId for an eventual confirmed repository save.",
-                    { name: { type: "string", maxLength: 240 }, content: { type: "string", maxLength: 2097152 } },
+                    "Retain a private, unapproved modelling draft. An ADL/OET edit receives a newly issued UUID; validate the returned draftId before saving. Supply baseDraftId to carry exact pinned template dependencies forward. This does not publish to a repository or grant clinical approval. Use the returned draftId for an eventual confirmed repository save.",
+                    {
+                        name: { type: "string", maxLength: 240 },
+                        content: { type: "string", maxLength: 2097152 },
+                        baseDraftId: string,
+                    },
+                    ["name", "content"],
                 ),
                 tool(
                     "workspace_task_history",
@@ -454,6 +467,23 @@ export class WorkspaceTools {
         this.resolveDraft(name, args);
         if (name === PERSONAL_WRITE) this.execution?.authoring?.assertSave(args);
         this.checkWrite(name, args);
+        if (name === PERSONAL_WRITE && hasSourceUuid(args.content) && !this.prepared.has(args)) {
+            const previous = await new RepositoryModels(this.connections, this.identity, this.signal).get({
+                repository: args.repository,
+                path: args.path,
+            });
+            const checked = modelResult(
+                await this.mcp.call("model_draft_revise", {
+                    action: "check",
+                    content: args.content,
+                    ...(previous.exists !== false ? { previousContent: previous.content } : {}),
+                }),
+            );
+            if (checked?.identityChecked !== true)
+                throw problem(
+                    "The source UUID is missing or reused by a different draft revision. Issue a new UUID with model_draft_revise, validate the revised source and request a fresh exact-change review.",
+                );
+        }
         if (name !== PERSONAL_WRITE || !isTemplate(args.path)) return null;
         if (this.prepared.has(args)) return this.prepared.get(args);
         const reader = new RepositoryModels(this.connections, this.identity, this.signal);
@@ -500,6 +530,15 @@ export class WorkspaceTools {
         this.checkpoints.draft(args.content, args.path);
     }
     async call(name, args) {
+        if (
+            (name === "archetype_draft" || (name === "template_build_oet" && args.archetypeDraftIds?.length)) &&
+            this.execution?.task?.mode === "independent"
+        )
+            throw problem(
+                "Generator drafts are unavailable in independent review. Read the current repository artifact.",
+                403,
+            );
+
         if (["template_build_oet", "template_compile"].includes(name))
             this.execution?.authoring?.assertBuild(name, args);
         // A retained OET is a template source, never an ADL archetype.
@@ -565,7 +604,34 @@ export class WorkspaceTools {
         if (!personal) {
             this.checkWrite(name, args);
             let buildSources = new Map();
-            const { ckmUpgrades = [], ...buildArgs } = args;
+            const { ckmUpgrades = [], archetypeDraftIds = [], ...buildArgs } = args;
+            const localArchetypes = [];
+            const localRevisions = [];
+            if (name === "template_build_oet") {
+                if (
+                    !Array.isArray(archetypeDraftIds) ||
+                    archetypeDraftIds.length > 31 ||
+                    new Set(archetypeDraftIds).size !== archetypeDraftIds.length
+                )
+                    throw problem("Use up to 31 distinct retained archetype draft IDs.");
+                const supplied = new Map((args.archetypes || []).map((item) => [item.identifier, item]));
+                for (const id of archetypeDraftIds) {
+                    const draft = this.checkpoints.getDraft(id);
+                    const identifier = draft.content.match(
+                        /^\ufeff?(?:\s|--[^\r\n]*(?:\r?\n|$))*archetype\b(?:\s*\([^)]*\))?\s+(openEHR-[A-Z_]+-[A-Z_]+\.[A-Za-z0-9_.-]+\.v[0-9]+(?:\.[0-9]+)*)/,
+                    )?.[1];
+                    if (!identifier)
+                        throw problem(
+                            "Each archetypeDraftId must identify an exact ADL archetype, not a template or report.",
+                        );
+                    const previous = supplied.get(identifier);
+                    if (previous && previous.content !== draft.content)
+                        throw problem("Two different local sources declare the same archetype identifier.");
+                    supplied.set(identifier, { identifier, content: draft.content });
+                    localArchetypes.push({ identifier, draftId: id, sha256: draft.sha256 });
+                }
+                buildArgs.archetypes = [...supplied.values()];
+            }
             if (name === "template_build_oet" && this.conversation.repository) {
                 const identifiers = [
                     args.composition,
@@ -583,14 +649,45 @@ export class WorkspaceTools {
                     this.identity,
                     this.signal,
                 ).currentArchetypes(this.conversation.repository, this.conversation.folder || "", identifiers);
-                const supplied = new Map((args.archetypes || []).map((item) => [item.identifier, item]));
+                const supplied = new Map((buildArgs.archetypes || []).map((item) => [item.identifier, item]));
                 for (const id of ckmUpgrades) supplied.delete(id);
-                for (const [id, item] of buildSources)
-                    if (!ckmUpgrades.includes(id)) supplied.set(id, { identifier: id, content: item.content });
+                for (const [id, item] of buildSources) {
+                    const local = localArchetypes.find((entry) => entry.identifier === id);
+                    const proposed = supplied.get(id);
+                    if (
+                        local &&
+                        proposed &&
+                        proposed.content !== item.content &&
+                        proposed.content.includes("modivara_original_draft") &&
+                        item.content.includes("modivara_original_draft")
+                    )
+                        localRevisions.push({ identifier: id, previousSha256: item.sha256, draftId: local.draftId });
+                    else if (!ckmUpgrades.includes(id)) supplied.set(id, { identifier: id, content: item.content });
+                }
                 buildArgs.archetypes = [...supplied.values()];
             }
             let response = await this.mcp.call(name, name === "template_build_oet" ? buildArgs : args);
             const built = name === "template_build_oet" ? modelResult(response) : null;
+            if (built?.dependencies && localArchetypes.length) {
+                built.localRevisions = localRevisions;
+                built.localArchetypes = localArchetypes.filter((local) =>
+                    built.dependencies.some(
+                        (source) => source.identifier === local.identifier && source.sha256 === local.sha256,
+                    ),
+                );
+                built.provenance ||= {};
+                for (const local of built.localArchetypes)
+                    if (
+                        !buildSources.has(local.identifier) ||
+                        localRevisions.some((revision) => revision.identifier === local.identifier)
+                    )
+                        built.provenance[local.identifier] = {
+                            kind: "original_local_draft",
+                            draftId: local.draftId,
+                            sha256: local.sha256,
+                            clinicalApproval: false,
+                        };
+            }
             if (built?.dependencies && this.conversation.repository) {
                 built.repositorySources = Object.fromEntries(
                     [...buildSources].map(([id, { content, ...item }]) => [id, item]),
@@ -601,7 +698,7 @@ export class WorkspaceTools {
                 }));
                 built.provenance ||= {};
                 for (const [id, item] of buildSources)
-                    if (!ckmUpgrades.includes(id))
+                    if (!ckmUpgrades.includes(id) && !localRevisions.some((revision) => revision.identifier === id))
                         built.provenance[id] = {
                             kind: "personal_repository",
                             repository: this.conversation.repository,
@@ -610,6 +707,16 @@ export class WorkspaceTools {
                             sha256: item.sha256,
                         };
                 const value = { success: true, result: built };
+                response = {
+                    ...response,
+                    structuredContent: value,
+                    content: [{ type: "text", text: JSON.stringify(value) }],
+                };
+            }
+            if (name === "archetype_draft" && modelResult(response)?.content) {
+                const result = modelResult(response);
+                const draftId = this.checkpoints.draft(result.content, result.filename || "local-archetype.adl", name);
+                const value = { success: true, result: { draftId, ...result } };
                 response = {
                     ...response,
                     structuredContent: value,
@@ -630,6 +737,7 @@ export class WorkspaceTools {
                                 dependencies: args.dependencies,
                                 provenance: recoveredProvenance,
                                 ...(retained?.ckmUpgrades ? { ckmUpgrades: retained.ckmUpgrades } : {}),
+                                ...(retained?.localRevisions ? { localRevisions: retained.localRevisions } : {}),
                             },
                         },
                     },
@@ -684,10 +792,57 @@ export class WorkspaceTools {
         else if (name === "workspace_draft_save") {
             if (typeof args.name !== "string" || !args.name.trim() || args.name.length > 240)
                 throw problem("Give the draft a short filename.");
+            let revision = null;
+            const base = args.baseDraftId ? this.checkpoints.getDraft(args.baseDraftId) : null;
+            if (authoredOpenEhr(args.content)) {
+                const response = await this.mcp.call("model_draft_revise", {
+                    action: "revise",
+                    content: args.content,
+                    reason: "Workspace draft edit: " + args.name,
+                    ...(base ? { previousContent: base.content } : {}),
+                });
+                revision = modelResult(response);
+                if (!revision?.content || !revision.uid)
+                    throw problem(
+                        "The edited source needs a newly issued UUID before retention. Inspect the draft revision diagnostic.",
+                    );
+                args.content = revision.content;
+                const previousPackage = base ? this.packages.entry(base.content) : null;
+                if (previousPackage)
+                    this.packages.capture(
+                        "template_build_oet",
+                        {},
+                        {
+                            structuredContent: {
+                                success: true,
+                                result: {
+                                    content: args.content,
+                                    dependencies: previousPackage.dependencies,
+                                    provenance: previousPackage.provenance,
+                                },
+                            },
+                        },
+                    );
+            }
             const draftId = this.checkpoints.draft(args.content, args.name, name);
             if (!draftId) throw problem("Supply a non-empty modelling draft of at most 2 MiB.");
             const { sha256, bytes } = this.checkpoints.getDraft(draftId);
-            result = { draftId, sha256, bytes, name: args.name, savedToRepository: false, approval: "not_approved" };
+            result = {
+                draftId,
+                sha256,
+                bytes,
+                name: args.name,
+                ...(revision
+                    ? {
+                          uid: revision.uid,
+                          identifier: revision.logicalId?.startsWith("openEHR-") ? revision.logicalId : undefined,
+                          previousSha256: revision.previousSha256,
+                          validationRequired: true,
+                      }
+                    : {}),
+                savedToRepository: false,
+                approval: "not_approved",
+            };
         } else if (name === "workspace_task_history") {
             const tasks = this.execution.ledger.list(args);
             result = {

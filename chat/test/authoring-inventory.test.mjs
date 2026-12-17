@@ -1052,3 +1052,87 @@ test("planning correction preserves explicit inspection, pause and negative inst
     ])
         assert.equal(authoringIntent([{ role: "user", content }]).planningRepair, true, content);
 });
+
+test("an original local proposal can be delivered while its source-compliance finding stays open", (t) => {
+    const inv = fixture(t).open();
+    define(inv);
+    inv.call({ action: "select", id: families[0] });
+    inv.call({ action: "block", code: "SOURCE_INCOMPLETE", reason: "External instrument edition is unspecified." });
+    const localContent = "archetype (adl_version=1.4) local original proposal";
+    const local = {
+        identifier: "openEHR-EHR-EVALUATION.original_proposal.v0",
+        draftId: "local",
+        sha256: sha(localContent),
+        content: localContent,
+        valid: true,
+        edition: "1 (local draft)",
+    };
+    inv.observe("archetype_draft", {}, result(local));
+    assert.equal(inv.status().next, families[0]);
+    assert.equal(inv.status().items[0].stage, "draft");
+    assert.equal(inv.status().items[0].block.code, "SOURCE_INCOMPLETE");
+    const template = "<template>original proposal</template>";
+    inv.observe(
+        "template_build_oet",
+        { name: families[0] },
+        result({
+            draftId: "original-template",
+            content: template,
+            localArchetypes: [{ identifier: local.identifier, sha256: local.sha256 }],
+            native_compile_check: {
+                valid: true,
+                status: "PASS",
+                inspection: { paths: [{ path: "/content[original]" }] },
+            },
+        }),
+    );
+    assert.equal(inv.status().items[0].stage, "coverage");
+    inv.call({ action: "cover", coverage: [{ requirement: "concept", paths: ["/content[original]"] }] });
+    assert.equal(inv.status().items[0].stage, "save");
+    inv.assertSave({ repository: "repo", path: "bank/templates/oet/" + families[0] + ".oet", content: template });
+    inv.observe(
+        "personal_repository_save",
+        { repository: "repo", path: "bank/templates/oet/" + families[0] + ".oet" },
+        result({ saved: true, sha256: sha(template), commit: "a".repeat(40) }),
+    );
+    assert.equal(inv.status().items[0].stage, "readback");
+    inv.observe(
+        "personal_repository_verify",
+        { repository: "repo", path: "bank/templates/oet/" + families[0] + ".oet" },
+        result({ verified: true, sha256: sha(template), ref: "a".repeat(40), fileCount: 6 }),
+    );
+    const row = inv.status().items[0];
+    assert.equal(row.delivered, true);
+    assert.equal(row.complete, false);
+    assert.equal(row.stage, "draft-review");
+    assert.equal(row.block.code, "SOURCE_INCOMPLETE");
+    assert.equal(inv.status().clinicalApproval, false);
+    assert.equal(inv.status().delivered, 1);
+    // A changed original archetype requires a fresh template, even after an earlier delivery.
+    inv.observe(
+        "archetype_draft",
+        {},
+        result({ ...local, content: localContent + " revised", sha256: sha(localContent + " revised") }),
+    );
+    assert.equal(inv.status().items[0].delivered, false);
+    assert.equal(inv.status().items[0].stage, "draft");
+});
+test("original drafting never converts a workspace access restriction into runnable work", (t) => {
+    const inv = fixture(t).open();
+    define(inv);
+    inv.call({ action: "block", id: families[0], code: "ACCESS_REQUIRED", reason: "Access must be restored." });
+    const content = "local";
+    inv.observe(
+        "archetype_draft",
+        {},
+        result({
+            identifier: "openEHR-EHR-EVALUATION.local.v0",
+            draftId: "local",
+            sha256: sha(content),
+            content,
+            valid: true,
+        }),
+    );
+    assert.equal(inv.status().next, null);
+    assert.equal(inv.status().items[0].stage, "blocked");
+});

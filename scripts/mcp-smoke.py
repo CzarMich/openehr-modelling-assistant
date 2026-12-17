@@ -129,6 +129,31 @@ def verify_adl_compatibility(client):
     return {"version_declarations": versions, "legacy_specialisation": "PASS", "missing_parent_rejection": "PASS", "clinical_approval": False}
 
 
+
+def verify_original_draft(client):
+    draft=client.tool("archetype_draft", {
+        "name":"Synthetic original local assessment",
+        "conceptId":"modivara_original_smoke","rmType":"EVALUATION",
+        "purpose":"Synthetic original proposal for release verification; no clinical use.",
+        "definition":"EVALUATION[at0000] matches { data matches { ITEM_TREE[at0001] matches { items cardinality matches {0..*; unordered} matches { ELEMENT[at0002] occurrences matches {0..1} matches { value matches { DV_TEXT matches {*} } } } } } }",
+        "terms":[{"code":"at0001","text":"Assessment details","description":"Synthetic original details."},{"code":"at0002","text":"Finding","description":"Synthetic original finding."}],
+        "reuseEvidence":"Synthetic original concept; no external model or clinical equivalence claimed.",
+        "assumptions":["Original qualitative field proposed for a synthetic test."],
+        "openFindings":["No standard-instrument equivalence or clinical approval established."]
+    })
+    assert draft["valid"] is True and draft["clinical_approval"] is False
+    assert draft["repository_write_performed"] is False
+    assert draft["provenance"]["standardInstrumentEquivalence"]=="NOT_ESTABLISHED"
+    changed=draft["content"].replace("Synthetic original finding.","Revised synthetic original finding.")
+    assert changed!=draft["content"]
+    revision=client.tool("model_draft_revise",{"content":changed,"previousContent":draft["content"],"reason":"Synthetic one-field revision"})
+    assert revision["uid"]!=draft["uid"] and revision["logicalId"]==draft["identifier"]
+    assert client.tool("archetype_validate",{"content":revision["content"]})["valid"] is True
+    assert client.tool("model_draft_revise",{"action":"check","content":revision["content"]})["identityChecked"] is True
+    rejected=client.tool("model_draft_revise",{"action":"check","content":changed,"previousContent":draft["content"]},error=True)
+    assert "DRAFT_UUID_REUSED" in json.dumps(rejected)
+    return {"original_local_draft":"PASS","fresh_revision_uuid":"PASS","reused_uuid_rejection":"PASS","clinical_approval":False,"repository_writes":0}
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8343/mcp")
@@ -161,6 +186,7 @@ def main():
         record("tools/list", [t['name'] for t in tools])
         if args.openehr_engine:
             record("ADL version and specialisation compatibility", verify_adl_compatibility(client))
+            record("Original local archetype and unique draft revisions", verify_original_draft(client))
         if args.catalogue:
             args.catalogue.parent.mkdir(parents=True, exist_ok=True)
             args.catalogue.write_text(json.dumps(tools, indent=2) + "\n")

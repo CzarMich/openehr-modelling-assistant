@@ -23,7 +23,7 @@ public static class StudioAuthoring
         if(name.Length>200||description.Length>4000||author.Length>200||!Regex.IsMatch(concept,"^[a-z][a-z0-9_]{1,99}$")||!Regex.IsMatch(language,"^[a-z]{2,3}$")||!new[]{"COMPOSITION","SECTION","OBSERVATION","EVALUATION","INSTRUCTION","ACTION","ADMIN_ENTRY","CLUSTER","ELEMENT"}.Contains(rm))throw new ProcessingException("STUDIO_DRAFT_FIELDS_INVALID");
         var identifier="openEHR-EHR-"+rm+"."+concept+".v0";
         if(input["knownIdentifiers"] is JsonArray known&&known.Any(value=>value?.GetValue<string>()==identifier))throw new ProcessingException("STUDIO_ARCHETYPE_ALREADY_EXISTS");
-        var uid=Guid.NewGuid().ToString();
+        var uid=DraftUuids.Next(identifier);
         var content=$$"""
 archetype (adl_version=1.4; uid={{uid}}; rm_release=1.0.2)
     {{identifier}}
@@ -44,6 +44,7 @@ ontology
         >>
     >
 """;
+        DraftUuids.Record(uid,content);
         JsonObject report;try{report=await Validate(new JsonObject{["format"]="adl2",["content"]=content},cancellation);}
         catch(ProcessingException error)when(error.Code=="ENGINE_NOT_CONFIGURED"){report=new JsonObject{["status"]="NOT_EXECUTED",["reason"]=error.Code};}
         return new JsonObject{["format"]="adl2",["filename"]=identifier+".adl",["identifier"]=identifier,["uid"]=uid,["sha256"]=Data.Hash(content),["content"]=content,["status"]="DRAFT",["report"]=report,["clinical_approval"]=false,["notice"]="Unconstrained draft shell. Add the intended clinical fields and bindings before design review."};
@@ -95,9 +96,10 @@ ontology
         var location=BindingRange(content);
         if(location is null&&ontology["termBindings"] is JsonObject{Count:>0})throw new ProcessingException("STUDIO_BINDING_PROFILE_UNSUPPORTED");
         var changed=location is { } span?content[..span.Start]+builder+content[span.End..]:content.TrimEnd()+"\n    "+builder+"\n";
+        changed=DraftUuids.Revise(new JsonObject{["content"]=changed,["previousContent"]=content,["reason"]="Terminology binding draft edit"})["content"]!.GetValue<string>();
         var check=new JsonObject{["format"]=Format(input),["content"]=changed,["dependencies"]=Dependencies(input).DeepClone()};
         var report=await Validate(check,cancellation);
-        return new JsonObject{["content"]=changed,["format"]=Format(input),["sha256"]=Data.Hash(changed),["report"]=report,["clinical_approval"]=false,["source_normalizations"]=new JsonArray("Regenerated only the ADL 1.4 term_bindings dictionary; term definitions, translations and source credits retained.")};
+        return new JsonObject{["content"]=changed,["format"]=Format(input),["sha256"]=Data.Hash(changed),["report"]=report,["clinical_approval"]=false,["source_normalizations"]=new JsonArray("Regenerated the ADL 1.4 term_bindings dictionary and issued a fresh source-revision UUID; term definitions, translations and source credits retained.")};
     }
     private static (int Start,int End)? BindingRange(string content)
     {
@@ -168,7 +170,8 @@ ontology
         if(current?["metadata"]?["build"] is not null)throw new ProcessingException("STUDIO_EDIT_AUTHORING_SOURCE_REQUIRED");
         if(current is not null){
             var before=Identity(Text(current,"content"));var after=Identity(content);
-            if(before.Id!=""&&before.Id!=after.Id||before.Uid!=""&&!before.Uid.Equals(after.Uid,StringComparison.OrdinalIgnoreCase))throw new ProcessingException("STUDIO_MODEL_IDENTITY_CHANGED");
+            if(before.Id!=""&&before.Id!=after.Id)throw new ProcessingException("STUDIO_MODEL_IDENTITY_CHANGED");
+            if(Text(current,"content")!=content&&before.Uid!=""&&(string.IsNullOrEmpty(after.Uid)||before.Uid.Equals(after.Uid,StringComparison.OrdinalIgnoreCase)))throw new ProcessingException("DRAFT_UUID_REUSED");
         }
         var pins=new JsonArray();
         foreach(var dependency in Dependencies(input).OfType<JsonObject>()){
@@ -179,6 +182,7 @@ ontology
             if(Text(repository.Artifact(dependencyProject,Data.Required(dependency,"path")),"revision")!=Data.Required(dependency,"revision"))throw new ProcessingException("STUDIO_DEPENDENCY_CHANGED");
             var pin=TemplateAuthoring.Reference(artifact);pin["project"]=dependencyProject;pin["identifier"]=Data.Required(dependency,"identifier");pins.Add(pin);
         }
+        if(Identity(content).Uid!="")DraftUuids.Check(new JsonObject{["content"]=content,["previousContent"]=current?["content"]?.DeepClone()});
         var report=await Validate(input,cancellation);
         if(report["valid"]?.GetValue<bool>()!=true)return new JsonObject{["saved"]=false,["report"]=report,["clinical_approval"]=false};
         var identifier=Text(report,"identifier");
