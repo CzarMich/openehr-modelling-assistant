@@ -1599,3 +1599,9 @@ textarea::placeholder {
     margin: 4px auto;
     padding: 8px 16px;
 }
+
+.live-update-status {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 6px;
+}

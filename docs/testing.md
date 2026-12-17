@@ -34,3 +34,5 @@ Do not describe a technical delivery result as clinical approval or proof that
 all clinical concepts in an uploaded document were identified. Requirement-path
 mapping is a reviewable proposal. Actual terminology, clinical and source-image
 limitations remain open findings.
+
+Live additions and planner recovery: run the live-updates, codex, providers, authoring-inventory and build-recovery Node tests. Browser acceptance verifies an enabled composer during execution, delivery receipts, no automatic Stop, and no repeated saved-progress button. These are synthetic workflow checks; clinical review and exact save confirmation remain separate.

@@ -25,8 +25,8 @@ export function toolFailure(error, tool) {
         stage: ["transport", "protocol", "tool-call", "timeout", "repository", "compiler"].includes(error?.stage)
             ? error.stage
             : "tool-call",
-        outcome: "unconfirmed",
-        retryable: timeout || status === 429 || status >= 500,
+        outcome: ["AUTHORING_PLAN_INVALID", "USER_UPDATE_REVIEW_REQUIRED"].includes(code) ? "rejected" : "unconfirmed",
+        retryable: error?.retryable === true || timeout || status === 429 || status >= 500,
         evidenceOnly: true,
     };
 }
@@ -94,7 +94,15 @@ export class BuildRecovery {
                 const key = buildKey(name, args);
                 try {
                     const result = await original.callTool(name, args);
-                    if (result?.structuredContent?.cancelled) this.blocked = true;
+                    if (
+                        name === "workspace_authoring_plan" &&
+                        args.action !== "status" &&
+                        !result?.isError &&
+                        result?.structuredContent?.success !== false
+                    )
+                        this.failures.delete("authoring-plan");
+                    if (result?.structuredContent?.cancelled && !result?.structuredContent?.superseded)
+                        this.blocked = true;
                     if (BUILD_TOOLS.has(name)) {
                         const failure = resultFailure(name, result);
                         if (failure) {
@@ -160,12 +168,16 @@ export class BuildRecovery {
                     }
                     return result;
                 } catch (error) {
+                    if (name === "workspace_authoring_plan") {
+                        this.failures.set("authoring-plan", toolFailure(error, name));
+                        this.buffering = true;
+                    }
                     if (BUILD_TOOLS.has(name)) {
                         this.failures.set(key, toolFailure(error, name));
                         this.buffering = true;
                         if ([401, 403].includes(error.status)) this.blocked = true;
                     }
-                    if (writes(name, args)) this.blocked = true;
+                    if (writes(name, args) && error?.code !== "USER_UPDATE_REVIEW_REQUIRED") this.blocked = true;
                     throw error;
                 }
             },

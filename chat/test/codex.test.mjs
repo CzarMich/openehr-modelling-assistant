@@ -1,3 +1,4 @@
+import { LiveUpdates } from "../src/live-updates.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -106,4 +107,27 @@ test("Codex receives actionable local save errors and redacts unknown errors", a
         });
         assert.equal(result, "Verified response");
     }
+});
+
+test("Codex accepts live user additions on the active native turn without stopping or replaying tools", async () => {
+    const steering = new LiveUpdates(),
+        events = [];
+    let called = 0;
+    const run = new CodexProvider(config).run({
+        messages: [{ role: "user", content: "STEERING_WAIT" }],
+        tools,
+        steering,
+        signal: AbortSignal.timeout(5000),
+        onEvent: (e) => events.push(e),
+        callTool: async () => {
+            called++;
+            return {};
+        },
+    });
+    steering.add("Use the new requirement");
+    steering.notify();
+    assert.equal(await run, "Applied the new requirement");
+    assert.equal(called, 0);
+    assert.equal(steering.pending().length, 0);
+    assert.equal(steering.items[0].delivery, "live");
 });

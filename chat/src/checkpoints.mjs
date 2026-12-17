@@ -18,6 +18,7 @@ const RECOVERABLE = new Set([
     "personal_ckm_search",
     "personal_ckm_get",
     "attachment_read",
+    "workspace_authoring_plan",
     "template_build_oet",
     "template_compile",
     "template_validate",
@@ -126,7 +127,14 @@ export class Checkpoints {
             data.steps.find((entry) => entry.id === id) ||
             this.archive?.get(id, "draft") ||
             this.archive?.get(id, "evidence");
-        if (!item) throw problem("Checkpoint not found in this conversation.", 404);
+        if (!item)
+            throw Object.assign(
+                problem(
+                    "Checkpoint not found in this conversation. Call workspace_checkpoints and use an exact returned draft or step ID; task IDs and attachment IDs are not checkpoint IDs.",
+                    404,
+                ),
+                { code: "CHECKPOINT_NOT_FOUND", userSafe: true },
+            );
         const text =
             item.content ??
             JSON.stringify(
@@ -166,10 +174,13 @@ export class Checkpoints {
                         ([key, value]) =>
                             [
                                 "keyword",
+                                "action",
+                                "id",
                                 "source",
                                 "cid",
                                 "attachment",
                                 "offset",
+                                "find",
                                 "format",
                                 "name",
                                 "title",

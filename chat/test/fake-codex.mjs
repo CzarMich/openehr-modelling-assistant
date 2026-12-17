@@ -64,6 +64,17 @@ createInterface({ input: process.stdin }).on("line", (line) => {
             params: { threadId: "fixture-thread", turnId: "fixture-turn" },
         });
     }
+    if (m.method === "turn/steer") {
+        assert.equal(m.params.threadId, "fixture-thread");
+        assert.equal(m.params.expectedTurnId, "fixture-turn");
+        assert.match(m.params.input[0].text, /Use the new requirement/);
+        send({ id: m.id, result: { turnId: "fixture-turn" } });
+        send({
+            method: "item/agentMessage/delta",
+            params: { itemId: "steered-reply", delta: "Applied the new requirement" },
+        });
+        send({ method: "turn/completed", params: { turn: { id: "fixture-turn", status: "completed" } } });
+    }
     if (m.id === 100) {
         assert.equal(m.result.decision, "decline");
         send({

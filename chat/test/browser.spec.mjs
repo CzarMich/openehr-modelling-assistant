@@ -1616,13 +1616,13 @@ test("reload reconnects to pending confirmation without repeating the write", as
     await expect(page.locator(".message.user")).toHaveCount(1);
 });
 
-test("stopped response offers a working continue control", async ({ page }) => {
+test("stopped response retains progress through the ordinary composer without a resume control", async ({ page }) => {
     await login(page);
     await send(page, "wait");
     await page.getByRole("button", { name: "Stop response", exact: true }).click();
-    const resume = page.getByRole("button", { name: "Continue from saved progress", exact: true });
-    await expect(resume).toBeVisible();
-    await resume.click();
+    await expect(page.getByRole("button", { name: "Stop response", exact: true })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Continue from saved progress", exact: true })).toHaveCount(0);
+    await send(page, "Continue the unfinished task using retained drafts.");
     await expect(page.locator(".message.assistant").last()).toContainText("default");
     await expect(page.locator(".message.user").last()).toContainText("retained drafts");
 });
@@ -2109,7 +2109,7 @@ test("failed draft diagnostics remain visible after reload without claiming comp
         .click();
     await expect(page.locator(".tool-chip[data-status=failed]")).toContainText("MCP_TOOL_TIMEOUT");
     await expect(page.locator(".message.assistant").last()).toContainText("blocked");
-    await expect(page.getByRole("button", { name: "Continue from saved progress", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue from saved progress", exact: true })).toHaveCount(0);
 });
 
 test("Modivara branding remains readable without opening a studio", async ({ page }) => {
@@ -2156,4 +2156,27 @@ test("chat follows growing messages, pauses for reading and jumps back to latest
     await expect.poll(gap).toBeLessThan(100);
     await grow();
     await expect.poll(gap).toBeLessThan(100);
+});
+
+test("information can be added while the agent works without pressing Stop or showing a resume button", async ({
+    page,
+}) => {
+    await login(page);
+    let stops = 0;
+    page.on("request", (r) => {
+        if (r.url().endsWith("/stop")) stops++;
+    });
+    await page.getByRole("textbox", { name: "Message the modelling assistant" }).fill("live update test");
+    await page.getByRole("button", { name: "Send message", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Stop response", exact: true })).toBeVisible();
+    const input = page.getByRole("textbox", { name: "Message the modelling assistant" });
+    await expect(input).toBeEnabled();
+    await input.fill("Include this additional requirement");
+    await page.getByRole("button", { name: "Send update", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Stop response", exact: true })).toBeHidden();
+    await expect(page.locator(".message.assistant").last()).toContainText(
+        "Incorporated: Include this additional requirement",
+    );
+    expect(stops).toBe(0);
+    await expect(page.getByRole("button", { name: "Continue from saved progress", exact: true })).toHaveCount(0);
 });

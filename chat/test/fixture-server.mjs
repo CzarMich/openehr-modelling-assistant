@@ -223,7 +223,7 @@ auth.login = async (req, res) => {
     res.end();
 };
 const provider = {
-    run: async ({ messages, images, tools, callTool, onEvent, signal }) => {
+    run: async ({ steering, messages, images, tools, callTool, onEvent, signal }) => {
         if (tools.some((tool) => tool.name === "submit_aql")) {
             await callTool("submit_aql", {
                 query: "SELECT m/content[at0001] FROM COMPOSITION m LIMIT 100",
@@ -280,6 +280,19 @@ const provider = {
                 images.length +
                 ". " +
                 images.map((image) => image.name + " (" + image.mimeType + ")").join(", ");
+            onEvent({ type: "delta", text: result });
+            return result;
+        }
+        if (text === "live update test") {
+            onEvent({ type: "delta", text: "Working on the synthetic task…" });
+            const additions = await new Promise((resolve, reject) => {
+                const unsubscribe = steering.subscribe(() => {
+                    unsubscribe();
+                    resolve(steering.take());
+                });
+                signal.addEventListener("abort", () => reject(new Error("Stopped")), { once: true });
+            });
+            const result = "Incorporated: " + additions[0].content;
             onEvent({ type: "delta", text: result });
             return result;
         }

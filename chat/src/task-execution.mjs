@@ -337,12 +337,14 @@ export class TaskOrchestrator {
             parentSessionId: this.session.sessionId,
             sessionId: randomUUID(),
             generation: this.session.generation + 1,
-            rotationReason: "context_threshold",
+            rotationReason: progress.reason || "context_threshold",
             estimatedContextUsage: 0,
         };
         this.task.session = this.session;
         this.conversation.execution = this.session;
-        this.task.contextRotations = progress.rotation;
+        if (progress.reason === "user_update")
+            this.task.userUpdateContinuations = (this.task.userUpdateContinuations || 0) + 1;
+        else this.task.contextRotations = progress.rotation;
         this.persist();
         return this.builder.build({
             messages: [messages.at(-1)],
@@ -393,7 +395,8 @@ export class TaskOrchestrator {
                       sourceRead: {
                           attachment: args.attachment,
                           id: args.id,
-                          offset: args.offset || 0,
+                          offset: data.offset ?? args.offset ?? 0,
+                          find: args.find,
                           nextOffset: data.nextOffset ?? null,
                       },
                   }
