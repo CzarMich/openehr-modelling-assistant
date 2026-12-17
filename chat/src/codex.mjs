@@ -75,6 +75,7 @@ export class CodexProvider {
             child.once("close", resolve);
         });
         const pending = new Map();
+        const activeTools = new Set();
         let sequence = 0,
             finished = false,
             text = "",
@@ -189,7 +190,7 @@ export class CodexProvider {
                 return;
             }
             if (message.method === "item/tool/call" && message.id !== undefined) {
-                Promise.resolve()
+                const toolWork = Promise.resolve()
                     .then(() => callTool(data.tool, data.arguments))
                     .then((result) => {
                         const bounded = toolOutput(result);
@@ -215,6 +216,11 @@ export class CodexProvider {
                             },
                         }),
                     );
+                activeTools.add(toolWork);
+                toolWork.then(
+                    () => activeTools.delete(toolWork),
+                    () => activeTools.delete(toolWork),
+                );
             } else if (message.id !== undefined && message.method) {
                 if (message.method.includes("requestApproval"))
                     send({ id: message.id, result: { decision: "decline", permissions: {}, scope: "turn" } });
@@ -236,7 +242,7 @@ export class CodexProvider {
                 if (data.turn?.status === "completed") {
                     const delivery = delivering;
                     turnId = null;
-                    Promise.resolve(delivery).finally(() => {
+                    Promise.allSettled([delivery, ...activeTools]).then(() => {
                         if (finished) return;
                         finished = true;
                         settle.resolve(text);

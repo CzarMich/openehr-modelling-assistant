@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Keep save reviews active until their tools settle and clear stale confirmation controls.
+
 - Give save reviews more time and distinguish expired or cancelled confirmation from uncertain writes.
 
 - Stop retrying an obsolete family-name rejection after the selected draft builds correctly.

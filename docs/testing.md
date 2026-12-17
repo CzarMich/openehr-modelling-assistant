@@ -44,3 +44,5 @@ Durable/local guidance checks cover task-execution restart evidence, selected au
 Family-selection recovery distinguishes rejected arguments from native compiler findings: a corrected selected-family build clears only the earlier selection rejection, while a genuine failed artifact remains unresolved if another artifact succeeds.
 
 Save review outcomes: `chat/test/approval-wait.test.mjs` verifies expiry, late-confirmation refusal and distinct cancellation/interruption before execution. HTTP confirmation tests verify zero writes after cancellation and persisted public diagnostics; browser package review shows the deadline. Waiting does not consume the active modelling-turn budget.
+
+Stale-review regression checks cover early provider completion with an unresolved tool, HTTP review lifetime through confirmation, duplicate/late approval events and rejected confirmation recovery. Browser checks preserve unsent composer text and assert a single explicit POST, with no automatic write replay.

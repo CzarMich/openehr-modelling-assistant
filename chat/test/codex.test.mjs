@@ -131,3 +131,36 @@ test("Codex accepts live user additions on the active native turn without stoppi
     assert.equal(steering.pending().length, 0);
     assert.equal(steering.items[0].delivery, "live");
 });
+
+test("provider completion cannot abandon a tool awaiting browser review", async () => {
+    let entered,
+        release,
+        completed = false;
+    const called = new Promise((resolve) => {
+        entered = resolve;
+    });
+    const waiting = new Promise((resolve) => {
+        release = resolve;
+    });
+    const run = new CodexProvider(config)
+        .run({
+            messages: [{ role: "user", content: "EARLY_TOOL_COMPLETE" }],
+            tools,
+            signal: AbortSignal.timeout(5000),
+            onEvent() {},
+            callTool: async () => {
+                entered();
+                await waiting;
+                return { text: "fixture-result" };
+            },
+        })
+        .then((result) => {
+            completed = true;
+            return result;
+        });
+    await called;
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(completed, false);
+    release();
+    assert.equal(await run, "Waiting for review");
+});

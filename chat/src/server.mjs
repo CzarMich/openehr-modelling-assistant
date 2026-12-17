@@ -65,11 +65,13 @@ async function body(req, allowed, message = "Invalid request fields.", maximum =
 // Serialize tool calls so each write confirmation identifies exactly one pending change.
 function serialToolCalls(run) {
     let pending = Promise.resolve();
-    return (...args) => {
+    const call = (...args) => {
         const result = pending.then(() => run(...args));
         pending = result.catch(() => {});
         return result;
     };
+    call.drain = () => pending;
+    return call;
 }
 
 export function createApplication(
@@ -1346,13 +1348,14 @@ export function createApplication(
             const emit = (event) => {
                 if (event.type === "approval" || event.type === "choice") turn.pending = event;
                 if (event.type !== "delta") checkpoint();
-                if (!res.destroyed) res.write("data: " + JSON.stringify(event) + "\n\n");
+                if (!res.destroyed && !res.writableEnded) res.write("data: " + JSON.stringify(event) + "\n\n");
             };
             const heartbeat = setInterval(() => {
                 if (!res.destroyed) res.write(": keepalive\n\n");
             }, 15000);
             heartbeat.unref();
             let mcp, execution;
+            let drainTools = async () => {};
             turn.emit = emit;
             turn.checkpoint = checkpoint;
             turn.updates.onDelivery = (ids, mode) => {
@@ -1409,7 +1412,7 @@ export function createApplication(
                 const tools = await workspace.tools(),
                     names = new Set(tools.map((t) => t.name));
                 checkpoint();
-                const result = await provider.run({
+                const providerOptions = {
                     steering: turn.updates,
                     onSteeringResume: async () =>
                         execution.resume(
@@ -1611,7 +1614,11 @@ export function createApplication(
                             throw error;
                         }
                     }),
-                });
+                };
+                drainTools = providerOptions.callTool.drain;
+                const result = await provider.run(providerOptions);
+                await drainTools();
+                controller.signal.throwIfAborted();
                 if (!content) content = result || "No response was returned. Please try again.";
                 execution.finish("completed", input);
                 reply.needsAttention = execution.task.status === "needs_attention";
@@ -1659,11 +1666,14 @@ export function createApplication(
                 clearTimeout(timeout);
                 clearInterval(heartbeat);
                 clearInterval(snapshot);
-                await mcp?.close?.();
-                active.delete(key);
+                if (!controller.signal.aborted)
+                    controller.abort(turn.approval ? "REVIEW_INTERRUPTED" : "TURN_FINISHED");
                 turn.approval?.resolve(false);
                 turn.choice?.cancel();
-                if (!res.destroyed) res.end();
+                await drainTools();
+                await mcp?.close?.();
+                active.delete(key);
+                if (!res.destroyed && !res.writableEnded) res.end();
             }
         } catch (error) {
             if (res.headersSent) {
