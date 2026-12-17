@@ -617,7 +617,7 @@ test("OIDC verifies signed identity and issues only secure opaque cookies", asyn
     await f.auth.callback(f.req, f.res);
     assert.equal(f.res.status, 302);
     assert.equal(f.auth.sessions.size, 1);
-    assert.match(f.headers["Set-Cookie"][0], /HttpOnly; SameSite=Lax; Max-Age=3600; Secure/);
+    assert.match(f.headers["Set-Cookie"][0], /HttpOnly; SameSite=Lax; Max-Age=1800; Secure/);
     assert.equal(JSON.stringify(f.headers).includes("test-access"), false);
     await assert.rejects(() => f.auth.callback(f.req, f.res));
 });

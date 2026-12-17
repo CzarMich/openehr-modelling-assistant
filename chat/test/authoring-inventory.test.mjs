@@ -861,3 +861,25 @@ test("a retained technical report finding permits exact family alignment for a r
         "UPSTREAM_RESPONSE_LIMIT",
     );
 });
+
+test("automatic repair alignment preserves artifact and workspace access restrictions", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    inv.call({ action: "select", id: families[0] });
+    for (const scope of ["artifact", "workspace"]) {
+        const plan = inv.get();
+        plan.items[scope === "artifact" ? 1 : 2].block = {
+            code: "ACCESS_REQUIRED",
+            scope,
+            reason: "Access is required",
+        };
+        inv.put(plan);
+        assert.throws(() => inv.assertBuild("template_build_oet", { name: families[1] }), {
+            code: "AUTHORING_FAMILY_MISMATCH",
+        });
+        const reset = inv.get();
+        for (const item of reset.items) delete item.block;
+        inv.put(reset);
+    }
+});

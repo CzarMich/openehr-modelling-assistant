@@ -267,6 +267,25 @@ export class McpClient {
         if (!READ_TOOLS.has(name) && !(this.config.allowWrites && WRITE_TOOLS.has(name)))
             throw new Error("Tool is not available");
         await this.tools();
-        return this.rpc("tools/call", { name, arguments: args });
+        try {
+            return await this.rpc("tools/call", { name, arguments: args });
+        } catch (error) {
+            const interrupted =
+                error.code === "MCP_RESPONSE_INTERRUPTED" ||
+                ["UND_ERR_SOCKET", "ECONNRESET", "EPIPE"].includes(error.cause?.code);
+            const readOnly =
+                READ_TOOLS.has(name) && !WRITE_TOOLS.has(name) && !/_(save|create|run|execute|import)$/.test(name);
+            if (!interrupted || !readOnly || this.signal?.aborted) throw error;
+            // A single replay of a pure read can recover a broken connection.
+            // Writes, cancellations, timeouts and server errors are never replayed.
+            const response = await this.rpc("tools/call", { name, arguments: args });
+            return {
+                ...response,
+                _meta: {
+                    ...response._meta,
+                    modivaraTransportRecovery: { attempts: 2, code: "MCP_RESPONSE_INTERRUPTED" },
+                },
+            };
+        }
     }
 }
