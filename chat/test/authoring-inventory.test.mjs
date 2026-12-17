@@ -454,7 +454,9 @@ test("an explicit unresolved blocker prevents completion even after technical re
         reason: "The reviewer found unresolved source meaning",
     });
     assert.equal(inv.status().items[0].complete, false);
-    assert.equal(inv.issues()[0].code, "AUTHORING_BLOCKED");
+    assert.equal(inv.issues()[0].code, "AUTHORING_ITEMS_REMAIN");
+    assert.equal(inv.status().next, families[1]);
+    assert.equal(inv.status().items[0].stage, "draft-review");
 });
 
 test("routine internal IDs and relative output layout are canonicalised with explicit evidence", (t) => {
@@ -541,4 +543,134 @@ test("the critical continuation checkpoint retains selected family, exact draft 
     assert.ok(focus.completed.some((i) => i.id === families[0] && i.saved && i.readback));
     assert.ok(!focus.remainingOrder.includes(families[0]));
     assert.match(focus.noReplay, /must not be replayed/);
+});
+
+test("a source gap exposes options and does not halt independent model families", async (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    inv.call({ action: "select", id: families[0] });
+    inv.call({
+        action: "block",
+        id: families[0],
+        code: "SOURCE_INCOMPLETE",
+        reason: "Synthetic scale definitions are absent.",
+    });
+    assert.equal(inv.status().next, families[1]);
+    assert.equal(inv.continuation().selected.id, families[1]);
+    assert.equal(inv.issues()[0].code, "AUTHORING_ITEMS_REMAIN");
+    const finding = inv.status().unresolved[0];
+    assert.equal(finding.scope, "artifact");
+    assert.equal(finding.resolutionOptions.length, 3);
+    assert.match(finding.recommendation, /draft/);
+    let pass = 0,
+        incomplete;
+    const recovery = new BuildRecovery({
+        messages,
+        callTool: async () => result({}),
+        workflowIssues: () => inv.issues(),
+        onIncomplete: (issues) => {
+            incomplete = issues;
+        },
+    });
+    await recovery.run(recovery.wrap(), async () => {
+        pass++;
+        const next = inv.status().next;
+        if (next !== families[0]) finish(inv, next);
+        else {
+            inv.call({ action: "select", id: next });
+            inv.observe(
+                "template_build_oet",
+                { name: next },
+                result({
+                    content: "<template>verified portions only</template>",
+                    draftId: "private-partial-draft",
+                    native_compile_check: { valid: true, status: "PASS", findings: [], inspection: { paths: [] } },
+                }),
+            );
+        }
+        return "retained progress";
+    });
+    assert.equal(pass, 5);
+    assert.equal(inv.status().completed, 4);
+    assert.equal(inv.status().complete, false);
+    assert.equal(inv.status().items[0].stage, "draft-review");
+    assert.equal(incomplete[0].code, "AUTHORING_OPEN_FINDINGS");
+    assert.equal(incomplete[0].unresolved[0].draftId, "private-partial-draft");
+    assert.throws(
+        () =>
+            inv.assertSave({
+                repository: "repo",
+                path: "bank/templates/oet/assessment.oet",
+                content: "<template>verified portions only</template>",
+            }),
+        /Map every/,
+    );
+    const reopened = f.open();
+    assert.equal(reopened.status().items[0].block.code, "SOURCE_INCOMPLETE");
+    assert.match(reopened.continuation().nextAction, /options/);
+});
+test("selection preserves a finding and resolution keeps its justification without granting approval", (t) => {
+    const inv = fixture(t).open();
+    define(inv);
+    inv.call({ action: "select", id: families[0] });
+    inv.call({ action: "block", code: "CLINICAL_DECISION_REQUIRED", reason: "Synthetic source ambiguity." });
+    inv.call({ action: "select", id: families[0] });
+    assert.equal(inv.status().items[0].block.code, "CLINICAL_DECISION_REQUIRED");
+    assert.throws(() => inv.call({ action: "resolve", id: families[0], reason: "" }), /justification/);
+    inv.call({
+        action: "resolve",
+        id: families[0],
+        reason: "Synthetic source review identifies this concern as belonging to another requirement.",
+    });
+    assert.equal(inv.status().items[0].block, undefined);
+    assert.equal(inv.status().items[0].resolvedFindings.length, 1);
+    assert.equal(inv.status().items[0].complete, false);
+    assert.equal(inv.status().clinicalApproval, false);
+    inv.call({ action: "block", code: "ACCESS_REQUIRED", reason: "Repository access unavailable." });
+    assert.equal(inv.status().next, null);
+    assert.equal(inv.issues()[0].code, "AUTHORING_BLOCKED");
+});
+
+test("a short authoring follow-up retains the existing multi-family completion scope", async (t) => {
+    const inv = fixture(t).open();
+    define(inv);
+    let pass = 0;
+    const recovery = new BuildRecovery({
+        messages: [{ role: "user", content: "Complete modelling and upload" }],
+        callTool: async () => result({}),
+        workflowIssues: () => inv.issues(),
+    });
+    await recovery.run(recovery.wrap(), async () => {
+        finish(inv, families[pass++]);
+        return "one draft";
+    });
+    assert.equal(pass, families.length);
+    assert.equal(inv.status().complete, true);
+});
+test("remaining open findings always include concrete options in the user-facing result", async (t) => {
+    const inv = fixture(t).open();
+    define(inv);
+    for (const id of families) finish(inv, id);
+    inv.call({
+        action: "block",
+        id: families[0],
+        code: "SOURCE_INCOMPLETE",
+        reason: "Synthetic definition is not supplied.",
+    });
+    const deltas = [];
+    const recovery = new BuildRecovery({
+        messages,
+        callTool: async () => result({}),
+        workflowIssues: () => inv.issues(),
+        onEvent: (event) => {
+            if (event.type === "delta") deltas.push(event.text);
+        },
+    });
+    const answer = await recovery.run(recovery.wrap(), async () => "Draft is retained.");
+    assert.match(answer, /Recommended next step/);
+    assert.match(answer, /Continue an editable draft/);
+    assert.match(answer, /Supply or choose the intended definition/);
+    assert.match(deltas.join(""), /drafts remain unapproved/);
+    assert.equal(inv.status().complete, false);
 });

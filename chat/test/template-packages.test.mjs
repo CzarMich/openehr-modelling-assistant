@@ -754,3 +754,35 @@ test("independent inspection cannot retrieve generator draft bytes", async (t) =
         (e) => e.status === 403,
     );
 });
+
+test("a technically valid package discloses unresolved source findings in the exact review manifest", async (t) => {
+    const f = fixture(t),
+        workspace = f.makeWorkspace();
+    await workspace.tools();
+    const finding = {
+        code: "SOURCE_INCOMPLETE",
+        scope: "artifact",
+        reason: "Synthetic scoring definition is not supplied.",
+        resolutionOptions: [{ label: "Supply intended edition", action: "Import the verified source." }],
+        recommendation: "Retain the verified draft and resolve the missing source.",
+    };
+    workspace.execution = {
+        authoring: {
+            assertSave() {},
+            status: () => ({
+                selected: "scale",
+                items: [{ id: "scale", block: finding }],
+            }),
+        },
+    };
+    const plan = await workspace.prepareWrite(PERSONAL_WRITE, { ...f.args, dependencies: [source] });
+    assert.equal(f.state.writes.length, 0);
+    const file = plan.files.find((file) => file.path.includes("/template-packages/"));
+    const manifest = JSON.parse(file.content);
+    assert.equal(manifest.authoring.status, "DRAFT_WITH_OPEN_FINDINGS");
+    assert.equal(manifest.authoring.complete, false);
+    assert.equal(manifest.authoring.clinicalApproval, false);
+    assert.equal(manifest.authoring.unresolved[0].itemId, "scale");
+    assert.deepEqual(manifest.authoring.unresolved[0].resolutionOptions, finding.resolutionOptions);
+    assert.equal(manifest.template.sha256, hash(f.args.content));
+});

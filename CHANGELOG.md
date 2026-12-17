@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Continue modelling with scoped findings, editable drafts and concrete resolution options.
+
 - Keep save reviews active until their tools settle and clear stale confirmation controls.
 
 - Give save reviews more time and distinguish expired or cancelled confirmation from uncertain writes.

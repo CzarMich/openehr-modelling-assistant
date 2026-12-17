@@ -98,11 +98,11 @@ export class WorkspaceTools {
                 ? [
                       tool(
                           "workspace_authoring_plan",
-                          "Track ALL required model families from the source before bulk authoring. Pin source attachment hashes and requirements with source locators; select the next unfinished artifact. Build/validation/save/readback evidence is captured by the platform, never self-certified. Map requirements only to inspected paths using cover. Keep clinical review and terminology gaps explicit; use block only for a genuine external decision/access/capability blocker. Existing completed items must not be regenerated.",
+                          "Track ALL required model families from the source before bulk authoring. Pin source attachment hashes and requirements with source locators; select the next unfinished artifact. Build/validation/save/readback evidence is captured by the platform, never self-certified. Map requirements only to inspected paths using cover. Scope findings to their exact item ID. Source/clinical gaps expose concrete resolution options and do not stop independent families: use next/runnableOrder and retain structurally validated private drafts of verified portions, leaving unknown scoring/items unfilled. Normal save/coverage checks apply. Selecting does not clear a finding; resolve requires its exact ID and source-backed reason, not clinical approval. Access/capability restrictions remain enforced. Existing completed items must not be regenerated.",
                           {
                               action: {
                                   type: "string",
-                                  enum: ["define", "extend", "status", "select", "bind", "cover", "block"],
+                                  enum: ["define", "extend", "status", "select", "bind", "cover", "block", "resolve"],
                               },
                               sources: {
                                   type: "array",
@@ -166,6 +166,21 @@ export class WorkspaceTools {
                                   },
                                   required: ["status", "reason"],
                               },
+                              resolutionOptions: {
+                                  type: "array",
+                                  minItems: 1,
+                                  maxItems: 5,
+                                  items: {
+                                      type: "object",
+                                      additionalProperties: false,
+                                      properties: {
+                                          label: { type: "string", maxLength: 120 },
+                                          action: { type: "string", maxLength: 700 },
+                                      },
+                                      required: ["label", "action"],
+                                  },
+                              },
+                              recommendation: { type: "string", maxLength: 700 },
                               code: {
                                   type: "string",
                                   enum: [
@@ -437,6 +452,23 @@ export class WorkspaceTools {
         const files = await this.packages.files(args, this.conversation.folder || "", this.mcp, (identifiers) =>
             reader.currentArchetypes(args.repository, this.conversation.folder || "", identifiers),
         );
+        const inventory = this.execution?.authoring?.status?.();
+        const finding = inventory?.items?.find((item) => item.id === inventory.selected)?.block;
+        if (finding) {
+            const manifestFile = files.find((file) =>
+                /(?:^|\/)data\/json\/template-packages\/[^/]+\.json$/.test(file.path),
+            );
+            if (manifestFile) {
+                const manifest = JSON.parse(manifestFile.content);
+                manifest.authoring = {
+                    status: "DRAFT_WITH_OPEN_FINDINGS",
+                    complete: false,
+                    clinicalApproval: false,
+                    unresolved: [{ itemId: inventory.selected, ...finding }],
+                };
+                manifestFile.content = JSON.stringify(manifest, null, 2) + "\n";
+            }
+        }
         for (const file of files) {
             if (!(file.dependency && file.verifyOnly)) this.checkWrite(name, { ...args, path: file.path });
             if (!file.dependency) this.checkpoints.draft(file.content, file.path, "template_compile");
