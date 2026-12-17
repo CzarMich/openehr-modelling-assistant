@@ -1018,3 +1018,211 @@ body:not([data-section="chat"]) #toggle-sidebar {
     font-size: 0.9rem;
     line-height: 1.65;
 }
+
+/* Quiet actions: visible labels and focus, with weight reserved for the primary action. */
+.workspace :is(.content-panel, .identity-form, .integration-layout main) button:not(.artifact-item):not(.review-item) {
+    box-shadow: none;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease;
+}
+.workspace .content-panel :is(button.secondary, .secondary-button) {
+    background: #fff;
+    border-color: var(--line);
+}
+.workspace .content-panel :is(button.secondary, .secondary-button):not(:disabled):hover {
+    background: #edf4ee;
+}
+.workspace .sidebar .new-chat {
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 38px;
+    margin-top: 12px;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--green);
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
+}
+.workspace .sidebar .new-project {
+    min-height: 34px;
+    margin-top: 2px;
+    color: var(--muted);
+    font-weight: 500;
+}
+.workspace .sidebar .new-project svg {
+    width: 18px;
+    height: 18px;
+}
+.workspace .sidebar .new-chat:not(:disabled):hover {
+    background: #edf4ee;
+    color: var(--green);
+}
+.workspace .sidebar [role="tab"][aria-selected="true"] {
+    background: #edf4ee;
+    box-shadow: inset 2px 0 #a64b18;
+}
+.workspace .project-actions {
+    gap: 2px;
+    padding: 0 0 4px;
+}
+.workspace .project-actions button {
+    min-height: 30px;
+    padding: 4px 7px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    box-shadow: none;
+    font-size: 12px;
+    line-height: 20px;
+}
+.workspace .project-actions button:hover {
+    background: #edf4ee;
+    color: var(--green);
+}
+.workspace .project-actions button:last-child:hover {
+    color: #a52222;
+}
+.workspace .conversation-row.selected {
+    background: #edf4ee;
+}
+@media (min-width: 1101px) and (pointer: fine) {
+    .workspace .sidebar [role="tab"] {
+        min-height: 36px;
+        padding: 7px 10px;
+        border-radius: 5px;
+    }
+    .workspace .sidebar .sidebar-label {
+        margin-top: 18px;
+    }
+    .workspace .conversation-row button {
+        min-height: 32px;
+        padding-block: 6px;
+    }
+    .workspace .conversation-row :is(.move-chat, .delete-chat) {
+        min-width: 28px;
+        min-height: 32px;
+        padding: 4px;
+    }
+}
+@media (pointer: coarse), (max-width: 600px) {
+    .workspace .sidebar :is(.new-chat, .project-actions button),
+    .workspace .conversation-row button {
+        min-height: 44px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .workspace button {
+        transition: none;
+    }
+}
+
+.workspace .quiet-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    padding: 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+    box-shadow: none;
+}
+.workspace :is(.quiet-icon, .new-chat) svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+.workspace .quiet-icon:not(:disabled):hover {
+    background: var(--ui-primary-soft, #edf4ee);
+    color: var(--ink);
+}
+.workspace .quiet-icon.delete-chat:not(:disabled):hover {
+    color: #a52222;
+}
+@media (pointer: coarse), (max-width: 600px) {
+    .workspace .quiet-icon {
+        flex-basis: 44px;
+        min-width: 44px;
+        width: 44px;
+        height: 44px;
+    }
+}
+
+.workspace .sidebar-project-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin: 14px 0 8px;
+}
+.workspace .sidebar-project-toolbar .sidebar-label {
+    margin: 0;
+    padding: 0 4px;
+    font-size: 11px;
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 600;
+}
+.workspace .sidebar-create-actions {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+}
+.workspace .sidebar .sidebar-create-actions .new-chat {
+    justify-content: center;
+    width: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 6px;
+    gap: 0;
+    font-size: 0;
+    line-height: 0;
+}
+@media (min-width: 1101px) and (pointer: fine) {
+    .workspace .sidebar .workspace-tabs {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 3px;
+        margin: 0;
+        padding: 0;
+    }
+    .workspace .sidebar .workspace-tabs [role="tab"] {
+        flex: 1 0 28px;
+        max-width: 40px;
+        justify-content: center;
+        min-width: 0;
+        min-height: 36px;
+        height: 36px;
+        padding: 6px;
+        gap: 0;
+        font-size: 0;
+        line-height: 0;
+    }
+    .workspace .sidebar .workspace-tabs [role="tab"][aria-selected="true"] {
+        box-shadow: inset 0 -2px #a64b18;
+    }
+    .workspace .chat-project > summary {
+        padding-block: 6px;
+    }
+}
+@media (pointer: coarse), (max-width: 600px) {
+    .workspace .sidebar .sidebar-create-actions .new-chat {
+        min-width: 44px;
+        width: 44px;
+        min-height: 44px;
+        height: 44px;
+    }
+}

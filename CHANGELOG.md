@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Use compact, flat workspace actions with quieter navigation and accessible touch targets.
+
 - Accept chat additions while modelling and repair routine authoring-plan errors internally.
 
 - Continue long modelling tasks from retained context, move chats without relocating files by default, and follow new chat responses automatically.

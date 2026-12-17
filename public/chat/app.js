@@ -602,6 +602,41 @@ $("move-chat-form").onsubmit = (event) => {
         $("move-chat-dialog").close();
     }, $("move-chat-error"));
 };
+
+for (const tab of document.querySelectorAll(".workspace-tabs button")) {
+    const label = tab.textContent.trim();
+    tab.title ||= label;
+    if (!tab.hasAttribute("aria-label")) tab.setAttribute("aria-label", label);
+}
+const actionPaths = {
+    add: ["M12 5v14", "M5 12h14"],
+    settings: ["M4 7h16M4 17h16", "M8 4v6M16 14v6"],
+    move: ["M4 6h6l2 3h8v11H4Z", "M13 13h5m-2-2 2 2-2 2"],
+    delete: ["M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15", "M10 10v7m4-7v7"],
+    copy: ["M8 4h12v14H8Z", "M16 18v3H4V8h4"],
+    check: ["m5 12 4 4L19 6"],
+};
+function actionIcon(button, name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [key, value] of Object.entries({
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "1.7",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "aria-hidden": "true",
+        focusable: "false",
+    }))
+        svg.setAttribute(key, value);
+    for (const d of actionPaths[name]) {
+        const path = document.createElementNS(svg.namespaceURI, "path");
+        path.setAttribute("d", d);
+        svg.append(path);
+    }
+    button.replaceChildren(svg);
+}
+
 function conversationRow(c) {
     const row = document.createElement("div");
     row.className = "conversation-row" + (current?.id === c.id ? " selected" : "");
@@ -611,7 +646,8 @@ function conversationRow(c) {
     button.onclick = () => open(c.id).catch((e) => notice(e.message));
     const move = document.createElement("button");
     move.className = "move-chat";
-    move.textContent = "↪";
+    actionIcon(move, "move");
+    move.classList.add("quiet-icon");
     move.title = "Move to a project";
     move.setAttribute("aria-label", "Move " + c.title + " to a project");
     move.onclick = () => {
@@ -629,7 +665,8 @@ function conversationRow(c) {
     };
     const remove = document.createElement("button");
     remove.className = "delete-chat";
-    remove.textContent = "×";
+    actionIcon(remove, "delete");
+    remove.classList.add("quiet-icon");
     remove.title = "Delete conversation";
     remove.setAttribute("aria-label", "Delete " + c.title);
     remove.onclick = async () => {
@@ -691,7 +728,9 @@ async function list() {
             ],
         ]) {
             const button = document.createElement("button");
-            button.textContent = text;
+            actionIcon(button, text === "+ Chat" ? "add" : text === "Settings" ? "settings" : "delete");
+            button.classList.add("quiet-icon");
+            button.title = label;
             button.setAttribute("aria-label", label);
             button.onclick = action;
             actions.append(button);
@@ -812,12 +851,17 @@ function bubble(message) {
     if (message.role === "assistant") {
         const copy = document.createElement("button");
         copy.className = "copy-button";
-        copy.textContent = "Copy response";
+        actionIcon(copy, "copy");
+        copy.classList.add("quiet-icon");
+        copy.title = "Copy response";
+        copy.setAttribute("aria-label", "Copy response");
         copy.onclick = () =>
             navigator.clipboard
                 .writeText(content.textContent)
                 .then(() => {
-                    copy.textContent = "Copied";
+                    actionIcon(copy, "check");
+                    copy.title = "Copied";
+                    copy.setAttribute("aria-label", "Copied");
                 })
                 .catch(() => notice("Copy is unavailable in this browser."));
         const actions = document.createElement("div");
@@ -1777,7 +1821,8 @@ function attachmentCard(item, removable = true, queued = false) {
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "attachment-remove";
-        remove.textContent = "×";
+        actionIcon(remove, "delete");
+        remove.classList.add("quiet-icon");
         remove.setAttribute("aria-label", "Remove " + item.name);
         remove.disabled = running || uploading;
         remove.onclick = async () => {
