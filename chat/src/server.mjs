@@ -65,11 +65,13 @@ async function body(req, allowed, message = "Invalid request fields.", maximum =
 // Serialize tool calls so each write confirmation identifies exactly one pending change.
 function serialToolCalls(run) {
     let pending = Promise.resolve();
-    return (...args) => {
+    const call = (...args) => {
         const result = pending.then(() => run(...args));
         pending = result.catch(() => {});
         return result;
     };
+    call.drain = () => pending;
+    return call;
 }
 
 export function createApplication(
@@ -1409,7 +1411,7 @@ export function createApplication(
                 const tools = await workspace.tools(),
                     names = new Set(tools.map((t) => t.name));
                 checkpoint();
-                const result = await provider.run({
+                const providerOptions = {
                     steering: turn.updates,
                     onSteeringResume: async () =>
                         execution.resume(
@@ -1611,7 +1613,10 @@ export function createApplication(
                             throw error;
                         }
                     }),
-                });
+                };
+                const result = await provider.run(providerOptions);
+                await providerOptions.callTool.drain();
+                controller.signal.throwIfAborted();
                 if (!content) content = result || "No response was returned. Please try again.";
                 execution.finish("completed", input);
                 reply.needsAttention = execution.task.status === "needs_attention";
@@ -1661,6 +1666,7 @@ export function createApplication(
                 clearInterval(snapshot);
                 await mcp?.close?.();
                 active.delete(key);
+                if (turn.approval && !controller.signal.aborted) controller.abort("REVIEW_INTERRUPTED");
                 turn.approval?.resolve(false);
                 turn.choice?.cancel();
                 if (!res.destroyed) res.end();

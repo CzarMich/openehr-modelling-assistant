@@ -13,3 +13,5 @@ Leticia is optional local browser guidance with a compact animated portrait, loc
 Icon labels use immediate pointer/focus tooltips with accessible descriptions, viewport clamping and disabled-state explanation. Native delayed tooltips are replaced on first use.
 
 Verification includes process-restart continuation with preserved save receipts, selected-family recovery, OET adapter routing, safe public diagnostics, native validation status, owner/approval HTTP checks, immediate hover/focus labels and local-help browser tests asserting no API/model requests. Technical acceptance is separate from clinical review.
+
+Save-review completion also waits for pending tool calls when a provider emits an early completion event. The server retains the review until confirmation, expiry or interruption; cleanup must not represent an interrupted review as a user cancellation. Review cards are idempotent and reconcile rejected acknowledgements against live read-only state without automatically repeating the write.

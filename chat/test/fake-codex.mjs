@@ -57,6 +57,21 @@ createInterface({ input: process.stdin }).on("line", (line) => {
             writeFileSync(join(process.env.CODEX_HOME, "image-path.json"), JSON.stringify(images[0].path));
         }
         send({ id: m.id, result: { turn: { id: "fixture-turn" } } });
+        if (m.params.input[0].text.includes("EARLY_TOOL_COMPLETE")) {
+            send({
+                id: 105,
+                method: "item/tool/call",
+                params: {
+                    tool: "ckm_sources",
+                    arguments: {},
+                    threadId: "fixture-thread",
+                    turnId: "fixture-turn",
+                },
+            });
+            send({ method: "item/agentMessage/delta", params: { itemId: "reply", delta: "Waiting for review" } });
+            send({ method: "turn/completed", params: { turn: { id: "fixture-turn", status: "completed" } } });
+            return;
+        }
         if (m.params.input[0].text.includes("WAIT")) return;
         send({
             id: 100,

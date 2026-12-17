@@ -490,7 +490,9 @@
         "public/chat/michael.js",
         "public/chat/michael.css",
         "public/chat/companion-position.js",
-        "chat/src/approval-wait.mjs"
+        "chat/src/approval-wait.mjs",
+        "chat/src/codex.mjs",
+        "chat/src/server.mjs"
       ],
       "tests": [
         "chat/test/security.test.mjs",

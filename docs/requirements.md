@@ -122,3 +122,5 @@ REQ-F15 chat continuity includes authenticated additions during active execution
 REQ-F15 continuation retains the active family, exact draft, stage, source cursor and save/readback receipts across provider contexts and process restart. Optional Leticia guidance stays local with immediate accessible icon labels; clinical authoring and approval remain with their existing workflows.
 
 REQ-F15 exact-change save reviews allow 15 minutes and display their deadline. Expired, declined and interrupted reviews are explicit pre-execution outcomes; retain drafts and never describe them as uncertain repository writes or replay them automatically.
+
+REQ-F15 pending exact-change reviews and tool calls must settle before provider completion closes a turn. Duplicate or late review events cannot leave active controls after a terminal tool result. Failed confirmation requests refresh authoritative read-only status, preserve unsent input and never replay a write automatically.

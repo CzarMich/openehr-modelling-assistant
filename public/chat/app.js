@@ -885,6 +885,8 @@ function toolChip(container, tool) {
     chip.dataset.itemId = tool.itemId || "";
     chip.dataset.sequence = String(tool.sequence || 0);
     chip.dataset.failureCode = tool.failure?.code || "";
+    chip.dataset.failureStage = tool.failure?.stage || "";
+    chip.dataset.failureMessage = tool.failure?.message || "";
     if (tool.status === "completed" && tool.itemId) {
         for (const prior of container.querySelectorAll('.tool-chip[data-status="failed"]')) {
             if (
@@ -898,20 +900,10 @@ function toolChip(container, tool) {
             }
         }
     }
-    const card = [...(container.closest(".message")?.querySelectorAll(".approval") || [])].find(
-        (node) => node.dataset.toolCallId === tool.id,
-    );
-    if (card && tool.status !== "running") {
-        card.replaceChildren();
-        const status = document.createElement("p");
-        status.textContent =
-            tool.status === "completed"
-                ? "Repository action completed. Save receipts and source readback determine verified completion."
-                : tool.failure?.stage === "approval"
-                  ? tool.failure.message
-                  : "Repository action did not complete. Read the diagnostic before retrying; do not assume a save occurred.";
-        card.append(status);
-        card.dataset.outcome = tool.status;
+    if (tool.status !== "running") {
+        for (const card of container.closest(".message")?.querySelectorAll(".approval") || []) {
+            if (card.dataset.toolCallId === tool.id) completeApproval(card, tool);
+        }
     }
     chip.textContent =
         (tool.status === "completed" ? "✓ " : tool.status === "failed" ? "! " : "◌ ") +
@@ -986,9 +978,64 @@ async function followResponse(id) {
         if (current?.id === id && !current.running) await open(id);
     }
 }
+function completeApproval(card, tool) {
+    card.replaceChildren();
+    const status = document.createElement("p");
+    status.textContent =
+        tool.status === "completed"
+            ? "Repository action completed. Save receipts and source readback determine verified completion."
+            : tool.failure?.stage === "approval"
+              ? tool.failure.message
+              : "Repository action did not complete. Read the diagnostic before retrying; do not assume a save occurred.";
+    card.append(status);
+    card.dataset.outcome = tool.status;
+}
+async function reconcileApproval(event, card, conversationId, yes, no) {
+    try {
+        const snapshot = await api("api/conversations/" + conversationId);
+        if (current?.id !== conversationId) return;
+        const terminal = snapshot.messages
+            .flatMap((message) => message.tools || [])
+            .find((tool) => tool.id === event.toolCallId && tool.status !== "running");
+        if (terminal) completeApproval(card, terminal);
+        else if (snapshot.running && snapshot.pending?.type === "approval" && snapshot.pending.id === event.id) {
+            yes.disabled = false;
+            no.disabled = false;
+            notice("Confirmation was not acknowledged. This exact review is still pending; you can try again.");
+            return;
+        } else {
+            card.replaceChildren();
+            const status = document.createElement("p");
+            status.textContent =
+                "This review is no longer active. The draft is retained. Check the latest save receipt before requesting a fresh review.";
+            card.append(status);
+            card.dataset.outcome = "closed";
+        }
+        notice("");
+        if (!snapshot.running) {
+            if (controller) controller.abort();
+            else {
+                running = false;
+                controls();
+                await open(conversationId);
+            }
+        }
+    } catch {
+        if (card.dataset.outcome) return;
+        card.replaceChildren();
+        const status = document.createElement("p");
+        status.textContent =
+            "Confirmation status could not be refreshed. The draft is retained. Reopen this chat to check the latest state before retrying; no save has been retried.";
+        card.append(status);
+        card.dataset.outcome = "unconfirmed";
+    }
+}
 function approval(event, target) {
+    if ([...target.article.querySelectorAll(".approval")].some((card) => card.dataset.approvalId === event.id)) return;
+    const conversationId = current.id;
     const card = document.createElement("section");
     card.className = "approval";
+    card.dataset.approvalId = event.id;
     card.dataset.toolCallId = event.toolCallId || "";
     const h = document.createElement("h3");
     h.textContent = toolLabels[event.tool] || "Review this model change";
@@ -1023,7 +1070,7 @@ function approval(event, target) {
         yes.disabled = true;
         no.disabled = true;
         try {
-            await api("api/conversations/" + current.id + "/approval", {
+            await api("api/conversations/" + conversationId + "/approval", {
                 method: "POST",
                 data: { id: event.id, approved },
             });
@@ -1033,7 +1080,7 @@ function approval(event, target) {
             text.textContent = approved ? "Change confirmed. Applying the repository action…" : "Change cancelled.";
             card.append(text);
         } catch (e) {
-            notice(e.message);
+            if (!card.dataset.outcome) await reconcileApproval(event, card, conversationId, yes, no);
         }
     };
     yes.onclick = () => decide(true);
@@ -1050,6 +1097,14 @@ function approval(event, target) {
     }
     card.append(pre, yes, no);
     target.article.append(card);
+    const terminal = [...target.tools.children].find(
+        (chip) => chip.dataset.id === event.toolCallId && chip.dataset.status !== "running",
+    );
+    if (terminal)
+        completeApproval(card, {
+            status: terminal.dataset.status,
+            failure: { stage: terminal.dataset.failureStage, message: terminal.dataset.failureMessage },
+        });
     card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 function choiceCard(event, target) {

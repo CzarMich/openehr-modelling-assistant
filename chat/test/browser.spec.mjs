@@ -2288,3 +2288,129 @@ test("expired save review explains no write occurred and removes stale confirmat
     await expect(page.locator(".approval")).not.toContainText("Applying");
     finish();
 });
+
+test("duplicate and late review events cannot leave stale confirmation controls", async ({ page }) => {
+    await login(page);
+    let finish;
+    const pending = new Promise((resolve) => {
+        finish = resolve;
+    });
+    await page.route("**/chat/api/conversations/*", async (route) => {
+        if (route.request().method() === "GET") await pending;
+        await route.fallback();
+    });
+    const review = {
+        type: "approval",
+        id: "replayed-review",
+        toolCallId: "replayed-save",
+        tool: "personal_repository_save",
+        arguments: { path: "draft/templates/oet/test.oet" },
+    };
+    const failure = {
+        code: "APPROVAL_DECLINED",
+        stage: "approval",
+        message: "The change was cancelled before execution. No repository write was attempted. The draft is retained.",
+    };
+    await page.route("**/chat/api/conversations/*/messages", async (route) =>
+        route.fulfill({
+            contentType: "text/event-stream",
+            body: [
+                { type: "tool", id: "replayed-save", name: "personal_repository_save", status: "running" },
+                review,
+                review,
+                { type: "tool", id: "replayed-save", name: "personal_repository_save", status: "failed", failure },
+                { ...review, id: "late-review" },
+                { type: "done" },
+            ]
+                .map((event) => "data: " + JSON.stringify(event) + "\n\n")
+                .join(""),
+        }),
+    );
+    await send(page, "Review the retained draft");
+    await expect(page.locator(".approval")).toHaveCount(2);
+    await expect(page.locator(".approval[data-approval-id='replayed-review']")).toHaveCount(1);
+    for (const card of await page.locator(".approval").all()) await expect(card).toContainText(failure.message);
+    await expect(page.getByRole("button", { name: "Confirm save", exact: true })).toHaveCount(0);
+    await expect(page.locator(".approval-deadline")).toHaveCount(0);
+    finish();
+});
+
+test("rejected stale confirmation refreshes status and restores the composer without replaying a write", async ({
+    page,
+}) => {
+    await login(page);
+    let release,
+        reads = 0,
+        posts = 0,
+        recovering = false;
+    const pending = new Promise((resolve) => {
+        release = resolve;
+    });
+    const failure = {
+        code: "APPROVAL_DECLINED",
+        stage: "approval",
+        message: "The change was cancelled before execution. No repository write was attempted. The draft is retained.",
+    };
+    await page.route("**/chat/api/conversations/*", async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        reads++;
+        if (!recovering) {
+            await pending;
+            return route.fallback();
+        }
+        const id = route.request().url().split("/").at(-1);
+        await route.fulfill({
+            json: {
+                id,
+                provider: "codex",
+                running: false,
+                pending: null,
+                repository: null,
+                folder: "",
+                attachments: [],
+                messages: [
+                    { role: "user", content: "Save" },
+                    {
+                        role: "assistant",
+                        content: "Draft retained.",
+                        tools: [{ id: "stale-save", name: "personal_repository_save", status: "failed", failure }],
+                    },
+                ],
+            },
+        });
+    });
+    await page.route("**/chat/api/conversations/*/messages", async (route) =>
+        route.fulfill({
+            contentType: "text/event-stream",
+            body: [
+                { type: "tool", id: "stale-save", name: "personal_repository_save", status: "running" },
+                {
+                    type: "approval",
+                    id: "stale-review",
+                    toolCallId: "stale-save",
+                    tool: "personal_repository_save",
+                    arguments: { path: "draft/templates/oet/test.oet" },
+                },
+                { type: "done" },
+            ]
+                .map((event) => "data: " + JSON.stringify(event) + "\n\n")
+                .join(""),
+        }),
+    );
+    await page.route("**/chat/api/conversations/*/approval", async (route) => {
+        posts++;
+        recovering = true;
+        await route.fulfill({ status: 409, json: { error: "This request is no longer awaiting confirmation." } });
+    });
+    await send(page, "Save");
+    await expect(page.getByRole("button", { name: "Confirm save", exact: true })).toBeVisible();
+    await page.locator("#message").fill("Keep this unsent clarification");
+    await page.getByRole("button", { name: "Confirm save", exact: true }).click();
+    await expect(page.locator("#thread")).toContainText(failure.message);
+    await expect(page.getByRole("button", { name: "Confirm save", exact: true })).toHaveCount(0);
+    await expect(page.locator("#chat-form")).toHaveAttribute("aria-busy", "false");
+    await expect(page.locator("#message")).toHaveValue("Keep this unsent clarification");
+    expect(reads).toBeGreaterThan(1);
+    expect(posts).toBe(1);
+    release();
+});

@@ -1015,3 +1015,65 @@ test("native inspection failures have visible reasons and invalid reports never 
         assert.ok(!text.includes("private-engine-canary"));
     }
 });
+
+test("early provider completion keeps the exact save review active until it settles", async (t) => {
+    const f = await fixture(t, {
+        provider: {
+            run: async ({ callTool }) => {
+                void callTool("model_artifact_save", { content: "reviewed draft" }).catch(() => {});
+                return "Waiting for your review.";
+            },
+        },
+    });
+    const created = await (await f.request("/chat/api/conversations", { method: "POST" })).json();
+    const base = "/chat/api/conversations/" + created.id;
+    const response = await f.request(base + "/messages", { method: "POST", data: { content: "Save draft" } });
+    const reader = response.body.getReader();
+    let buffer = "",
+        review;
+    while (!review) {
+        const { value, done } = await reader.read();
+        assert.equal(done, false);
+        buffer += new TextDecoder().decode(value);
+        for (const line of buffer.split("\n"))
+            if (line.startsWith("data: ")) {
+                const event = JSON.parse(line.slice(6));
+                if (event.type === "approval") review = event;
+            }
+    }
+    const pending = await (await f.request(base)).json();
+    assert.equal(pending.running, true);
+    assert.equal(pending.pending.id, review.id);
+    assert.equal(f.calls.length, 0);
+    assert.equal(
+        (
+            await f.request(base + "/approval", {
+                method: "POST",
+                data: { id: review.id, approved: true },
+            })
+        ).status,
+        200,
+    );
+    while (!(await reader.read()).done) {}
+    assert.equal(f.calls.length, 1);
+    const finished = await (await f.request(base)).json();
+    assert.equal(finished.running, false);
+    assert.equal(finished.pending, null);
+    assert.equal(finished.messages.at(-1).tools.at(-1).status, "completed");
+});
+
+test("provider interruption closes a pending review without claiming a user cancellation or attempting a write", async (t) => {
+    const f = await fixture(t, { provider: { run: async ({ callTool }) => {
+        void callTool("model_artifact_save", { content: "retained draft" }).catch(() => {});
+        await new Promise(setImmediate);
+        throw new Error("Provider ended");
+    }}});
+    const created = await (await f.request("/chat/api/conversations", { method: "POST" })).json();
+    const base = "/chat/api/conversations/" + created.id;
+    await (await f.request(base + "/messages", { method: "POST", data: { content: "Save draft" } })).text();
+    const state = await (await f.request(base)).json();
+    assert.equal(state.running, false);
+    assert.equal(state.pending, null);
+    assert.equal(state.messages.at(-1).tools.at(-1).failure.code, "APPROVAL_INTERRUPTED");
+    assert.equal(f.calls.length, 0);
+});
