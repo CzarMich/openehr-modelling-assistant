@@ -152,7 +152,18 @@ export class McpClient {
         let size = 0,
             parts = [];
         while (true) {
-            const { done, value } = await reader.read();
+            let chunk;
+            try {
+                chunk = await reader.read();
+            } catch (error) {
+                if (this.signal?.aborted || error.name === "TimeoutError") throw error;
+                throw modellingError(
+                    "MCP_RESPONSE_INTERRUPTED",
+                    "The modelling connection ended before the complete result arrived. Retain the exact source and inspect service diagnostics; no successful build is confirmed.",
+                    { stage: "transport", status: 502 },
+                );
+            }
+            const { done, value } = chunk;
             if (done) break;
             size += value.length;
             if (size > responseLimit) {
@@ -256,6 +267,25 @@ export class McpClient {
         if (!READ_TOOLS.has(name) && !(this.config.allowWrites && WRITE_TOOLS.has(name)))
             throw new Error("Tool is not available");
         await this.tools();
-        return this.rpc("tools/call", { name, arguments: args });
+        try {
+            return await this.rpc("tools/call", { name, arguments: args });
+        } catch (error) {
+            const interrupted =
+                error.code === "MCP_RESPONSE_INTERRUPTED" ||
+                ["UND_ERR_SOCKET", "ECONNRESET", "EPIPE"].includes(error.cause?.code);
+            const readOnly =
+                READ_TOOLS.has(name) && !WRITE_TOOLS.has(name) && !/_(save|create|run|execute|import)$/.test(name);
+            if (!interrupted || !readOnly || this.signal?.aborted) throw error;
+            // A single replay of a pure read can recover a broken connection.
+            // Writes, cancellations, timeouts and server errors are never replayed.
+            const response = await this.rpc("tools/call", { name, arguments: args });
+            return {
+                ...response,
+                _meta: {
+                    ...response._meta,
+                    modivaraTransportRecovery: { attempts: 2, code: "MCP_RESPONSE_INTERRUPTED" },
+                },
+            };
+        }
     }
 }

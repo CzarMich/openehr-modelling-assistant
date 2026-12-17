@@ -56,7 +56,7 @@ export function loadConfig(env = process.env) {
         codexBinary: env.CHAT_CODEX_BINARY || "codex",
         codexWorkDir: resolve(env.CHAT_CODEX_WORK_DIR || "/workspace"),
         turnTimeoutMs: Math.min(1800, Math.max(30, Number(env.CHAT_TURN_TIMEOUT_SECONDS || 1200))) * 1000,
-        sessionSeconds: 3600,
+        sessionSeconds: boundedInteger("CHAT_SESSION_IDLE_SECONDS", 1800, 300, 28800),
         retentionDays: 30,
         maxConcurrentTurns: 3,
         maxToolCalls: boundedInteger("CHAT_TURN_MAX_TOOL_CALLS", 128, 32, 512),

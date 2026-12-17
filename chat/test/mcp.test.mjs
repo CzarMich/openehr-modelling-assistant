@@ -240,3 +240,61 @@ test("server internal errors remain distinct from invalid arguments and compiler
         return true;
     });
 });
+
+test("a broken response stream reports transport interruption without leaking upstream details", async (t) => {
+    const original = globalThis.fetch;
+    t.after(() => (globalThis.fetch = original));
+    globalThis.fetch = async () =>
+        new Response(
+            new ReadableStream({
+                start(controller) {
+                    controller.error(new TypeError("private upstream token"));
+                },
+            }),
+        );
+    const client = new McpClient({ mcpUrl: "https://modelling.example/mcp" }, new AbortController().signal);
+    await assert.rejects(
+        client.rpc("tools/call", { name: "template_build_oet" }),
+        (error) =>
+            error.code === "MCP_RESPONSE_INTERRUPTED" &&
+            error.stage === "transport" &&
+            error.status === 502 &&
+            !error.message.includes("token"),
+    );
+});
+
+test("interrupted pure reads recover once with evidence while writes and repeated failures are never replayed", async (t) => {
+    const original = globalThis.fetch;
+    t.after(() => (globalThis.fetch = original));
+    const client = new McpClient(
+        { mcpUrl: "https://modelling.example/mcp", allowWrites: true },
+        new AbortController().signal,
+    );
+    client.tools = async () => [];
+    let calls = 0;
+    client.rpc = async () => {
+        if (++calls === 1) throw Object.assign(new TypeError("terminated"), { cause: { code: "UND_ERR_SOCKET" } });
+        return { structuredContent: { success: true, result: { content: "exact draft" } } };
+    };
+    const r = await client.call("template_build_oet", { name: "Any valid family" });
+    assert.equal(calls, 2);
+    assert.equal(r.structuredContent.result.content, "exact draft");
+    assert.equal(r._meta.modivaraTransportRecovery.attempts, 2);
+    calls = 0;
+    client.rpc = async () => {
+        calls++;
+        throw Object.assign(new Error("broken"), { code: "MCP_RESPONSE_INTERRUPTED" });
+    };
+    await assert.rejects(client.call("template_build_oet", {}), { code: "MCP_RESPONSE_INTERRUPTED" });
+    assert.equal(calls, 2);
+    calls = 0;
+    await assert.rejects(client.call("model_artifact_save", {}), { code: "MCP_RESPONSE_INTERRUPTED" });
+    assert.equal(calls, 1);
+    calls = 0;
+    client.rpc = async () => {
+        calls++;
+        throw Object.assign(new Error("server"), { code: "MCP_SERVER_INTERNAL_ERROR" });
+    };
+    await assert.rejects(client.call("template_build_oet", {}), { code: "MCP_SERVER_INTERNAL_ERROR" });
+    assert.equal(calls, 1);
+});

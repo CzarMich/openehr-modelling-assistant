@@ -383,7 +383,7 @@ document.addEventListener("visibilitychange", () => {
     if (!document.hidden && session?.authenticated) refreshSession();
 });
 setInterval(async () => {
-    if (document.hidden || !session?.authenticated) return;
+    if (!session?.authenticated || (document.hidden && !running)) return;
     if (running || Date.now() - lastInteraction < 120000) {
         try {
             await api("auth/keepalive", { method: "POST", data: {} });

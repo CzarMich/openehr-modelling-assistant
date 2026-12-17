@@ -2430,3 +2430,31 @@ test("upload wording resumes authoring and keeps the same inventory after refres
     await expect(page.locator(".message.assistant").last()).toContainText("Resumed authoring inventory " + id);
     await expect(page.locator(".message.assistant").last()).not.toContainText("TOOL_RESULT_UNCONFIRMED");
 });
+
+test("an active modelling task renews its session in a background tab beyond thirty minutes", async ({ page }) => {
+    await page.clock.install();
+    await login(page);
+    let renewals = 0,
+        finish;
+    const held = new Promise((resolve) => (finish = resolve));
+    await page.route("**/chat/auth/keepalive", (route) => {
+        renewals++;
+        return route.fulfill({ json: { expires: Date.now() + 1800000 } });
+    });
+    await page.route("**/chat/api/conversations/*/messages", async (route) => {
+        await held;
+        await route.fulfill({ contentType: "text/event-stream", body: 'data: {"type":"done"}\n\n' });
+    });
+    await page
+        .getByRole("textbox", { name: "Message the modelling assistant" })
+        .fill("Continue building the remaining templates");
+    await page.getByRole("button", { name: "Send message", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Stop response", exact: true })).toBeVisible();
+    await page.evaluate(() => Object.defineProperty(document, "hidden", { configurable: true, get: () => true }));
+    for (let i = 0; i < 31; i++) await page.clock.fastForward(60000);
+    await expect.poll(() => renewals).toBe(31);
+    finish();
+    await expect(page.getByRole("button", { name: "Stop response", exact: true })).toHaveCount(0);
+    await page.clock.fastForward(120000);
+    expect(renewals).toBe(31);
+});
