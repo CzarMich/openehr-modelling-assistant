@@ -1,3 +1,4 @@
+import { approvalWait, requireApproval } from "./approval-wait.mjs";
 import { LiveUpdates } from "./live-updates.mjs";
 import { toolFailure, returnedToolFailure, resultFailure, BUILD_TOOLS } from "./tool-failures.mjs";
 import { inspectModel } from "./model-viewer.mjs";
@@ -1523,36 +1524,28 @@ export function createApplication(
                                 workspace.checkWrite(name, args);
                                 const packagePlan = await workspace.prepareWrite(name, args);
                                 pauseBudget();
-                                const approved = await new Promise((resolve) => {
-                                    const approvalId = randomUUID();
-                                    let timer;
-                                    const finish = (value) => {
-                                        clearTimeout(timer);
-                                        controller.signal.removeEventListener("abort", deny);
-                                        turn.pending = null;
-                                        resumeBudget();
-                                        resolve(value);
-                                    };
-                                    const deny = () => finish(false);
-                                    timer = setTimeout(deny, 120000);
-                                    timer.unref();
-                                    controller.signal.addEventListener("abort", deny, { once: true });
-                                    turn.approval = { id: approvalId, resolve: finish };
-                                    emit({
-                                        type: "approval",
-                                        id: approvalId,
-                                        toolCallId: trace.id,
-                                        tool: name,
-                                        arguments:
-                                            name === PERSONAL_WRITE
-                                                ? {
-                                                      ...args,
-                                                      destination: workspace.destination(),
-                                                      ...(packagePlan ? { package: packagePlan } : {}),
-                                                  }
-                                                : args,
-                                    });
+                                const approvalId = randomUUID();
+                                const review = approvalWait(controller.signal, () => {
+                                    turn.pending = null;
+                                    resumeBudget();
                                 });
+                                turn.approval = { id: approvalId, resolve: review.resolve };
+                                emit({
+                                    type: "approval",
+                                    id: approvalId,
+                                    expiresAt: review.expiresAt,
+                                    toolCallId: trace.id,
+                                    tool: name,
+                                    arguments:
+                                        name === PERSONAL_WRITE
+                                            ? {
+                                                  ...args,
+                                                  destination: workspace.destination(),
+                                                  ...(packagePlan ? { package: packagePlan } : {}),
+                                              }
+                                            : args,
+                                });
+                                const approvalOutcome = await review.promise;
                                 turn.approval = null;
                                 if (writeRevision !== turn.updates.revision)
                                     throw Object.assign(
@@ -1561,7 +1554,7 @@ export function createApplication(
                                         ),
                                         { code: "USER_UPDATE_REVIEW_REQUIRED", userSafe: true, status: 409 },
                                     );
-                                if (!approved || controller.signal.aborted) throw new Error("Change was not confirmed");
+                                requireApproval(approvalOutcome, controller.signal);
                             }
                             const result = await workspace.call(name, args);
                             execution.task.drafts = workspace.checkpoints.summary().drafts;
