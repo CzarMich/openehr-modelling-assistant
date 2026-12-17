@@ -1,3 +1,4 @@
+import { modelFileLimit } from "./repository-paths.mjs";
 import { createHash } from "node:crypto";
 import { problem } from "./personal-http.mjs";
 import { ProjectMoves } from "./project-moves.mjs";
@@ -138,16 +139,16 @@ export class RepositoryModels {
             entry.type !== "blob" ||
             (entry.mode && !["100644", "100755"].includes(entry.mode)) ||
             !revision(entry.sha) ||
-            entry.size > 2097152
+            entry.size > modelFileLimit(path)
         )
-            throw problem("The selected repository model is not a regular file or exceeds 2 MiB.", 413);
-        const content = await this.readBlob(repo, entry.sha);
+            throw problem("The selected repository model is not a regular file or exceeds its model-file budget.", 413);
+        const content = await this.readBlob(repo, entry.sha, modelFileLimit(path));
         return { exists: true, revision: entry.sha, path, repository, content };
     }
-    async readBlob(repo, objectId) {
+    async readBlob(repo, objectId, maximumBytes = 2 * 1024 * 1024) {
         if (!revision(objectId)) throw problem("Invalid archetype Git object.", 409);
         await this.authorise(repo);
-        return this.cached(repo, objectId, "blob", "", async () => {
+        const content = await this.cached(repo, objectId, "blob", "", async () => {
             const response = await this.retry(() =>
                 this.connections.remote(
                     this.connections.repoApi(repo),
@@ -156,12 +157,14 @@ export class RepositoryModels {
                         signal: this.signal,
                         accept: repo.kind === "github" ? "application/vnd.github.raw+json" : "text/plain",
                         timeoutMs: 45000,
+                        maxResponseBytes: Math.max(4 * 1024 * 1024, maximumBytes + 65536),
                     },
                 ),
             );
             if (response.status !== 200) throw problem("The model blob is unavailable at this revision.", 404);
             const content = response.text;
-            if (Buffer.byteLength(content) > 2097152) throw problem("The repository model exceeds 2 MiB.", 413);
+            if (Buffer.byteLength(content) > maximumBytes)
+                throw problem("The repository model exceeds its source/generated-output size budget.", 413);
             const actual = createHash(objectId.length === 40 ? "sha1" : "sha256")
                 .update("blob " + Buffer.byteLength(content) + "\0" + content)
                 .digest("hex");
@@ -169,6 +172,9 @@ export class RepositoryModels {
                 throw problem("The downloaded model did not match its Git revision. Reload the source and retry.", 503);
             return content;
         });
+        if (Buffer.byteLength(content) > maximumBytes)
+            throw problem("The repository model exceeds its source/generated-output size budget.", 413);
+        return content;
     }
     // Current authoring sources are separate from historical manifest pins.
     // One operation uses one immutable branch snapshot; caches are revision keyed.

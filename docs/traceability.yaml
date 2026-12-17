@@ -518,7 +518,8 @@
         "chat/test/live-updates-http.test.mjs",
         "chat/test/template-packages.test.mjs",
         "chat/test/approval-wait.test.mjs",
-        "chat/test/repository-models.test.mjs"
+        "chat/test/repository-models.test.mjs",
+        "dotnet/Modeller.Application.Tests/StandardsGatewayTests.cs"
       ],
       "verification": "C# service implementation imported. Build and basic MCP smoke only; broader integration, security and conformance qualification deferred by user. See docs/DOTNET_MIGRATION.md. Bulk inventory and DOCX checks are synthetic technical evidence, not clinical completeness or external-provider qualification.",
       "adr": [

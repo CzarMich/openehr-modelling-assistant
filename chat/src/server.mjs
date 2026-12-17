@@ -1573,7 +1573,7 @@ export function createApplication(
                                 BUILD_TOOLS.has(name) || nativeCheck ? resultFailure(name, result) : null;
                             const buildFailure =
                                 returnedToolFailure(result, name) ||
-                                (reportedFailure && nativeCheck
+                                (reportedFailure && nativeCheck && reportedFailure.code !== "ENGINE_REPORT_TOO_LARGE"
                                     ? {
                                           ...reportedFailure,
                                           code: "MODEL_VALIDATION_FAILED",
@@ -1585,8 +1585,10 @@ export function createApplication(
                                 result?.isError || result?.structuredContent?.success === false || buildFailure
                                     ? "failed"
                                     : "completed";
-                            if (buildFailure) trace.failure = buildFailure;
-                            else if (trace.status === "failed") trace.failure = returnedToolFailure(result, name);
+                            if (buildFailure) {
+                                trace.failure = buildFailure;
+                                execution.authoring.observeFailure(name, args, buildFailure);
+                            } else if (trace.status === "failed") trace.failure = returnedToolFailure(result, name);
                             if (
                                 name === PERSONAL_WRITE &&
                                 trace.status === "completed" &&
@@ -1606,6 +1608,7 @@ export function createApplication(
                         } catch (error) {
                             trace.status = "failed";
                             const failure = toolFailure(error, name);
+                            execution.authoring.observeFailure(name, args, failure);
                             const failedResult = { isError: true, structuredContent: { success: false, failure } };
                             const checkpointId = workspace.checkpoints.capture(name, args, failedResult);
                             execution.capture(name, args, failedResult, checkpointId);

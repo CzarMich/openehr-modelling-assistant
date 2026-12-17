@@ -63,6 +63,7 @@ try{
     await OptionalRepositoryTests.Run(root,Check);
     await DocumentProfileTests.Run(Check);
     await TemplateAuthoringTests.Run(Check);
+    await StandardsGatewayTests.Run(root,Check);
     await TerminologyBindingTests.Run(root,Check);
     await BindingPlanTests.Run(root,Check);
     Console.WriteLine(new JsonObject{["suite"]="application-domain-and-security",["status"]="PASS",["checks"]=checks,["clinicalData"]=false}.ToJsonString());

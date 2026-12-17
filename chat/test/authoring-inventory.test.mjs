@@ -674,3 +674,46 @@ test("remaining open findings always include concrete options in the user-facing
     assert.match(deltas.join(""), /drafts remain unapproved/);
     assert.equal(inv.status().complete, false);
 });
+
+test("expiry is scoped to the exact save and retained across context rotation", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    inv.call({ action: "select", id: families[0] });
+    inv.observeFailure(
+        "personal_repository_save",
+        { repository: "repo", path: "bank/templates/oet/" + families[0] + ".oet" },
+        { code: "APPROVAL_EXPIRED", message: "No write attempted" },
+    );
+    const state = inv.status();
+    assert.equal(state.next, families[1]);
+    assert.equal(state.pendingSaves[0].writeAttempted, false);
+    assert.equal(inv.continuation().selected.id, families[1]);
+    assert.equal(inv.status().items[0].reviewDeferred, true);
+    const reopened = f.open();
+    assert.equal(reopened.status().items[0].pendingSave.code, "APPROVAL_EXPIRED");
+    assert.equal(
+        reopened.status().items[0].reviewDeferred,
+        false,
+        "fresh user turn may request a new review, never automatic approval",
+    );
+});
+test("technical resource findings keep other families runnable", (t) => {
+    const f = fixture(t),
+        inv = f.open();
+    define(inv);
+    inv.call({ action: "select", id: families[0] });
+    inv.observeFailure("template_build_oet", {}, { code: "ENGINE_REPORT_TOO_LARGE", message: "Report unavailable" });
+    assert.equal(inv.status().next, families[1]);
+    assert.equal(inv.status().unresolved[0].resolutionOptions.length, 3);
+    assert.equal(inv.status().items[0].complete, false);
+    assert.equal(inv.status().items[0].technicalIssue.failureCode, "ENGINE_REPORT_TOO_LARGE");
+});
+
+test("recovery choices retain authoring context without authorising a write", () => {
+    for (const text of ["Review this save", "Edit first", "Retry this template"]) {
+        const intent = authoringIntent([...messages, { role: "user", content: text }]);
+        assert.equal(intent.author, true, text);
+    }
+    assert.equal(authoringIntent([...messages, { role: "user", content: "Why did this save expire?" }]).author, false);
+});

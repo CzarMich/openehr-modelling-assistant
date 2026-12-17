@@ -48,7 +48,7 @@ test("MCP response streaming cancels at the finite response limit", async (t) =>
     });
     globalThis.fetch = async () => new Response(body);
     const client = new McpClient({ mcpUrl: "https://modelling.example/mcp" }, new AbortController().signal);
-    await assert.rejects(client.rpc("tools/call", {}), /Modelling response too large/);
+    await assert.rejects(client.rpc("tools/call", {}), { code: "MCP_RESPONSE_LIMIT" });
     assert.equal(cancelled, true);
 });
 
@@ -200,4 +200,28 @@ test("MCP failures retain safe HTTP and argument codes without upstream secret b
         client.rpc("tools/call", { name: "template_build_oet" }),
         (e) => e.code === "MCP_INVALID_ARGUMENTS" && e.status === 400 && !e.message.includes("upstream-private"),
     );
+});
+
+test("model reports use a bounded larger envelope while ordinary calls keep their limit", async (t) => {
+    const original = globalThis.fetch;
+    t.after(() => (globalThis.fetch = original));
+    const text = "x".repeat(17 * 1048576);
+    globalThis.fetch = async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { text } }));
+    const client = new McpClient({ mcpUrl: "https://modelling.example/mcp" }, new AbortController().signal);
+    assert.equal((await client.rpc("tools/call", { name: "template_build_oet" })).text, text);
+    await assert.rejects(client.rpc("tools/call", { name: "ckm_search" }), { code: "MCP_RESPONSE_LIMIT" });
+    let cancelled = false;
+    globalThis.fetch = async () =>
+        new Response(
+            new ReadableStream({
+                pull(c) {
+                    c.enqueue(new Uint8Array(1048576));
+                },
+                cancel() {
+                    cancelled = true;
+                },
+            }),
+        );
+    await assert.rejects(client.rpc("tools/call", { name: "template_build_oet" }), { code: "MCP_RESPONSE_LIMIT" });
+    assert.equal(cancelled, true);
 });

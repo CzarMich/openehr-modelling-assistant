@@ -350,3 +350,17 @@ test("saved authoring findings survive package reload and successful technical i
     assert.equal(inspected.authoringFindings.clinicalApproval, false);
     assert.equal(inspected.authoringFindings.unresolved[0].resolutionOptions.length, 1);
 });
+
+test("large generated blobs remain hash verified and cannot bypass tighter source limits through cache", async (t) => {
+    const { models, connections, state, args } = fixture(t);
+    const content = "x".repeat(3 * 1048576);
+    state.files["AKI/templates/opt/large.opt"] = content;
+    const repo = connections.get("alice", args.repository);
+    const id = gitHash(content);
+    assert.equal(await models.readBlob(repo, id, 8 * 1048576), content);
+    await assert.rejects(models.readBlob(repo, id), /large|budget/i);
+    state.corruptBlob = true;
+    const changed = "y" + content;
+    state.files["AKI/templates/opt/changed.opt"] = changed;
+    await assert.rejects(models.readBlob(repo, gitHash(changed), 8 * 1048576), /hash|changed|integrity|revision/i);
+});

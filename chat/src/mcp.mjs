@@ -137,6 +137,17 @@ export class McpClient {
                 "The modelling service returned an empty response. Inspect retained drafts before retrying.",
             );
         }
+        const modelReport =
+            method === "tools/call" &&
+            [
+                "template_build_oet",
+                "template_compile",
+                "template_validate",
+                "archetype_validate",
+                "opt_validate",
+                "model_inspect",
+            ].includes(params?.name);
+        const responseLimit = (modelReport ? 64 : 16) * 1024 * 1024;
         const reader = response.body.getReader();
         let size = 0,
             parts = [];
@@ -144,9 +155,13 @@ export class McpClient {
             const { done, value } = await reader.read();
             if (done) break;
             size += value.length;
-            if (size > 16 * 1024 * 1024) {
+            if (size > responseLimit) {
                 await reader.cancel();
-                throw new Error("Modelling response too large");
+                throw modellingError(
+                    "MCP_RESPONSE_LIMIT",
+                    "The modelling response exceeded its bounded transport budget. Retain the exact source and choose a recovery option; do not remove required model entries to reduce its size.",
+                    { stage: "transport", status: 413 },
+                );
             }
             parts.push(value);
         }

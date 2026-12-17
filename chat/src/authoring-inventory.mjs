@@ -11,7 +11,7 @@ const text = (value) =>
         .trim();
 const value = (response) => response?.structuredContent?.result || response?.structuredContent || {};
 const slug = /^[a-z][a-z0-9-]{0,63}$/;
-const LOCAL_FINDINGS = new Set(["SOURCE_INCOMPLETE", "CLINICAL_DECISION_REQUIRED"]);
+const LOCAL_FINDINGS = new Set(["SOURCE_INCOMPLETE", "CLINICAL_DECISION_REQUIRED", "TECHNICAL_REVIEW_REQUIRED"]);
 function findingOptions(block) {
     if (!block) return undefined;
     const local = LOCAL_FINDINGS.has(block.code);
@@ -49,6 +49,7 @@ function findingOptions(block) {
     };
 }
 const needsDraftWork = (item) =>
+    !item.technicalIssue &&
     item.block?.scope === "artifact" &&
     (!item.draft || !item.validation?.valid || item.validation.sha256 !== item.draft.sha256);
 export function authoringIntent(messages = []) {
@@ -60,7 +61,10 @@ export function authoringIntent(messages = []) {
     const diagnostic =
         /^\s*(why|what|where|which|explain|show|list|tell me|does|is |are )/i.test(plain) &&
         !/\b(then|also)\s+(fix|build|create|continue|proceed)/i.test(plain);
-    const continuation = /^\s*(continue|resume|yes|proceed|finish|start|follow|use (?:this|that|the))\b/i.test(plain);
+    const continuation =
+        /^\s*(continue|resume|retry|yes|proceed|finish|start|follow|use (?:this|that|the)|review this save|edit first)\b/i.test(
+            plain,
+        );
     const request = continuation ? requests.slice(-4).join(" ") : latest;
     const author =
         !diagnostic &&
@@ -69,7 +73,7 @@ export function authoringIntent(messages = []) {
         );
     const inheritedAuthoring =
         continuation &&
-        requests.slice(0, -1).some((r) => /\b(create|build|generate|finish|remaining templates)\b/i.test(r)) &&
+        requests.slice(0, -1).some((r) => /\b(create|build|generate|finish|proceed|remaining templates)\b/i.test(r)) &&
         !diagnostic;
     const noSave = /\b(do not|don.t|without)\s+(save|saving|commit|committing|store|storing)\b/i.test(latest);
     const deliver =
@@ -89,7 +93,7 @@ export function authoringIntent(messages = []) {
         deliver,
         bulk: bulk && !fhirOnly,
         noSave,
-        repair: /\b(repair|fix|revise|change|update)\b/i.test(latest),
+        repair: /\b(repair|fix|retry|revise|change|update)\b/i.test(latest),
         request: latest.slice(0, 2000),
     };
 }
@@ -99,6 +103,7 @@ export class AuthoringInventory {
         this.conversation = conversation;
         this.key = conversation.id;
         this.intent = {};
+        this.runKey = randomUUID();
     }
     begin(messages) {
         this.intent = authoringIntent(messages);
@@ -122,6 +127,8 @@ export class AuthoringInventory {
     isComplete(item) {
         return !!(
             !item.block &&
+            !item.technicalIssue &&
+            !item.pendingSave &&
             item.draft?.sha256 &&
             item.validation?.sha256 === item.draft.sha256 &&
             item.validation.valid &&
@@ -154,6 +161,9 @@ export class AuthoringInventory {
                     saved,
                     readback,
                     openFindingCount,
+                    pendingSave,
+                    technicalIssue,
+                    reviewDeferred,
                 }) => ({
                     id,
                     name,
@@ -169,6 +179,9 @@ export class AuthoringInventory {
                     saved,
                     readback,
                     openFindingCount,
+                    pendingSave,
+                    technicalIssue,
+                    reviewDeferred,
                 }),
             ),
             details:
@@ -184,38 +197,51 @@ export class AuthoringInventory {
             path: i.path,
             requirements: i.requirements,
             complete: this.isComplete(i),
-            stage: i.block
-                ? LOCAL_FINDINGS.has(i.block.code)
-                    ? i.draft && i.validation?.valid && i.validation.sha256 === i.draft.sha256
-                        ? "draft-review"
+            stage: i.pendingSave
+                ? "save-review"
+                : i.technicalIssue
+                  ? "technical-review"
+                  : i.block
+                    ? LOCAL_FINDINGS.has(i.block.code)
+                        ? i.draft && i.validation?.valid && i.validation.sha256 === i.draft.sha256
+                            ? "draft-review"
+                            : !i.draft
+                              ? "draft"
+                              : "validation"
+                        : "blocked"
+                    : this.isComplete(i)
+                      ? "verified"
+                      : i.saved
+                        ? "readback"
                         : !i.draft
                           ? "draft"
-                          : "validation"
-                    : "blocked"
-                : this.isComplete(i)
-                  ? "verified"
-                  : i.saved
-                    ? "readback"
-                    : !i.draft
-                      ? "draft"
-                      : !i.validation?.valid
-                        ? "validation"
-                        : !i.requirements.every((r) => i.coverage?.[r.id]?.length)
-                          ? "coverage"
-                          : "save",
+                          : !i.validation?.valid
+                            ? "validation"
+                            : !i.requirements.every((r) => i.coverage?.[r.id]?.length)
+                              ? "coverage"
+                              : "save",
             draft: i.draft,
             validation: i.validation,
             coverage: i.coverage,
             saved: i.saved,
             readback: i.readback,
-            block: findingOptions(i.block),
+            block: findingOptions(i.block || i.technicalIssue),
+            technicalIssue: i.technicalIssue,
+            pendingSave: i.pendingSave,
+            reviewDeferred:
+                !!i.pendingSave &&
+                (i.pendingSave.runKey === this.runKey ||
+                    (i.pendingSave.code === "APPROVAL_DECLINED" &&
+                        !/\b(retry|review|save|upload|publish|commit|deliver)\b/i.test(this.intent.request || ""))),
             resolvedFindings: i.resolvedFindings || [],
             terminology: i.terminology,
             openFindingCount: i.openFindingCount || 0,
         }));
         const globalBlock = items.find((item) => item.block?.scope === "workspace");
-        const runnable = items.filter((item) => !item.complete && !item.block);
-        const draftWork = items.filter((item) => !item.complete && needsDraftWork(item));
+        const runnable = items.filter((item) => !item.complete && !item.block && !item.reviewDeferred);
+        const draftWork = items.filter(
+            (item) => !item.complete && !item.reviewDeferred && !item.technicalIssue && needsDraftWork(item),
+        );
         return {
             required: this.intent.bulk,
             deliveryRequired: this.deliveryRequired,
@@ -229,14 +255,17 @@ export class AuthoringInventory {
             selected: plan.selected,
             next: globalBlock ? null : runnable[0]?.id || draftWork[0]?.id || null,
             runnableOrder: globalBlock ? [] : [...runnable, ...draftWork].map((item) => item.id),
-            unresolved: items
-                .filter((item) => item.block)
-                .map((item) => ({
-                    id: item.id,
-                    name: item.name,
-                    draftId: item.draft?.id,
-                    ...item.block,
-                })),
+            pendingSaves: items
+                .filter((item) => item.pendingSave)
+                .map((item) => ({ id: item.id, name: item.name, path: item.path, ...item.pendingSave })),
+            unresolved: items.flatMap((item) => {
+                const findings = item.block
+                    ? [{ id: item.id, name: item.name, draftId: item.draft?.id, ...item.block }]
+                    : [];
+                if (item.technicalIssue && item.block?.code !== "TECHNICAL_REVIEW_REQUIRED")
+                    findings.push({ id: item.id, name: item.name, draftId: item.draft?.id, ...item.technicalIssue });
+                return findings;
+            }),
             complete: items.every((i) => i.complete),
             completed: items.filter((i) => i.complete).length,
             total: items.length,
@@ -255,7 +284,12 @@ export class AuthoringInventory {
         const selected = status.items.find((i) => i.id === status.selected && !i.complete);
         const globalBlock = status.items.find((i) => i.block?.scope === "workspace");
         const item =
-            globalBlock || (selected && !selected.block ? selected : status.items.find((i) => i.id === status.next));
+            globalBlock ||
+            (selected &&
+            !selected.reviewDeferred &&
+            (!selected.block || (selected.technicalIssue && this.intent.repair))
+                ? selected
+                : status.items.find((i) => i.id === status.next));
         const actions = {
             draft: "Retrieve exact dependencies and build this selected family using its inventory name.",
             validation:
@@ -269,6 +303,10 @@ export class AuthoringInventory {
                 "Read the saved artifact at the returned revision and compare its exact hash; do not repeat the write.",
             blocked:
                 "Explain the access/capability problem and its resolution options. Do not bypass permissions or confirmation.",
+            "save-review":
+                "Read the destination and offer a fresh exact-change review when the user is ready. The expired/declined review attempted no write; do not loop on it.",
+            "technical-review":
+                "Preserve the full draft and source coverage. Present the recorded resource options; retry only safe read-only work or an approved resource change.",
             "draft-review":
                 "Present the retained draft and concrete resolution options. Missing source requirements remain open; this is not full design compliance.",
         };
@@ -293,6 +331,8 @@ export class AuthoringInventory {
                       saved: item.saved,
                       readback: item.readback,
                       block: item.block,
+                      pendingSave: item.pendingSave,
+                      technicalIssue: item.technicalIssue,
                   }
                 : null,
             completed: status.items
@@ -301,15 +341,18 @@ export class AuthoringInventory {
             remainingOrder: status.items.filter((i) => !i.complete).map((i) => i.id),
             runnableOrder: status.runnableOrder,
             unresolved: status.unresolved,
+            pendingSaves: status.pendingSaves,
             selectionRequired: !!item && status.selected !== item.id,
             nextAction: item
                 ? (status.selected !== item.id ? "Select inventory item " + item.id + " first. " : "") +
-                  (item.block?.scope === "artifact"
+                  (item.block?.scope === "artifact" && !item.technicalIssue
                       ? "Use verified portions to build and structurally validate a clearly marked private draft; keep unknown clinical details and scoring unfilled. Bind its exact draftId, explain resolution options, and continue independent families. Do not claim full coverage or repeat an uncertain save."
                       : actions[item.stage] || "Read the exact inventory status and continue this artifact.")
-                : status.complete
-                  ? "All inventory artifacts have verified completion evidence."
-                  : "Retained drafts still have open findings. Present concrete options and the recommended next step for each; do not invent missing semantics or describe the full set as complete.",
+                : status.pendingSaves.length
+                  ? "Some exact-change save reviews are pending. Keep the drafts and offer review now, edit first, or continue draft work; no write was attempted by an expired/declined review."
+                  : status.complete
+                    ? "All inventory artifacts have verified completion evidence."
+                    : "Retained drafts still have open findings. Present concrete options and the recommended next step for each; do not invent missing semantics or describe the full set as complete.",
             noReplay:
                 "Successful saves and completed families must not be replayed. Recheck access and current revisions before a new change. Technical progress is not clinical approval.",
         };
@@ -346,7 +389,9 @@ export class AuthoringInventory {
                     ? "AUTHORING_BLOCKED"
                     : status.next
                       ? "AUTHORING_ITEMS_REMAIN"
-                      : "AUTHORING_OPEN_FINDINGS",
+                      : status.pendingSaves.length
+                        ? "AUTHORING_REVIEW_PENDING"
+                        : "AUTHORING_OPEN_FINDINGS",
                 message: status.next
                     ? "Continue the next runnable family (" +
                       status.next +
@@ -359,6 +404,7 @@ export class AuthoringInventory {
                 next: status.next,
                 runnableOrder: status.runnableOrder,
                 unresolved: status.unresolved,
+                pendingSaves: status.pendingSaves,
                 pending: pending.map((i) => ({
                     id: i.id,
                     stage: i.stage,
@@ -562,6 +608,7 @@ export class AuthoringInventory {
                 item.draft = { id: draft.id, sha256: draft.sha256 };
                 delete item.validation;
                 item.coverage = {};
+                delete item.pendingSave;
                 delete item.saved;
                 delete item.readback;
                 item.paths = [];
@@ -688,6 +735,53 @@ export class AuthoringInventory {
                 "Map every required source concept to actual model paths before proposing this save. Keep unresolved clinical semantics explicit.",
             );
     }
+    observeFailure(name, args, failure) {
+        const plan = this.get();
+        if (!plan || !this.intent.author) return;
+        const item =
+            name === "personal_repository_save"
+                ? plan.items.find((row) => row.path === args.path && plan.repository === args.repository)
+                : this.selected(plan);
+        if (!item) return;
+        if (name === "personal_repository_save" && ["APPROVAL_EXPIRED", "APPROVAL_DECLINED"].includes(failure.code)) {
+            item.pendingSave = {
+                code: failure.code,
+                reason: failure.message,
+                writeAttempted: false,
+                draftId: item.draft?.id,
+                sha256: item.draft?.sha256,
+                runKey: this.runKey,
+            };
+        } else if (
+            ["template_build_oet", "template_compile", "model_inspect"].includes(name) &&
+            ["UPSTREAM_RESPONSE_LIMIT", "ENGINE_REPORT_TOO_LARGE", "MCP_RESPONSE_LIMIT"].includes(failure.code)
+        ) {
+            item.technicalIssue = {
+                code: "TECHNICAL_REVIEW_REQUIRED",
+                failureCode: failure.code,
+                scope: "artifact",
+                reason: failure.message,
+                resolutionOptions: failure.recovery?.options || [
+                    {
+                        label: "Keep full draft and continue",
+                        action: "Retain exact source and required entries while independent work continues.",
+                    },
+                    {
+                        label: "Review the resource budget",
+                        action: "Ask the operator to approve a bounded larger model-report budget; do not change clinical constraints.",
+                    },
+                    {
+                        label: "Review a meaningful model split",
+                        action: "Split only after the user confirms the clinical meaning and required coverage remain preserved.",
+                    },
+                ],
+                recommendation:
+                    failure.recovery?.recommendation ||
+                    "Preserve the complete source; continue safe work and review the exact technical limit.",
+            };
+        } else return;
+        this.put(plan);
+    }
     observe(name, args, response) {
         const plan = this.get();
         if (!plan || !this.intent.author || response?.isError || response?.structuredContent?.success === false) return;
@@ -701,6 +795,7 @@ export class AuthoringInventory {
             const sha = hash(data.content);
             if (item.draft?.sha256 !== sha) {
                 item.coverage = {};
+                delete item.pendingSave;
                 delete item.saved;
                 delete item.readback;
                 item.paths = [];
@@ -733,6 +828,7 @@ export class AuthoringInventory {
                 scope: report.profile || report.scope || null,
                 status: report.status,
             };
+            if (report.valid === true && item.validation.sha256 === item.draft.sha256) delete item.technicalIssue;
             item.openFindingCount = (report.findings || []).length;
             item.paths = (report.inspection?.paths || []).map((p) => p.path);
             if (report.output?.content)
@@ -754,6 +850,7 @@ export class AuthoringInventory {
             args.repository === plan.repository &&
             data.sha256 === item.draft?.sha256
         ) {
+            delete item.pendingSave;
             item.saved = { repository: args.repository, path: args.path, sha256: data.sha256, revision: data.commit };
             delete item.readback;
             changed = true;
